@@ -107,6 +107,10 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 .sub>div:first-child{grid-column:span 2}
 @media(max-width:1100px) and (min-width:900px){.sub{grid-template-columns:repeat(3,minmax(0,1fr))}.sub>div:first-child{grid-column:1/-1}}
 @media(max-width:560px){.sub{grid-template-columns:repeat(2,minmax(0,1fr))}.sub>div:first-child{grid-column:1/-1}}
+.mt td:first-child{width:52px;padding-right:0}.mth{width:44px;height:44px;border-radius:2px;object-fit:cover;display:block;background:var(--bg)}.mth.no{border:1px dashed var(--line)}
+.mph{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:14px;margin:12px 0}
+@media(max-width:600px){.mt td:first-child{padding:0!important;float:left;margin-right:10px}.mt td:first-child::before{display:none}.mph{grid-template-columns:minmax(0,110px) minmax(0,1fr)}}
+@media(min-width:900px){#colR,#matF,#zR{position:sticky;top:58px;align-self:start;max-height:calc(100vh - 70px);overflow:auto}}
 /* ---- telefono ---- */
 nav{position:sticky;top:0;z-index:5;background:var(--hd);padding:0 max(4vw,14px);margin:0!important}
 header{position:relative}
@@ -164,7 +168,7 @@ header{position:relative}
  <section class="card"><h2 style="font-size:22px;margin-bottom:8px">Materiali</h2>
   <input id="qm" type="search" placeholder="Cerca codice o nome" aria-label="Cerca materiale">
   <p class="note" id="cntM"></p>
-  <table class="stack"><thead><tr><th>Codice</th><th>Nome</th><th class="num">Articoli</th><th>Aggiunto da</th></tr></thead><tbody id="mats"></tbody></table></section>
+  <table class="stack mt"><thead><tr><th></th><th>Codice</th><th>Nome</th><th class="num">Articoli</th><th>Aggiunto da</th></tr></thead><tbody id="mats"></tbody></table></section>
  <section class="card" id="matF"></section>
 </main>
 <main id="vZ" class="two" hidden>

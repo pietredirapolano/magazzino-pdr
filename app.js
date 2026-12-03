@@ -261,10 +261,15 @@ function ordini(){const oggi=isoOggi();const r=ORDS.map(o=>({o,a:ARTS.find(x=>x.
 function mats(){const qq=$("qm").value.trim().toLowerCase();const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.mat]||0)+1});
  const r=MATS.filter(m=>!qq||[m.cod,m.nome,m.note].join(" ").toLowerCase().includes(qq));
  $("cntM").textContent=`${MATS.length} materiali`+(P.staff()?` · ${MATS.filter(m=>m.da_verificare).length} con nome da verificare`:"");
- $("mats").innerHTML=r.map(m=>`<tr class="cl" data-m="${esc(m.cod)}"><td><b>${esc(m.cod)}</b></td><td>${esc(m.nome||"—")} ${m.da_verificare&&P.staff()?'<span class="vf">da verificare</span>':""}</td><td class="num">${cnt[m.cod]||0}</td><td>${esc(m.creato_chi||"Importazione")}<br><span class="note">${m.creato_il?new Date(m.creato_il).toLocaleDateString("it-IT"):""}</span></td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessun materiale trovato.</td></tr>`;
+ $("mats").innerHTML=r.map(m=>`<tr class="cl" data-m="${esc(m.cod)}"><td>${m.foto?`<img class="mth" src="${esc(fotoUrl(m.foto))}" alt="" loading="lazy">`:`<span class="mth no"></span>`}</td><td><b>${esc(m.cod)}</b></td><td>${esc(m.nome||"—")} ${m.da_verificare&&P.staff()?'<span class="vf">da verificare</span>':""}</td><td class="num">${cnt[m.cod]||0}</td><td>${esc(m.creato_chi||"Importazione")}<br><span class="note">${m.creato_il?new Date(m.creato_il).toLocaleDateString("it-IT"):""}</span></td></tr>`).join("")||`<tr><td colspan="5" class="note">Nessun materiale trovato.</td></tr>`;
  matForm()}
+function matFoto(m){return `<div class="mph"><div><div class="ph">${m.foto?`<img src="${esc(fotoUrl(m.foto))}" alt="Foto di ${esc(m.cod)}" id="mphI">`:`<span>Nessuna foto</span>`}</div>
+ ${P.staff()?`<div class="btnrow"><label class="sm fb">Scatta foto<input type="file" accept="image/*" capture="environment" hidden data-mup></label><label class="sm fb">Da file<input type="file" accept="image/*" hidden data-mup></label>${m.foto&&P.adm()?`<button class="sm" id="mfotoX" style="flex:1;border-color:var(--sca);color:var(--sca)">Rimuovi foto</button>`:""}</div>`:""}</div>
+ <div><h2 style="font-size:26px">${esc(m.cod)}</h2><p style="margin:4px 0">${esc(m.nome||"")}</p>${m.note?`<p class="note">${esc(m.note)}</p>`:""}${m.foto_il&&P.staff()?`<p class="note">Foto di ${esc(m.foto_chi||"—")} del ${new Date(m.foto_il).toLocaleDateString("it-IT")}</p>`:""}</div></div>`}
+function matArts(m){const r=ARTS.filter(a=>a.mat===m.cod).sort((x,y)=>String(x.tip).localeCompare(String(y.tip),"it")||String(x.n).localeCompare(String(y.n),"it"));
+ return `<h3 style="margin:16px 0 6px">Articoli con questo materiale (${r.length})</h3>${r.length?`<ul class="list">${r.map(a=>`<li><button class="it${a.foto?" wf":""}" data-ma="${esc(a.id)}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span></span><span class="q">${fmt(P.staff()?fis(a):disp(a))} ${esc(umL(a.um))}<small>${P.staff()?"disp. "+fmt(disp(a)):"disponibile"}</small></span></button></li>`).join("")}</ul>`:`<p class="note">Nessun articolo usa ancora questo materiale.</p>`}`}
 function matForm(){const m=MATS.find(x=>x.cod===matSel);
- if(!P.staff()){$("matF").innerHTML=m?`<h2 style="font-size:22px">${esc(m.cod)}</h2><p style="margin:6px 0">${esc(m.nome||"")}</p><p class="note">${esc(m.note||"")}</p><p class="note">${ARTS.filter(a=>a.mat===m.cod).length} articoli con questo materiale.</p>`:`<h2 style="font-size:20px">Materiali</h2><p class="note">Tocca un materiale per vederne i dettagli.</p>`;return}
+ if(!P.staff()){$("matF").innerHTML=m?matFoto(m)+matArts(m):`<h2 style="font-size:20px">Materiali</h2><p class="note">Tocca un materiale per vederne la foto e gli articoli.</p>`;return}
  const na=m?ARTS.filter(a=>a.mat===m.cod).length:0;
  $("matF").innerHTML=`<h2 style="font-size:20px">${m?"Modifica materiale":"Nuovo materiale"}</h2>
  ${m?`<p class="note" style="margin:4px 0 0">Aggiunto da ${esc(m.creato_chi||"Importazione")}${m.creato_il?" il "+when(m.creato_il):""}${m.mod_il?` · modificato da ${esc(m.mod_chi||"—")} il ${when(m.mod_il)}`:""}${m.cod_prec?` · codice precedente ${esc(m.cod_prec)}`:""}</p>`:`<p class="note" style="margin:4px 0 0">Resterà registrato chi lo ha aggiunto e quando.</p>`}
@@ -273,7 +278,8 @@ function matForm(){const m=MATS.find(x=>x.cod===matSel);
  <label for="mN">Nome</label><input id="mN" value="${esc(m?.nome||"")}" placeholder="es. Travertino Silver">
  <label for="mO">Note</label><input id="mO" value="${esc(m?.note||"")}" placeholder="provenienza, fornitore…">
  <p class="err" id="mE"></p>
- <button class="go" id="mOk">${m?"Salva materiale":"Aggiungi materiale"}</button>${m?'<button class="go alt" id="mNo">Nuovo materiale</button>':""}`}
+ <button class="go" id="mOk">${m?"Salva materiale":"Aggiungi materiale"}</button>${m?'<button class="go alt" id="mNo">Nuovo materiale</button>':""}${m?matArts(m):""}`;
+ if(m)$("matF").insertAdjacentHTML("afterbegin",`<div id="mBox"></div>`+matFoto(m))}
 async function saveMat(){if(!P.staff())return;const E=$("mE");E.textContent="";const m=MATS.find(x=>x.cod===matSel);
  const cod=$("mC").value.trim().toUpperCase(),nome=$("mN").value.trim(),note=$("mO").value.trim();
  if(!cod){E.textContent="Il codice è obbligatorio.";return}
@@ -287,6 +293,17 @@ async function saveMat(){if(!P.staff())return;const E=$("mE");E.textContent="";c
    toast(cod!==m.cod?`Codice cambiato in ${cod}`:"Materiale salvato");matSel=cod}
   await loadAll()}
  catch(e){E.textContent="Non salvato: "+errMsg(e)}finally{if($("mOk"))$("mOk").disabled=false}}
+
+async function upFotoMat(file){if(!P.staff())return;const m=MATS.find(x=>x.cod===matSel);if(!m||!file)return;
+ const box=document.querySelector("#matF .ph");if(box)box.innerHTML="<span>Caricamento…</span>";
+ try{const b=await shrink(file);const path=`materiali/${m.cod.replace(/[^A-Za-z0-9_-]+/g,"_")}/${Date.now()}.jpg`;
+  const{error}=await sb.storage.from("foto").upload(path,b,{contentType:"image/jpeg",upsert:false});if(error)throw error;
+  const r=await sb.from("materiali").update({foto:path}).eq("cod",m.cod);if(r.error)throw r.error;toast("Foto salvata");await loadAll()}
+ catch(e){toast("Foto non salvata: "+errMsg(e));matForm()}}
+function rimuoviFotoMat(){$("mBox").innerHTML=`<div class="prev" style="border:1px solid var(--sca);margin:0 0 8px"><b style="font-size:15px;font-family:inherit">Rimuovere la foto del materiale?</b><p class="note" style="margin:4px 0 8px">Non si può annullare; nel registro resta chi l'ha rimossa.</p><div class="btnrow"><button class="sm" id="mfotoOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, rimuovi</button><button class="sm" id="mfotoNo">Annulla</button></div></div>`}
+async function rimuoviFotoMatOk(){const m=MATS.find(x=>x.cod===matSel);if(!m||!P.adm())return;const path=m.foto;
+ try{const{error}=await sb.from("materiali").update({foto:null}).eq("cod",m.cod);if(error)throw error;if(path)await sb.storage.from("foto").remove([path]).catch(()=>{});toast("Foto rimossa");await loadAll()}
+ catch(e){toast("Non rimossa: "+errMsg(e))}}
 
 /* ---------- zone ---------- */
 const GRUPPI=[["Mostra",k=>k==="MOSTRA"],["Scaffalature H",k=>/^H(\d|_)/.test(k)],["Hangar casse",k=>k.startsWith("HANGAR")],["Logge",k=>k.startsWith("LOGGIA")],["Esterno e altro",k=>["CAPANNO_ATTREZZI","PIAZZALE"].includes(k)],["Altre zone",k=>k==="A"],["Sede Tivoli",k=>k==="TIVOLI"]];
@@ -376,7 +393,11 @@ $("colR").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("#
 $("lb").onclick=()=>{$("lb").hidden=true};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").hidden=true});
 $("mats").addEventListener("click",e=>{const r=e.target.closest("[data-m]");if(!r)return;matSel=r.dataset.m;matForm();if(innerWidth<900)$("matF").scrollIntoView({behavior:"smooth"})});
-$("matF").addEventListener("click",e=>{if(e.target.closest("#mOk"))saveMat();if(e.target.closest("#mNo")){matSel=null;matForm()}});
+$("matF").addEventListener("click",e=>{const t=e.target;if(t.closest("#mOk"))saveMat();if(t.closest("#mNo")){matSel=null;matForm()}
+ if(t.closest("#mphI")){const l=$("lb");l.querySelector("img").src=t.closest("#mphI").src;l.hidden=false}
+ if(t.closest("#mfotoX"))rimuoviFotoMat();if(t.closest("#mfotoNo"))$("mBox").innerHTML="";if(t.closest("#mfotoOk"))rimuoviFotoMatOk();
+ const a=t.closest("[data-ma]");if(a){posSel="";apri(a.dataset.ma)}});
+$("matF").addEventListener("change",e=>{if(e.target.matches("[data-mup]")&&e.target.files?.[0])upFotoMat(e.target.files[0])});
 $("zones").addEventListener("click",e=>{const b=e.target.closest("[data-z]");if(!b)return;zSel=b.dataset.z;zones();if(innerWidth<900){$("zL").hidden=true;scrollTo(0,0)}});
 $("zR").addEventListener("click",e=>{if(e.target.closest("#zbk")){$("zL").hidden=false;zSel=null;zones();$("zR").innerHTML="";return}
  const b=e.target.closest("[data-za]");if(!b)return;posSel=zSel;tipo=P.staff()?"scarico":tipo;apri(b.dataset.za)});

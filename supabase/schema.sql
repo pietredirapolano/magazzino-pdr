@@ -88,6 +88,9 @@ create table if not exists public.materiali (
   mod_il timestamptz
 );
 alter table public.materiali enable row level security;
+alter table public.materiali add column if not exists foto text;
+alter table public.materiali add column if not exists foto_chi text;
+alter table public.materiali add column if not exists foto_il timestamptz;
 drop policy if exists mat_sel on public.materiali;
 drop policy if exists mat_ins on public.materiali;
 drop policy if exists mat_upd on public.materiali;
@@ -121,6 +124,13 @@ begin
   end if;
   if new.nome is distinct from old.nome then d := d || 'nome: ' || coalesce(nullif(old.nome,''),'—') || ' → ' || coalesce(nullif(new.nome,''),'—') || '; '; new.da_verificare := false; end if;
   if new.note is distinct from old.note then d := d || 'note aggiornate; '; end if;
+  if new.foto is distinct from old.foto then
+    if new.foto is null and public.mio_ruolo() <> 'admin' then
+      raise exception 'Solo l''amministratore può rimuovere la foto';
+    end if;
+    if new.foto is null then new.foto_chi := null; new.foto_il := null; d := d || 'foto rimossa; ';
+    else new.foto_chi := public.mio_nome(); new.foto_il := now(); d := d || case when old.foto is null then 'prima foto; ' else 'foto sostituita; ' end; end if;
+  end if;
   new.mod_da := auth.uid(); new.mod_chi := public.mio_nome(); new.mod_il := now();
   if d <> '' then perform public.scrivi_registro('matmod', null, null, new.cod || ': ' || rtrim(d, '; ')); end if;
   return new;
