@@ -105,6 +105,9 @@ function scheda(a){const m=matOf(a.mat);
  ${a.sc&&P.staff()?`<dt>Scelta</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd></dl>
  ${P.staff()?`<div class="btnrow"><button class="sm" id="edB">Modifica scheda</button></div>`:""}
  ${P.staff()?`<p class="note" style="margin:8px 0 0">${a.mod_il?`Scheda modificata da ${esc(a.mod_chi||"—")} il ${when(a.mod_il)}`:a.creato_chi?`Creato da ${esc(a.creato_chi)} il ${when(a.creato_il)}`:"Dati dal foglio Magazzino"}${a.foto_il?` · foto di ${esc(a.foto_chi||"—")} del ${new Date(a.foto_il).toLocaleDateString("it-IT")}`:""}</p>`:""}</div></div>`}
+const selNew=(id,label,vals,cur,nuovo)=>{const all=[...new Set([...vals,cur].filter(Boolean))].sort((x,y)=>x.localeCompare(y,"it"));
+ return `<label for="${id}">${label}</label><select id="${id}" data-nuovo="${id}N"><option value="">— nessuna —</option>${all.map(v=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(v)}</option>`).join("")}<option value="__new">+ ${nuovo}…</option></select><input id="${id}N" hidden placeholder="Scrivi ${nuovo.toLowerCase()}" style="margin-top:6px">`};
+const leggiSel=id=>$(id).value==="__new"?$(id+"N").value.trim():$(id).value;
 const dl_=(id,vals)=>`<datalist id="${id}">${vals.map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
 function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String(x).replace(".",","));
  const fins=[...new Set([...FINITURE,...ARTS.map(x=>x.fin)].filter(Boolean))].sort((x,y)=>x.localeCompare(y,"it")),tips=[...new Set(ARTS.map(x=>x.tip).filter(Boolean))].sort();
@@ -112,18 +115,18 @@ function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String
  <form id="ef">
  <label for="eN">Nome articolo</label><input id="eN" value="${esc(a.n||"")}" required>
  <div class="row2"><div><label for="eC">ID articolo</label><input id="eC" value="${esc(a.cod||"")}" placeholder="es. TORO 2X2"></div>
- <div><label for="eT">Tipologia</label><input id="eT" list="dlT" value="${esc(a.tip||"")}">${dl_("dlT",tips)}</div></div>
+ <div>${selNew("eT","Tipologia",tips,a.tip||"","Nuova tipologia")}</div></div>
  <label>Dimensioni</label><div class="row3"><input id="eL" inputmode="decimal" placeholder="L" aria-label="Lunghezza" value="${v(a.L)}"><input id="eH" inputmode="decimal" placeholder="H" aria-label="Altezza" value="${v(a.H)}"><input id="eS" inputmode="decimal" placeholder="SP" aria-label="Spessore" value="${v(a.SP)}"></div>
  <label for="eM">Materiale</label><select id="eM"><option value="">— nessuno —</option>${MATS.map(m=>`<option value="${esc(m.cod)}" ${m.cod===a.mat?"selected":""}>${esc(m.cod)}${m.nome?" — "+esc(m.nome):""}</option>`).join("")}<option value="__new">+ Nuovo materiale…</option></select>
  <div class="newm" id="nm" hidden><div class="row2"><div><label for="nmC" style="margin-top:0">Codice nuovo materiale</label><input id="nmC" placeholder="es. PDR151"></div><div><label for="nmN" style="margin-top:0">Nome</label><input id="nmN" placeholder="es. Travertino Silver"></div></div><p class="note" style="margin:6px 0 0">Verrà aggiunto all'elenco materiali con il tuo nome.</p></div>
- <div class="row2"><div><label for="eF">Finitura</label><input id="eF" list="dlF" value="${esc(a.fin||"")}">${dl_("dlF",fins)}</div>
+ <div class="row2"><div>${selNew("eF","Finitura",fins,a.fin||"","Nuova finitura")}</div>
  <div><label for="eU">Unità di misura</label><select id="eU">${[...new Set([...UMS,a.um].filter(Boolean))].map(u=>`<option ${u===a.um?"selected":""}>${esc(u)}</option>`).join("")}</select></div></div>
  <label for="eSc">Scelta / fornitore (facoltativo)</label><input id="eSc" value="${esc(a.sc||"")}">
  <p class="err" id="eE"></p>
  <button type="button" class="go" id="eOk">${nu?"Crea articolo":"Salva scheda"}</button><button type="button" class="go alt" id="eNo">Annulla</button></form></div>`}
 const pN=x=>{const s=x.replace(/\s/g,"").replace(",",".");return s===""?null:(isNaN(+s)?NaN:+s)};
 async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.find(x=>x.id===sel);const E=$("eE");E.textContent="";
- const f={n:$("eN").value.trim(),cod:$("eC").value.trim(),tip:$("eT").value.trim(),l:pN($("eL").value),h:pN($("eH").value),sp:pN($("eS").value),mat:$("eM").value,fin:$("eF").value.trim(),um:$("eU").value,sc:$("eSc").value.trim()};
+ const f={n:$("eN").value.trim(),cod:$("eC").value.trim(),tip:leggiSel("eT"),l:pN($("eL").value),h:pN($("eH").value),sp:pN($("eS").value),mat:$("eM").value,fin:leggiSel("eF"),um:$("eU").value,sc:$("eSc").value.trim()};
  if(!f.n){E.textContent="Il nome è obbligatorio.";return}
  if([f.l,f.h,f.sp].some(Number.isNaN)){E.textContent="Le dimensioni devono essere numeri (es. 30,5).";return}
  const b=$("eOk");b.disabled=true;
@@ -327,6 +330,7 @@ $("colR").addEventListener("click",e=>{const t=e.target;
 $("colR").addEventListener("input",e=>{if(e.target.id==="fp")posSel=e.target.value;if(e.target.closest(".oa"))return;preview()});
 $("colR").addEventListener("change",e=>{const t=e.target;if(t.id==="fp"){posSel=t.value;preview()}
  if(t.id==="eM"){$("nm").hidden=t.value!=="__new";if(t.value==="__new")$("nmC").focus()}
+ if(t.dataset.nuovo){const n=$(t.dataset.nuovo);n.hidden=t.value!=="__new";if(!n.hidden)n.focus()}
  if(t.matches("[data-up]")&&t.files?.[0])upFoto(t.files[0])});
 $("colR").addEventListener("submit",e=>e.preventDefault());
 $("colR").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("#op input")){e.preventDefault();if(!$("gob").disabled)submit()}});
