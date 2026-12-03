@@ -470,6 +470,8 @@ revoke insert on public.profili, public.registro, public.impegnative, public.ord
 
 -- ---------- foto (storage) ----------
 insert into storage.buckets (id, name, public) values ('foto', 'foto', true) on conflict (id) do nothing;
+drop policy if exists foto_sel on storage.objects;
+create policy foto_sel on storage.objects for select to authenticated using (bucket_id = 'foto');
 drop policy if exists foto_ins on storage.objects;
 drop policy if exists foto_upd on storage.objects;
 create policy foto_ins on storage.objects for insert to authenticated

@@ -144,7 +144,7 @@ async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.f
 async function shrink(file){try{const bm=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
  return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",.84))}catch(e){return file}}
 async function caricaFoto(artId,blob){const path=`${artId}/${Date.now()}.jpg`;
- const{error}=await sb.storage.from("foto").upload(path,blob,{contentType:"image/jpeg",upsert:true});if(error)throw error;
+ const{error}=await sb.storage.from("foto").upload(path,blob,{contentType:"image/jpeg",upsert:false});if(error)throw error;
  const r=await sb.from("articoli").update({foto:path}).eq("id",artId);if(r.error)throw r.error}
 async function upFoto(file){if(!P.staff())return;const a=ARTS.find(x=>x.id===sel);if(!a||!file)return;
  $("ph").innerHTML="<span>Caricamento…</span>";
@@ -286,10 +286,10 @@ async function importa(file){if(!P.adm()||!file)return;const N=$("impN");N.textC
   const dati=JSON.parse(await dj.async("string"));
   N.textContent="Importo materiali e articoli…";
   const{data,error}=await sb.rpc("importa_dati",{p:dati});if(error)throw error;
-  const foto=Object.keys(zip.files).filter(n=>/^foto\/.+\.(jpe?g|png|webp)$/i.test(n));let ok=0,ko=0;
+  const foto=Object.keys(zip.files).filter(n=>/^foto\/.+\.(jpe?g|png|webp)$/i.test(n));let ok=0,ko=0,lastErr="";
   for(const n of foto){const art=n.split("/")[1].replace(/\.[^.]+$/,"");N.textContent=`${data}. Carico le foto: ${ok+ko+1} di ${foto.length}…`;
-   try{const b=await zip.file(n).async("blob");await caricaFoto(art,new Blob([b],{type:"image/jpeg"}));ok++}catch(e){console.error(n,e);ko++}}
-  N.textContent=`${data}. Foto caricate: ${ok}${ko?`, non riuscite: ${ko}`:""}.`;await loadAll()}
+   try{const b=await zip.file(n).async("blob");await caricaFoto(art,new Blob([b],{type:"image/jpeg"}));ok++}catch(e){console.error(n,e);ko++;lastErr=errMsg(e)}}
+  N.textContent=`${data}. Foto caricate: ${ok}${ko?`, non riuscite: ${ko} (${lastErr})`:""}.`;await loadAll()}
  catch(e){N.textContent="Importazione non riuscita: "+errMsg(e)}}
 
 /* ---------- esporta ---------- */
