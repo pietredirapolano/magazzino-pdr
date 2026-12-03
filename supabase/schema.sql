@@ -455,6 +455,15 @@ revoke execute on function public.op_stock(text,text,text,numeric,text), public.
   public.op_arrivo(bigint,text,numeric), public.op_annulla_ord(bigint), public.set_ruolo(uuid,text),
   public.set_mio_nome(text), public.importa_dati(jsonb) from anon, public;
 
+-- ---------- permessi espliciti (i nuovi progetti Supabase non li danno più in automatico) ----------
+grant usage on schema public to authenticated;
+revoke all on public.profili, public.registro, public.materiali, public.articoli, public.impegnative, public.ordini, public.movimenti from anon;
+grant select on public.profili, public.registro, public.materiali, public.articoli, public.impegnative, public.ordini, public.movimenti to authenticated;
+grant insert, update, delete on public.materiali to authenticated;
+grant insert, delete on public.articoli to authenticated;
+grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto) on public.articoli to authenticated;
+grant select on public.v_articoli, public.v_arrivi to authenticated;
+
 -- ---------- foto (storage) ----------
 insert into storage.buckets (id, name, public) values ('foto', 'foto', true) on conflict (id) do nothing;
 drop policy if exists foto_ins on storage.objects;
