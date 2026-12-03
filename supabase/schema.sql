@@ -463,6 +463,10 @@ grant insert, update, delete on public.materiali to authenticated;
 grant insert, delete on public.articoli to authenticated;
 grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto) on public.articoli to authenticated;
 grant select on public.v_articoli, public.v_arrivi to authenticated;
+-- nessuno può svuotare le tabelle (TRUNCATE ignora i permessi per riga)
+revoke truncate, references, trigger on public.profili, public.registro, public.materiali, public.articoli, public.impegnative, public.ordini, public.movimenti from anon, authenticated;
+revoke update, delete on public.profili, public.registro, public.impegnative, public.ordini, public.movimenti from anon, authenticated;
+revoke insert on public.profili, public.registro, public.impegnative, public.ordini, public.movimenti from anon, authenticated;
 
 -- ---------- foto (storage) ----------
 insert into storage.buckets (id, name, public) values ('foto', 'foto', true) on conflict (id) do nothing;
