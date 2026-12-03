@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magazzino PDR</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Gloock&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: strumento di lavoro con l'eleganza sobria del sito Pietre di Rapolano
+   IDEA: il catalogo del showroom, bianco e nero, dove la pietra (le foto) porta il colore
+   PICTURE: l'elenco articoli e la scheda con foto sono il disegno
+   COLOUR and TYPE: barra nera con logo bianco, fondo bianco, inchiostro #212529, grigi #c1c1c1/#7c7c7c; verde #24692F e rosso #D11916 del tricolore del logo per carico e scarico; Gloock + Roboto come il sito
+   LAYOUT: una colonna su telefono, elenco + scheda affiancati sopra 900px */
+:root{color-scheme:light dark;--hd:#1b1a19;--bg:light-dark(#f5f5f5,#121110);--card:light-dark(#fff,#1d1c1a);--ink:light-dark(#212529,#f2f2f2);--mut:light-dark(#7c7c7c,#a9a9a9);--line:light-dark(#dedede,#34322f);--trav:light-dark(#c1c1c1,#55524d);--car:light-dark(#24692F,#5fb26b);--sca:light-dark(#D11916,#f06a5f);--imp:light-dark(#8a5d10,#e0b25a);--con:light-dark(#2f5d8a,#7eb0e6);--ord:light-dark(#6a4a9c,#b9a0ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Gloock,Georgia,serif;font-weight:400;margin:0;line-height:1.1}
+h3{font-family:Roboto,sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:1.5px;font-size:13px!important;color:var(--mut)}
+header{background:var(--hd);color:#fff;padding:14px max(4vw,14px) 0}
+header .t{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.brand img{height:46px;width:auto;display:block}.brand span{font:400 22px Gloock,Georgia,serif;color:#fff;padding-left:16px;border-left:1px solid rgba(255,255,255,.3)}
+h1{font-size:26px}h2{letter-spacing:-.2px}
+.kp{display:flex;gap:20px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#c1c1c1;flex-wrap:wrap}.kp b{font:400 22px Gloock,Georgia,serif;letter-spacing:0;color:#fff;display:block}.who{margin:8px 0 0;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#c1c1c1}.who b{color:#fff;font-weight:500}.ban{background:#fff4e0;color:#5a3d00;padding:10px 14px;border-radius:4px;font-size:14px;margin:0 0 10px}
+.kp .err{color:#ff8a80;text-transform:none;letter-spacing:0;font-size:14px}
+nav{display:flex;gap:2px 18px;margin-top:10px;flex-wrap:wrap}
+nav button{min-height:44px;border:0;border-bottom:2px solid transparent;background:transparent;color:rgba(255,255,255,.7);font:400 13px Roboto,sans-serif;letter-spacing:2px;text-transform:uppercase;cursor:pointer;padding:0 2px}
+nav button:hover{color:#fff}
+.seg button{flex:1;min-height:44px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:99px;font:500 12px Roboto,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;padding:0 8px}
+
+nav button[aria-pressed=true]{color:#fff;border-bottom-color:#fff}
+:focus-visible{outline-color:#7c7c7c}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:14px max(4vw,14px) 40px;max-width:1240px;margin:0 auto}
+@media(min-width:900px){main.two{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+input,select,textarea{font:16px Roboto,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-height:44px;width:100%}
+:focus-visible{outline:3px solid var(--con);outline-offset:2px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}
+.chips button{flex:none;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 14px Roboto;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--trav);border-radius:4px;padding:10px 12px;color:var(--ink);font:inherit;cursor:pointer}
+.it.wf{grid-template-columns:44px minmax(0,1fr) auto}
+.it img{width:44px;height:44px;border-radius:2px;object-fit:cover;background:var(--bg)}
+.it[aria-current=true]{border-color:var(--ink)}
+.it .n{font-weight:500}.it .m{font-size:13px;color:var(--mut)}
+.it .w{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.it .w span,.tot .w span{font:600 12px Roboto;padding:1px 7px;border-radius:99px;background:var(--bg);border:1px solid var(--line);white-space:nowrap;color:var(--ink)}.it .w .none{font-weight:400;color:var(--mut);background:none;border:0;padding:0}
+.tot .w{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.it .q{text-align:right;font:400 18px Gloock,Georgia,serif;white-space:nowrap}.it .q small{display:block;font:400 12px Roboto;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:18px}
+.tot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+@media(max-width:480px){.tot{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tot div{border-top:1px solid var(--ink);padding-top:6px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut)}.tot b{display:block;font:400 24px Gloock,Georgia,serif;letter-spacing:0;text-transform:none;color:var(--ink);white-space:nowrap}
+.sch{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:16px;margin-top:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+@media(max-width:440px){.sch{grid-template-columns:minmax(0,1fr)}}
+.ph{aspect-ratio:1;border-radius:2px;background:var(--bg);border:1px dashed var(--line);display:grid;place-items:center;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
+.ph span{font-size:13px;color:var(--mut);text-align:center;padding:8px}
+.fl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:15px}.fl dt{color:var(--mut)}.fl dd{margin:0;font-weight:600}
+.miss{color:var(--imp);font-weight:500}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+label.fb{display:inline-flex;align-items:center;justify-content:center;margin:0;font-weight:500;flex:1}
+.pos{display:flex;flex-wrap:wrap;gap:6px}
+.pos button{min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:4px 14px!important;padding:4px 10px;font:500 14px Roboto;cursor:pointer}
+.pos button b{font-weight:700}.pos button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg{grid-template-columns:repeat(3,minmax(0,1fr))}@media(min-width:620px){.seg{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.seg button{border-color:var(--line);font-size:14px}
+.seg button[aria-pressed=true]{color:var(--card);border-color:transparent}
+.seg [data-t=carico][aria-pressed=true]{background:var(--car)}.seg [data-t=scarico][aria-pressed=true]{background:var(--sca)}
+.seg [data-t=impegnativa][aria-pressed=true]{background:var(--imp)}.seg [data-t=ordine][aria-pressed=true]{background:var(--ord)}.seg [data-t=conta][aria-pressed=true]{background:var(--con)}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.newm{margin-top:8px;padding:10px;border-radius:4px;background:var(--bg)}
+.prev{margin:14px 0 0;padding:12px;border-radius:4px;background:var(--bg);font-size:15px}
+.prev b{font-family:Gloock,Georgia,serif;font-weight:400;font-size:20px;white-space:nowrap}
+.err{color:var(--sca);font-weight:600}
+.go{width:100%;min-height:50px;margin-top:12px;border:1px solid var(--ink);border-radius:99px;background:var(--ink);color:var(--card);font:500 14px Roboto,sans-serif;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer}
+.go.alt{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.go:disabled{opacity:.4;cursor:not-allowed}
+.sm{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--ink);background:var(--card);color:var(--ink);font:500 12px Roboto,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+.top{display:flex;gap:8px;align-items:center}.top input{flex:1}.top .sm{flex:none;min-height:44px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut);font-weight:500}
+tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
+.num{text-align:right;white-space:nowrap}
+.k{font-weight:700;white-space:nowrap}.k.carico{color:var(--car)}.k.scarico{color:var(--sca)}.k.impegnativa,.k.evasa,.k.annullata{color:var(--imp)}.k.conta{color:var(--con)}.k.ordine,.k.arrivo,.k.ordann{color:var(--ord)}.late{color:var(--sca);font-weight:600}.it .q small.o{color:var(--ord)}
+.zg{margin:16px 0 6px;font:500 12px Roboto,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut)}
+.zs{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.zs button{min-height:58px;text-align:left;padding:8px 10px;border-radius:4px;border:1px solid var(--line);border-top:3px solid var(--ink);background:var(--card);color:var(--ink);font:600 14px Roboto;cursor:pointer}
+.zs button small{display:block;font:400 12px Roboto;color:var(--mut)}
+.zs button.vuota{opacity:.55;border-top-color:var(--line)}
+.zs button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.vf{display:inline-block;font-size:12px;color:var(--imp);border:1px solid currentColor;border-radius:99px;padding:0 7px;white-space:nowrap}
+.note{font-size:13px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--hd);color:#fff;padding:12px 20px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:20}
+#toast.on{opacity:1}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:grid;place-items:center;z-index:10;cursor:zoom-out;padding:12px}
+#lb img{max-width:100%;max-height:92vh;border-radius:8px}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.back{display:none}@media(max-width:899px){.back{display:inline-flex;align-items:center;margin-bottom:10px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header>
+ <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div><div class="kp" id="kp"><span>Collegamento in corso…</span></div></div>
+ <p class="who" id="whoami" hidden></p>
+ <nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
+</header>
+
+<main id="vL" hidden><section class="card" style="max-width:440px;margin:24px auto;width:100%">
+ <div id="lf"></div>
+</section></main>
+
+<main id="vA" class="two" hidden>
+ <section id="colL">
+  <div class="top"><input id="q" type="search" placeholder="Cerca nome, ID, materiale, formato o posizione (H03)…" aria-label="Cerca articolo"><button class="sm" id="newA" hidden>+ Articolo</button></div>
+  <div class="chips" id="chips"></div>
+  <p class="note" id="cnt"></p>
+  <ul class="list" id="list"></ul>
+ </section>
+ <section id="colR"><div class="card"><h2 style="font-size:20px">Seleziona un articolo</h2><p class="note">Tocca un articolo per vedere la scheda (foto, dimensioni, materiale, finitura), le giacenze per posizione e le operazioni.</p></div></section>
+</main>
+<main id="vT" class="two" hidden>
+ <section class="card"><h2 style="font-size:22px;margin-bottom:8px">Materiali</h2>
+  <input id="qm" type="search" placeholder="Cerca codice o nome" aria-label="Cerca materiale">
+  <p class="note" id="cntM"></p>
+  <table class="stack"><thead><tr><th>Codice</th><th>Nome</th><th class="num">Articoli</th><th>Aggiunto da</th></tr></thead><tbody id="mats"></tbody></table></section>
+ <section class="card" id="matF"></section>
+</main>
+<main id="vZ" class="two" hidden>
+ <section id="zL"><input id="qz" type="search" placeholder="Cerca zona (es. H03, LOGGIA)" aria-label="Cerca zona"><p class="note" id="cntZ"></p><div id="zones"></div></section>
+ <section class="card" id="zR"><h2 style="font-size:20px">Seleziona una zona</h2><p class="note">Tocca una zona per vedere gli articoli che ci sono fisicamente, con le quantità.</p></section>
+</main>
+<main id="vO" hidden><section class="card"><h2 style="font-size:22px">Merce in arrivo</h2><p class="note" id="cntO" style="margin:4px 0 10px"></p>
+ <table class="stack"><thead><tr><th>Arrivo previsto</th><th>Articolo</th><th>Fornitore</th><th>Rif. ordine</th><th class="num">Quantità</th></tr></thead><tbody id="ords"></tbody></table></section></main>
+<main id="vM" hidden>
+ <section class="card"><h2 style="font-size:22px;margin-bottom:8px">Ultimi movimenti</h2><table class="stack"><thead><tr><th>Quando</th><th>Operazione</th><th>Articolo</th><th>Posizione</th><th class="num">Quantità</th><th>Dettagli</th></tr></thead><tbody id="mov"></tbody></table></section>
+ <section class="card"><h2 style="font-size:22px;margin-bottom:8px">Modifiche a schede, materiali e utenti</h2><table class="stack"><thead><tr><th>Quando</th><th>Chi</th><th>Cosa</th><th>Dettagli</th></tr></thead><tbody id="reg"></tbody></table></section>
+</main>
+<main id="vU" class="two" hidden>
+ <section class="card"><h2 style="font-size:22px">Utenti e ruoli</h2><p class="note" style="margin:4px 0 12px">Chi si registra compare qui in attesa: finché non gli assegni un ruolo non vede nulla.</p>
+  <div id="ureq"></div><table class="stack"><thead><tr><th>Persona</th><th>Email</th><th>Ruolo</th></tr></thead><tbody id="ulist"></tbody></table></section>
+ <section class="card"><h2 style="font-size:20px">Come aggiungere una persona</h2>
+  <p>Mandale l'indirizzo dell'app: <b id="uurl"></b><br>Si registra con nome, email e password, conferma l'email e compare qui. Poi le assegni il ruolo.</p>
+  <h3 style="margin:18px 0 6px">Cosa può fare ogni ruolo</h3><table><tbody>
+  <tr><td><b>Amministratore</b></td><td>Tutto, compreso cambiare il codice dei materiali, assegnare i ruoli e importare i dati.</td></tr>
+  <tr><td><b>Utente PDR</b></td><td>Carichi, scarichi, conte, impegnative, ordini ai fornitori, schede, foto, nuovi articoli e materiali. Non cambia i codici materiale.</td></tr>
+  <tr><td><b>Agente</b></td><td>Consulta giacenze, disponibilità e date di arrivo; registra impegnative e annulla le proprie.</td></tr>
+  <tr><td><b>Rivenditore</b></td><td>Solo consultazione di articoli, disponibilità, zone e date di arrivo.</td></tr></tbody></table>
+  <div id="imp" hidden><h3 style="margin:22px 0 6px">Importa dal vecchio Magazzino</h3>
+  <p class="note">Carica il file <b>magazzino-pdr-export.zip</b> scaricato dalla vecchia app (scheda Esporta). Importa materiali, articoli con giacenze, impegnative, ordini e foto. Si può ripetere: aggiorna senza duplicare.</p>
+  <label class="sm fb" style="max-width:280px">Scegli il file ZIP<input type="file" accept=".zip" id="impF" hidden></label><p class="note" id="impN"></p></div></section>
+</main>
+<main id="vE" hidden><section class="card"><h2 style="font-size:22px">Esporta la situazione attuale</h2>
+ <p>Scarica un file CSV con un articolo per riga e una colonna per ogni posizione, più totali, impegnato, disponibilità e ordinato. Si apre con LibreOffice o Excel.</p>
+ <button class="go" id="exp" style="max-width:360px">Scarica CSV giacenze</button><button class="go alt" id="expM" style="max-width:360px" hidden>Scarica CSV movimenti</button><button class="go alt" id="expT" style="max-width:360px">Scarica CSV materiali</button><p class="note" id="expN"></p></section></main>
+<div id="lb" hidden><img alt=""></div>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="app.js"></script>
+</body></html>

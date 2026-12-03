@@ -1,0 +1,474 @@
+-- =====================================================================
+--  Magazzino PDR — schema Supabase
+--  Incollare tutto nello SQL Editor di Supabase ed eseguire una volta.
+--  Ruoli: attesa (appena registrato, non vede nulla), admin, pdr,
+--         agente (consultazione + impegnative), rivenditore (consultazione)
+--  Il PRIMO utente che si registra diventa automaticamente amministratore.
+-- =====================================================================
+
+-- ---------- profili utente ----------
+create table if not exists public.profili (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  nome text,
+  ruolo text not null default 'attesa'
+    check (ruolo in ('attesa','admin','pdr','agente','rivenditore')),
+  creato_il timestamptz not null default now()
+);
+alter table public.profili enable row level security;
+
+create or replace function public.mio_ruolo() returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select ruolo from public.profili where id = auth.uid()), 'attesa')
+$$;
+create or replace function public.mio_nome() returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce(nullif(nome,''), email, 'Utente') from public.profili where id = auth.uid()
+$$;
+create or replace function public.is_staff() returns boolean
+language sql stable as $$ select public.mio_ruolo() in ('admin','pdr') $$;
+create or replace function public.puo_vedere() returns boolean
+language sql stable as $$ select public.mio_ruolo() <> 'attesa' $$;
+
+drop policy if exists profili_sel on public.profili;
+create policy profili_sel on public.profili for select
+  using (id = auth.uid() or public.mio_ruolo() = 'admin');
+
+-- nuovo utente -> profilo (il primo diventa admin)
+create or replace function public.nuovo_utente() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profili (id, email, nome, ruolo)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'nome', ''),
+          case when exists (select 1 from public.profili where ruolo = 'admin') then 'attesa' else 'admin' end)
+  on conflict (id) do nothing;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.nuovo_utente();
+
+-- ---------- registro modifiche ----------
+create table if not exists public.registro (
+  id bigint generated always as identity primary key,
+  ts timestamptz not null default now(),
+  uid uuid default auth.uid(),
+  chi text,
+  cosa text,
+  art text,
+  n text,
+  det text
+);
+alter table public.registro enable row level security;
+drop policy if exists registro_sel on public.registro;
+create policy registro_sel on public.registro for select using (public.is_staff());
+
+create or replace function public.scrivi_registro(p_cosa text, p_art text, p_n text, p_det text) returns void
+language sql security definer set search_path = public as $$
+  insert into public.registro (uid, chi, cosa, art, n, det)
+  values (auth.uid(), public.mio_nome(), p_cosa, p_art, p_n, p_det)
+$$;
+revoke execute on function public.scrivi_registro(text,text,text,text) from public, anon, authenticated;
+
+-- ---------- materiali ----------
+create table if not exists public.materiali (
+  cod text primary key,
+  nome text default '',
+  note text default '',
+  da_verificare boolean not null default false,
+  cod_prec text,
+  creato_da uuid default auth.uid(),
+  creato_chi text,
+  creato_il timestamptz not null default now(),
+  mod_da uuid,
+  mod_chi text,
+  mod_il timestamptz
+);
+alter table public.materiali enable row level security;
+drop policy if exists mat_sel on public.materiali;
+drop policy if exists mat_ins on public.materiali;
+drop policy if exists mat_upd on public.materiali;
+drop policy if exists mat_del on public.materiali;
+create policy mat_sel on public.materiali for select using (public.puo_vedere());
+create policy mat_ins on public.materiali for insert with check (public.is_staff());
+create policy mat_upd on public.materiali for update using (public.is_staff()) with check (public.is_staff());
+create policy mat_del on public.materiali for delete using (public.mio_ruolo() = 'admin');
+
+create or replace function public.in_import() returns boolean
+language sql stable as $$ select coalesce(current_setting('pdr.import', true), '') = '1' $$;
+
+create or replace function public.trg_materiali() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare d text := '';
+begin
+  if public.in_import() then return new; end if;
+  if tg_op = 'INSERT' then
+    new.creato_da := auth.uid(); new.creato_chi := public.mio_nome(); new.creato_il := now();
+    if auth.uid() is not null then
+      perform public.scrivi_registro('materiale', null, null, new.cod || coalesce(' — ' || nullif(new.nome,''), ''));
+    end if;
+    return new;
+  end if;
+  if new.cod is distinct from old.cod then
+    if public.mio_ruolo() <> 'admin' then
+      raise exception 'Solo l''amministratore può cambiare il codice del materiale';
+    end if;
+    new.cod_prec := old.cod;
+    d := d || 'codice: ' || old.cod || ' → ' || new.cod || '; ';
+  end if;
+  if new.nome is distinct from old.nome then d := d || 'nome: ' || coalesce(nullif(old.nome,''),'—') || ' → ' || coalesce(nullif(new.nome,''),'—') || '; '; new.da_verificare := false; end if;
+  if new.note is distinct from old.note then d := d || 'note aggiornate; '; end if;
+  new.mod_da := auth.uid(); new.mod_chi := public.mio_nome(); new.mod_il := now();
+  if d <> '' then perform public.scrivi_registro('matmod', null, null, new.cod || ': ' || rtrim(d, '; ')); end if;
+  return new;
+end $$;
+drop trigger if exists materiali_trg on public.materiali;
+create trigger materiali_trg before insert or update on public.materiali
+  for each row execute function public.trg_materiali();
+
+-- ---------- articoli ----------
+create table if not exists public.articoli (
+  id text primary key,
+  riga int,
+  n text not null,
+  cod text,
+  mat text references public.materiali(cod) on update cascade on delete set null,
+  um text default 'PZ',
+  fin text,
+  tip text,
+  sc text,
+  l numeric, h numeric, sp numeric,
+  g jsonb not null default '{}'::jsonb,   -- giacenze per posizione {"H03": 12, ...}
+  foto text,                              -- percorso nello storage "foto"
+  foto_da uuid, foto_chi text, foto_il timestamptz,
+  creato_da uuid, creato_chi text, creato_il timestamptz default now(),
+  mod_da uuid, mod_chi text, mod_il timestamptz,
+  agg timestamptz not null default now()  -- cambia a ogni operazione (aggiorna le altre schermate)
+);
+alter table public.articoli enable row level security;
+drop policy if exists art_sel on public.articoli;
+drop policy if exists art_ins on public.articoli;
+drop policy if exists art_upd on public.articoli;
+drop policy if exists art_del on public.articoli;
+create policy art_sel on public.articoli for select using (public.puo_vedere());
+create policy art_ins on public.articoli for insert with check (public.is_staff());
+create policy art_upd on public.articoli for update using (public.is_staff()) with check (public.is_staff());
+create policy art_del on public.articoli for delete using (public.mio_ruolo() = 'admin');
+-- le giacenze (g) si cambiano solo con le operazioni (funzioni op_*), non a mano
+revoke update on public.articoli from authenticated, anon;
+grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto) on public.articoli to authenticated;
+revoke insert on public.articoli from anon;
+
+create or replace function public.trg_articoli() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare d text := '';
+begin
+  if public.in_import() then new.agg := now(); return new; end if;
+  if tg_op = 'INSERT' then
+    if auth.uid() is not null then
+      new.creato_da := auth.uid(); new.creato_chi := public.mio_nome(); new.creato_il := now();
+      if public.mio_ruolo() <> 'admin' then new.g := '{}'::jsonb; end if;
+      perform public.scrivi_registro('articolo', new.id, new.n, concat_ws(' · ', new.cod, new.mat, new.fin));
+    end if;
+    return new;
+  end if;
+  if new.foto is distinct from old.foto then
+    new.foto_da := auth.uid(); new.foto_chi := public.mio_nome(); new.foto_il := now();
+    perform public.scrivi_registro('foto', new.id, new.n, case when old.foto is null then 'prima foto' else 'foto sostituita' end);
+  end if;
+  if new.n   is distinct from old.n   then d := d || 'nome: '      || coalesce(old.n,'—')   || ' → ' || coalesce(new.n,'—')   || '; '; end if;
+  if new.cod is distinct from old.cod then d := d || 'ID: '        || coalesce(old.cod,'—') || ' → ' || coalesce(new.cod,'—') || '; '; end if;
+  if new.tip is distinct from old.tip then d := d || 'tipologia: ' || coalesce(old.tip,'—') || ' → ' || coalesce(new.tip,'—') || '; '; end if;
+  if new.fin is distinct from old.fin then d := d || 'finitura: '  || coalesce(old.fin,'—') || ' → ' || coalesce(new.fin,'—') || '; '; end if;
+  if new.um  is distinct from old.um  then d := d || 'UM: '        || coalesce(old.um,'—')  || ' → ' || coalesce(new.um,'—')  || '; '; end if;
+  if new.sc  is distinct from old.sc  then d := d || 'scelta: '    || coalesce(old.sc,'—')  || ' → ' || coalesce(new.sc,'—')  || '; '; end if;
+  if new.l   is distinct from old.l   then d := d || 'L: '  || coalesce(old.l::text,'—')  || ' → ' || coalesce(new.l::text,'—')  || '; '; end if;
+  if new.h   is distinct from old.h   then d := d || 'H: '  || coalesce(old.h::text,'—')  || ' → ' || coalesce(new.h::text,'—')  || '; '; end if;
+  if new.sp  is distinct from old.sp  then d := d || 'SP: ' || coalesce(old.sp::text,'—') || ' → ' || coalesce(new.sp::text,'—') || '; '; end if;
+  -- il cambio materiale per cascata da un cambio codice non si registra come modifica scheda
+  if new.mat is distinct from old.mat and exists (select 1 from public.materiali where cod = old.mat) then
+    d := d || 'materiale: ' || coalesce(old.mat,'—') || ' → ' || coalesce(new.mat,'—') || '; ';
+  end if;
+  if d <> '' then
+    new.mod_da := auth.uid(); new.mod_chi := public.mio_nome(); new.mod_il := now();
+    perform public.scrivi_registro('scheda', new.id, new.n, rtrim(d, '; '));
+  end if;
+  new.agg := now();
+  return new;
+end $$;
+drop trigger if exists articoli_trg on public.articoli;
+create trigger articoli_trg before insert or update on public.articoli
+  for each row execute function public.trg_articoli();
+
+-- ---------- impegnative e ordini fornitori ----------
+create table if not exists public.impegnative (
+  id bigint generated always as identity primary key,
+  art text not null references public.articoli(id) on delete cascade,
+  venditore text, conferma text,
+  q numeric not null check (q > 0),
+  data date not null default current_date,
+  creato_da uuid default auth.uid(), creato_chi text,
+  creato_il timestamptz not null default now()
+);
+alter table public.impegnative enable row level security;
+drop policy if exists imp_sel on public.impegnative;
+create policy imp_sel on public.impegnative for select using (public.mio_ruolo() in ('admin','pdr','agente'));
+revoke insert, update, delete on public.impegnative from authenticated, anon;
+
+create table if not exists public.ordini (
+  id bigint generated always as identity primary key,
+  art text not null references public.articoli(id) on delete cascade,
+  fornitore text, rif text,
+  q numeric not null check (q > 0),
+  data_prevista date,
+  creato_da uuid default auth.uid(), creato_chi text,
+  creato_il timestamptz not null default now()
+);
+alter table public.ordini enable row level security;
+drop policy if exists ord_sel on public.ordini;
+create policy ord_sel on public.ordini for select using (public.is_staff());
+revoke insert, update, delete on public.ordini from authenticated, anon;
+
+-- ---------- movimenti ----------
+create table if not exists public.movimenti (
+  id bigint generated always as identity primary key,
+  ts timestamptz not null default now(),
+  uid uuid, chi text,
+  t text not null, art text, n text, um text,
+  q numeric, p text, prima numeric, dopo numeric,
+  v text, c text, dt date, nota text
+);
+alter table public.movimenti enable row level security;
+drop policy if exists mov_sel on public.movimenti;
+create policy mov_sel on public.movimenti for select using (public.is_staff());
+revoke insert, update, delete on public.movimenti from authenticated, anon;
+
+-- ---------- viste per tutti i ruoli (solo totali, nessun nome di cliente o fornitore) ----------
+create or replace view public.v_articoli as
+  select a.*,
+    coalesce((select sum(q) from public.impegnative i where i.art = a.id), 0) as imp_tot,
+    coalesce((select sum(q) from public.ordini o where o.art = a.id), 0) as ord_tot,
+    (select min(data_prevista) from public.ordini o where o.art = a.id) as prossimo
+  from public.articoli a
+  where public.puo_vedere();
+create or replace view public.v_arrivi as
+  select o.id, o.art, o.q, o.data_prevista from public.ordini o where public.puo_vedere();
+grant select on public.v_articoli, public.v_arrivi to authenticated;
+revoke select on public.v_articoli, public.v_arrivi from anon;
+
+create or replace function public.r6(x numeric) returns numeric
+language sql immutable as $$ select trim_scale(round(x, 6)) $$;
+
+-- ---------- operazioni (unico modo di cambiare giacenze, impegnative e ordini) ----------
+create or replace function public._mov(p_t text, a public.articoli, p_q numeric, p_p text, p_prima numeric, p_dopo numeric,
+  p_v text, p_c text, p_dt date, p_nota text) returns void
+language sql security definer set search_path = public as $$
+  insert into public.movimenti (uid, chi, t, art, n, um, q, p, prima, dopo, v, c, dt, nota)
+  values (auth.uid(), public.mio_nome(), p_t, a.id, a.n, a.um, p_q, p_p, p_prima, p_dopo, p_v, p_c, p_dt, nullif(p_nota,''))
+$$;
+revoke execute on function public._mov(text, public.articoli, numeric, text, numeric, numeric, text, text, date, text) from public, anon, authenticated;
+
+create or replace function public._setg(p_art text, p_pos text, p_val numeric) returns void
+language sql security definer set search_path = public as $$
+  update public.articoli set
+    g = case when public.r6(p_val) = 0 then g - p_pos else jsonb_set(g, array[p_pos], to_jsonb(public.r6(p_val))) end,
+    agg = now()
+  where id = p_art
+$$;
+revoke execute on function public._setg(text, text, numeric) from public, anon, authenticated;
+
+create or replace function public.op_stock(p_art text, p_tipo text, p_pos text, p_q numeric, p_nota text default null)
+returns numeric language plpgsql security definer set search_path = public as $$
+declare a public.articoli; cur numeric; nv numeric;
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  if p_tipo not in ('carico','scarico','conta') then raise exception 'Tipo non valido'; end if;
+  if coalesce(p_pos,'') = '' then raise exception 'Scegli la posizione'; end if;
+  if p_q is null or p_q < 0 or (p_tipo <> 'conta' and p_q = 0) then raise exception 'Quantità non valida'; end if;
+  select * into a from public.articoli where id = p_art for update;
+  if not found then raise exception 'Articolo non trovato'; end if;
+  cur := coalesce((a.g ->> p_pos)::numeric, 0);
+  nv := case p_tipo when 'carico' then cur + p_q when 'scarico' then cur - p_q else p_q end;
+  if nv < -0.000001 then raise exception 'In questa posizione ci sono solo % %', public.r6(cur), a.um; end if;
+  perform public._setg(p_art, p_pos, nv);
+  perform public._mov(p_tipo, a, p_q, p_pos, cur, public.r6(nv), null, null, null, p_nota);
+  return nv;
+end $$;
+
+create or replace function public.op_impegna(p_art text, p_venditore text, p_conferma text, p_q numeric, p_nota text default null)
+returns bigint language plpgsql security definer set search_path = public as $$
+declare a public.articoli; nid bigint;
+begin
+  if public.mio_ruolo() not in ('admin','pdr','agente') then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  if p_q is null or p_q <= 0 then raise exception 'Quantità non valida'; end if;
+  if coalesce(trim(p_venditore),'') = '' then raise exception 'Indica il venditore o l''agente'; end if;
+  select * into a from public.articoli where id = p_art;
+  if not found then raise exception 'Articolo non trovato'; end if;
+  insert into public.impegnative (art, venditore, conferma, q, creato_da, creato_chi)
+  values (p_art, trim(p_venditore), nullif(trim(p_conferma),''), p_q, auth.uid(), public.mio_nome()) returning id into nid;
+  update public.articoli set agg = now() where id = p_art;
+  perform public._mov('impegnativa', a, p_q, null, null, null, trim(p_venditore), nullif(trim(p_conferma),''), null, p_nota);
+  return nid;
+end $$;
+
+create or replace function public.op_annulla_imp(p_id bigint)
+returns void language plpgsql security definer set search_path = public as $$
+declare i public.impegnative; a public.articoli;
+begin
+  select * into i from public.impegnative where id = p_id for update;
+  if not found then raise exception 'Impegnativa non trovata'; end if;
+  if not (public.is_staff() or (public.mio_ruolo() = 'agente' and i.creato_da = auth.uid())) then
+    raise exception 'Puoi annullare solo le tue impegnative';
+  end if;
+  select * into a from public.articoli where id = i.art;
+  delete from public.impegnative where id = p_id;
+  update public.articoli set agg = now() where id = i.art;
+  perform public._mov('annullata', a, i.q, null, null, null, i.venditore, i.conferma, null, null);
+end $$;
+
+create or replace function public.op_evadi_imp(p_id bigint, p_pos text)
+returns void language plpgsql security definer set search_path = public as $$
+declare i public.impegnative; a public.articoli; cur numeric;
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  select * into i from public.impegnative where id = p_id for update;
+  if not found then raise exception 'Impegnativa non trovata'; end if;
+  select * into a from public.articoli where id = i.art for update;
+  cur := coalesce((a.g ->> p_pos)::numeric, 0);
+  if i.q > cur + 0.000001 then raise exception 'In questa posizione ci sono solo % %', public.r6(cur), a.um; end if;
+  perform public._setg(a.id, p_pos, cur - i.q);
+  delete from public.impegnative where id = p_id;
+  perform public._mov('evasa', a, i.q, p_pos, cur, public.r6(cur - i.q), i.venditore, i.conferma, null, null);
+end $$;
+
+create or replace function public.op_ordine(p_art text, p_fornitore text, p_rif text, p_q numeric, p_data date, p_nota text default null)
+returns bigint language plpgsql security definer set search_path = public as $$
+declare a public.articoli; nid bigint;
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  if p_q is null or p_q <= 0 then raise exception 'Quantità non valida'; end if;
+  if coalesce(trim(p_fornitore),'') = '' then raise exception 'Indica il fornitore'; end if;
+  if p_data is null then raise exception 'Indica la data presunta'; end if;
+  select * into a from public.articoli where id = p_art;
+  if not found then raise exception 'Articolo non trovato'; end if;
+  insert into public.ordini (art, fornitore, rif, q, data_prevista, creato_da, creato_chi)
+  values (p_art, trim(p_fornitore), nullif(trim(p_rif),''), p_q, p_data, auth.uid(), public.mio_nome()) returning id into nid;
+  update public.articoli set agg = now() where id = p_art;
+  perform public._mov('ordine', a, p_q, null, null, null, trim(p_fornitore), nullif(trim(p_rif),''), p_data, p_nota);
+  return nid;
+end $$;
+
+create or replace function public.op_arrivo(p_id bigint, p_pos text, p_q numeric)
+returns void language plpgsql security definer set search_path = public as $$
+declare o public.ordini; a public.articoli; cur numeric; resto numeric;
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  if coalesce(p_pos,'') = '' then raise exception 'Scegli la posizione'; end if;
+  if p_q is null or p_q <= 0 then raise exception 'Quantità non valida'; end if;
+  select * into o from public.ordini where id = p_id for update;
+  if not found then raise exception 'Ordine non trovato'; end if;
+  select * into a from public.articoli where id = o.art for update;
+  cur := coalesce((a.g ->> p_pos)::numeric, 0);
+  perform public._setg(a.id, p_pos, cur + p_q);
+  resto := public.r6(o.q - p_q);
+  if resto > 0 then update public.ordini set q = resto where id = p_id; else delete from public.ordini where id = p_id; end if;
+  perform public._mov('arrivo', a, p_q, p_pos, cur, public.r6(cur + p_q), o.fornitore, o.rif, o.data_prevista,
+    case when resto > 0 then 'restano ' || public.r6(resto) || ' in arrivo' end);
+end $$;
+
+create or replace function public.op_annulla_ord(p_id bigint)
+returns void language plpgsql security definer set search_path = public as $$
+declare o public.ordini; a public.articoli;
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  select * into o from public.ordini where id = p_id for update;
+  if not found then raise exception 'Ordine non trovato'; end if;
+  select * into a from public.articoli where id = o.art;
+  delete from public.ordini where id = p_id;
+  update public.articoli set agg = now() where id = o.art;
+  perform public._mov('ordann', a, o.q, null, null, null, o.fornitore, o.rif, o.data_prevista, null);
+end $$;
+
+-- ---------- gestione utenti (solo amministratore) ----------
+create or replace function public.set_ruolo(p_uid uuid, p_ruolo text)
+returns void language plpgsql security definer set search_path = public as $$
+declare pr public.profili;
+begin
+  if public.mio_ruolo() <> 'admin' then raise exception 'Solo l''amministratore assegna i ruoli'; end if;
+  if p_ruolo not in ('attesa','admin','pdr','agente','rivenditore') then raise exception 'Ruolo non valido'; end if;
+  if p_uid = auth.uid() and p_ruolo <> 'admin' then raise exception 'Non puoi togliere a te stesso il ruolo di amministratore'; end if;
+  update public.profili set ruolo = p_ruolo where id = p_uid returning * into pr;
+  perform public.scrivi_registro('ruolo', null, null, coalesce(nullif(pr.nome,''), pr.email) || ': ' || p_ruolo);
+end $$;
+
+create or replace function public.set_mio_nome(p_nome text)
+returns void language sql security definer set search_path = public as $$
+  update public.profili set nome = trim(p_nome) where id = auth.uid()
+$$;
+
+-- ---------- importazione dal vecchio Magazzino (solo amministratore) ----------
+-- p: {"materiali":[...], "articoli":[...]} come nel file dati.json del pacchetto di esportazione
+create or replace function public.importa_dati(p jsonb)
+returns text language plpgsql security definer set search_path = public as $$
+declare m jsonb; a jsonb; i jsonb; nm int := 0; na int := 0; ni int := 0; nordi int := 0;
+begin
+  if public.mio_ruolo() <> 'admin' then raise exception 'Solo l''amministratore può importare'; end if;
+  perform set_config('pdr.import', '1', true);
+  for m in select * from jsonb_array_elements(coalesce(p->'materiali','[]')) loop
+    insert into public.materiali (cod, nome, note, da_verificare)
+    values (m->>'cod', coalesce(m->>'nome',''), coalesce(m->>'note',''), coalesce((m->>'verif')::boolean, false))
+    on conflict (cod) do update set nome = excluded.nome, note = excluded.note, da_verificare = excluded.da_verificare;
+    nm := nm + 1;
+  end loop;
+  for a in select * from jsonb_array_elements(coalesce(p->'articoli','[]')) loop
+    if a->>'mat' is not null and not exists (select 1 from public.materiali where cod = a->>'mat') then
+      insert into public.materiali (cod) values (a->>'mat');
+    end if;
+    insert into public.articoli (id, riga, n, cod, mat, um, fin, tip, sc, l, h, sp, g)
+    values (a->>'id', (a->>'riga')::int, a->>'n', a->>'cod', a->>'mat', a->>'um', a->>'fin', a->>'tip', a->>'sc',
+            (a->>'L')::numeric, (a->>'H')::numeric, (a->>'SP')::numeric, coalesce(a->'g','{}'::jsonb))
+    on conflict (id) do update set riga = excluded.riga, n = excluded.n, cod = excluded.cod, mat = excluded.mat, um = excluded.um,
+      fin = excluded.fin, tip = excluded.tip, sc = excluded.sc, l = excluded.l, h = excluded.h, sp = excluded.sp, g = excluded.g;
+    na := na + 1;
+    delete from public.impegnative where art = a->>'id' and creato_chi = 'Importazione';
+    delete from public.ordini where art = a->>'id' and creato_chi = 'Importazione';
+    for i in select * from jsonb_array_elements(coalesce(a->'imp','[]')) loop
+      insert into public.impegnative (art, venditore, conferma, q, creato_chi)
+      values (a->>'id', i->>'v', i->>'c', (i->>'q')::numeric, 'Importazione'); ni := ni + 1;
+    end loop;
+    for i in select * from jsonb_array_elements(coalesce(a->'ord','[]')) loop
+      insert into public.ordini (art, fornitore, rif, q, data_prevista, creato_chi)
+      values (a->>'id', i->>'f', i->>'r', (i->>'q')::numeric, nullif(i->>'dt','')::date, 'Importazione'); nordi := nordi + 1;
+    end loop;
+  end loop;
+  perform set_config('pdr.import', '0', true);
+  perform public.scrivi_registro('import', null, null, format('%s materiali, %s articoli, %s impegnative, %s ordini', nm, na, ni, nordi));
+  return format('%s materiali, %s articoli, %s impegnative, %s ordini importati', nm, na, ni, nordi);
+end $$;
+
+grant execute on function public.op_stock(text,text,text,numeric,text), public.op_impegna(text,text,text,numeric,text),
+  public.op_annulla_imp(bigint), public.op_evadi_imp(bigint,text), public.op_ordine(text,text,text,numeric,date,text),
+  public.op_arrivo(bigint,text,numeric), public.op_annulla_ord(bigint), public.set_ruolo(uuid,text),
+  public.set_mio_nome(text), public.importa_dati(jsonb), public.mio_ruolo(), public.mio_nome() to authenticated;
+revoke execute on function public.op_stock(text,text,text,numeric,text), public.op_impegna(text,text,text,numeric,text),
+  public.op_annulla_imp(bigint), public.op_evadi_imp(bigint,text), public.op_ordine(text,text,text,numeric,date,text),
+  public.op_arrivo(bigint,text,numeric), public.op_annulla_ord(bigint), public.set_ruolo(uuid,text),
+  public.set_mio_nome(text), public.importa_dati(jsonb) from anon, public;
+
+-- ---------- foto (storage) ----------
+insert into storage.buckets (id, name, public) values ('foto', 'foto', true) on conflict (id) do nothing;
+drop policy if exists foto_ins on storage.objects;
+drop policy if exists foto_upd on storage.objects;
+create policy foto_ins on storage.objects for insert to authenticated
+  with check (bucket_id = 'foto' and public.is_staff());
+create policy foto_upd on storage.objects for update to authenticated
+  using (bucket_id = 'foto' and public.is_staff());
+
+-- ---------- aggiornamenti in tempo reale ----------
+do $$ begin
+  begin alter publication supabase_realtime add table public.articoli;   exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.materiali;  exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.movimenti;  exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.registro;   exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.profili;    exception when duplicate_object then null; end;
+end $$;

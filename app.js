@@ -1,0 +1,368 @@
+/* Magazzino PDR — app (GitHub Pages + Supabase) */
+{
+const POS=[["MOSTRA","MOSTRA"],["H01","H01"],["H02","H02"],["H03","H03"],["H04","H04"],["H05","H05"],["H06","H06"],["H06UP","H06UP"],["H07","H07"],["H07UP","H07UP"],["H08","H08"],["H08UP","H08UP"],["H09","H09"],["H09UP","H09UP"],["H10","H10"],["H10UP","H10UP"],["H11","H11"],["H11UP","H11UP"],["H12","H12"],["H13","H13"],["H13UP","H13UP"],["H14","H14"],["H15","H15"],["H15UP","H15UP"],["H16","H16"],["H17","H17"],["H17UP","H17UP"],["H18","H18"],["H_A","H-A"],["H_B","H-B"],["HANGAR_CASSA_20","HANGAR CASSA 20"],["HANGAR_CASSA_21","HANGAR CASSA 21"],["HANGAR_CASSA_22","HANGAR CASSA 22"],["HANGAR_CASSA_23","HANGAR CASSA 23"],["HANGAR_CASSA_24","HANGAR CASSA 24"],["HANGAR_CASSA_25","HANGAR CASSA 25"],["CAPANNO_ATTREZZI","CAPANNO ATTREZZI"],["LOGGIA_1","LOGGIA#1"],["LOGGIA_2","LOGGIA#2"],["LOGGIA_3","LOGGIA#3"],["LOGGIA_4","LOGGIA#4"],["LOGGIA_5","LOGGIA#5"],["LOGGIA_6","LOGGIA#6"],["LOGGIA_7","LOGGIA#7"],["LOGGIA_8","LOGGIA#8"],["LOGGIA_9","LOGGIA#9"],["LOGGIA_10","LOGGIA#10"],["LOGGIA_11","LOGGIA#11"],["LOGGIA_12","LOGGIA#12"],["PIAZZALE","PIAZZALE"],["TIVOLI","TIVOLI (sede)"]];
+const PL=Object.fromEntries(POS);
+const VEND=["Neri","Roberto","Lorenzo","Claudio","Federico","Michela","Paola","Caterina","Angelo","Teresa"];
+const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore:"Rivenditore",attesa:"In attesa"};
+const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
+const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
+const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione"};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf=new Intl.NumberFormat("it-IT",{maximumFractionDigits:2});
+const fmt=n=>nf.format(Math.round((+n||0)*100)/100);
+const r6=n=>Math.round(n*1e6)/1e6;
+const umL=u=>({M2:"m²",PZ:"pz",ML:"ml",MTL:"ml"}[u]||u||"");
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),3200)};
+const errMsg=e=>(e&&(e.message||e.error_description||e.msg))||String(e||"errore");
+
+/* ---------- stato ---------- */
+let sb=null,me=null,MYNAME="",ROLE="attesa",PROF=[],ARTS=[],MATS=[],IMPS=[],ORDS=[],MOVS=[],REG=[];
+let sel=null,filt="",tipo="carico",posSel="",edit=false,matSel=null,zSel=null,busy=false;
+const P={ops:()=>({admin:["carico","scarico","impegnativa","ordine","conta"],pdr:["carico","scarico","impegnativa","ordine","conta"],agente:["impegnativa"]}[ROLE]||[]),
+ staff:()=>ROLE==="admin"||ROLE==="pdr",code:()=>ROLE==="admin",imp:()=>["admin","pdr","agente"].includes(ROLE),adm:()=>ROLE==="admin"};
+
+const fis=a=>Object.values(a.g||{}).reduce((s,v)=>s+(+v||0),0);
+const fisFI=a=>Object.entries(a.g||{}).reduce((s,[k,v])=>s+(k==="TIVOLI"?0:+v||0),0);
+const impT=a=>+a.imp_tot||0;
+const ordT=a=>+a.ord_tot||0;
+const disp=a=>fis(a)-impT(a);
+const impsOf=a=>IMPS.filter(i=>i.art===a.id);
+const ordsOf=a=>ORDS.filter(o=>o.art===a.id).sort((x,y)=>String(x.data_prevista).localeCompare(String(y.data_prevista)));
+const dtL=x=>{if(!x)return"";const[y,m,d]=String(x).slice(0,10).split("-");return d?`${d}/${m}/${y}`:String(x)};
+const isoOggi=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const prossimo=a=>a.prossimo||"";
+const form=a=>[a.L,a.H,a.SP].some(v=>v!=null)?[a.L,a.H].filter(v=>v!=null).map(fmt).join("×")+(a.SP!=null?" sp "+fmt(a.SP):""):"";
+const dimT=a=>[["L",a.L],["H",a.H],["SP",a.SP]].filter(x=>x[1]!=null).map(([l,v])=>l+" "+fmt(v)).join(" × ");
+const matOf=c=>MATS.find(m=>m.cod===c);
+const dove=a=>POS.filter(([k])=>+a.g?.[k]).map(([k,l])=>[l,+a.g[k]]);
+const doveH=a=>{const d=dove(a);return d.length?d.map(([l,q])=>`<span>${esc(l)} · ${fmt(q)}</span>`).join(""):'<span class="none">nessuna posizione</span>'};
+const when=ts=>{if(!ts)return"";const d=new Date(ts);return d.toLocaleDateString("it-IT")+" "+d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})};
+const today=()=>new Date().toLocaleDateString("it-IT");
+const fotoUrl=p=>p?sb.storage.from("foto").getPublicUrl(p).data.publicUrl:"";
+const num=v=>v==null?null:+v;
+const mapArt=r=>({...r,L:num(r.l),H:num(r.h),SP:num(r.sp),g:r.g||{},fotoU:fotoUrl(r.foto)});
+
+/* ---------- accesso ---------- */
+function loginForm(mode){const m=mode||"in";
+ const t={in:"Accedi",up:"Registrati",rec:"Recupera la password",nuova:"Nuova password"}[m];
+ $("lf").innerHTML=`<h2 style="font-size:28px">${t}</h2>
+ ${m==="in"?`<p class="note" style="margin:6px 0 4px">Entra con l'email e la password con cui ti sei registrato.</p>`:""}
+ ${m==="up"?`<p class="note" style="margin:6px 0 4px">Dopo la registrazione ricevi un'email di conferma. Poi l'amministratore ti assegna il ruolo.</p>`:""}
+ ${m==="rec"?`<p class="note" style="margin:6px 0 4px">Ti mandiamo un'email con il link per impostare una nuova password.</p>`:""}
+ <form id="lform">
+ ${m==="up"?`<label for="lN">Nome e cognome</label><input id="lN" autocomplete="name" required>`:""}
+ ${m!=="nuova"?`<label for="lE">Email</label><input id="lE" type="email" autocomplete="email" required>`:""}
+ ${m!=="rec"?`<label for="lP">Password${m==="up"||m==="nuova"?" (almeno 8 caratteri)":""}</label><input id="lP" type="password" autocomplete="${m==="in"?"current-password":"new-password"}" required minlength="${m==="in"?1:8}">`:""}
+ <p class="err" id="lErr"></p><p class="note" id="lOk"></p>
+ <button class="go" type="submit">${t}</button></form>
+ <div class="btnrow" style="margin-top:14px">${m!=="in"?`<button class="sm" data-lm="in">Ho già un account</button>`:`<button class="sm" data-lm="up">Registrati</button><button class="sm" data-lm="rec">Password dimenticata</button>`}</div>`;
+ $("lform").onsubmit=async ev=>{ev.preventDefault();$("lErr").textContent="";$("lOk").textContent="";const b=ev.submitter||$("lform").querySelector("button");b.disabled=true;
+  try{const email=$("lE")?.value.trim(),pw=$("lP")?.value;
+   if(m==="in"){const{error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
+   else if(m==="up"){const{error}=await sb.auth.signUp({email,password:pw,options:{data:{nome:$("lN").value.trim()},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;$("lOk").textContent="Fatto. Controlla la tua email e apri il link di conferma, poi accedi.";}
+   else if(m==="rec"){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;$("lOk").textContent="Se l'email è registrata, è in arrivo il link per la nuova password.";}
+   else{const{error}=await sb.auth.updateUser({password:pw});if(error)throw error;toast("Password aggiornata");start()}
+  }catch(e){$("lErr").textContent=traduci(errMsg(e))}finally{b.disabled=false}};
+}
+const traduci=m=>/Invalid login/i.test(m)?"Email o password non corrette.":/Email not confirmed/i.test(m)?"Devi prima confermare l'email: apri il link che ti è arrivato.":/already registered/i.test(m)?"Questa email è già registrata: accedi o recupera la password.":/Password should be/i.test(m)?"La password deve avere almeno 8 caratteri.":m;
+function mostraLogin(mode){views(null);$("nav").hidden=true;$("whoami").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;loginForm(mode)}
+$("lf").addEventListener("click",e=>{const b=e.target.closest("[data-lm]");if(b)loginForm(b.dataset.lm)});
+async function esci(){await sb.auth.signOut();location.reload()}
+
+/* ---------- caricamento dati ---------- */
+async function q(p){const{data,error}=await p;if(error)throw error;return data||[]}
+async function loadAll(){
+ const [arts,mats]=await Promise.all([q(sb.from("v_articoli").select("*").order("riga",{ascending:true,nullsFirst:false})),q(sb.from("materiali").select("*"))]);
+ ARTS=arts.map(mapArt);MATS=mats.sort((x,y)=>String(x.cod).localeCompare(String(y.cod),"it",{numeric:true}));
+ IMPS=P.imp()?await q(sb.from("impegnative").select("*").order("creato_il")):[];
+ ORDS=P.staff()?await q(sb.from("ordini").select("*")):await q(sb.from("v_arrivi").select("*"));
+ if(P.staff()){[MOVS,REG]=await Promise.all([q(sb.from("movimenti").select("*").order("ts",{ascending:false}).limit(300)),q(sb.from("registro").select("*").order("ts",{ascending:false}).limit(300))])}
+ if(P.adm())PROF=await q(sb.from("profili").select("*").order("creato_il"));
+ render()}
+let rt=null;const ricarica=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().catch(e=>console.error(e)),400)};
+function render(){kpis();chips();list();
+ if(sel&&!busy&&!edit&&sel!=="__new"&&ARTS.some(x=>x.id===sel)){const keep=["fp","fv","fc","fq","fn","ff","fr","fd"].map(i=>[i,$(i)?.value]);detail();keep.forEach(([i,v])=>{if($(i)&&v!=null)$(i).value=v});preview()}
+ if(!$("vT").hidden)mats();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti()}
+
+function kpis(){$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>fis(a)>0).length}</b>con giacenza</span><span><b>${ARTS.filter(a=>a.foto).length}</b>con foto</span><span><b>${ARTS.filter(a=>impT(a)>0).length}</b>con impegnative</span><span><b>${ARTS.filter(a=>ordT(a)>0).length}</b>in arrivo</span>`}
+function chips(){const t=[...new Set(ARTS.map(a=>a.tip).filter(Boolean))].sort();
+ $("chips").innerHTML=["Tutti","In arrivo","Senza foto",...t].map(x=>{const v=x==="Tutti"?"":x==="Senza foto"?"!foto":x==="In arrivo"?"!ord":x;return `<button aria-pressed="${v===filt}" data-f="${esc(v)}">${esc(x)}</button>`}).join("")}
+function list(){const qq=$("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const r=ARTS.filter(a=>(!filt||(filt==="!foto"?!a.foto:filt==="!ord"?ordT(a)>0:a.tip===filt))&&qq.every(w=>[a.n,a.mat,matOf(a.mat)?.nome,a.cod,a.sc,a.fin,a.tip,form(a),...dove(a).map(x=>x[0])].join(" ").toLowerCase().includes(w)));
+ $("cnt").textContent=r.length+" articoli";
+ $("list").innerHTML=r.map(a=>`<li><button class="it${a.foto?" wf":""}" data-id="${esc(a.id)}" aria-current="${a.id===sel}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span><span class="w">${doveH(a)}</span></span><span class="q">${fmt(fis(a))} ${esc(umL(a.um))}<small>disp. ${fmt(disp(a))}</small>${ordT(a)?`<small class="o">+${fmt(ordT(a))} dal ${esc(dtL(prossimo(a)))}</small>`:""}</span></button></li>`).join("")||`<li class="note">Nessun articolo trovato.</li>`}
+
+/* ---------- scheda articolo ---------- */
+const miss='<span class="miss">da aggiungere</span>';
+function scheda(a){const m=matOf(a.mat);
+ const up=P.staff()?`<div class="btnrow"><label class="sm fb">Scatta foto<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="sm fb">Da file<input type="file" accept="image/*" hidden data-up></label></div>`:"";
+ return `<div class="sch"><div><div class="ph" id="ph">${a.foto?`<img src="${esc(a.fotoU)}" alt="Foto di ${esc(a.n)}" id="phI">`:`<span>Nessuna foto</span>`}</div>${up}</div>
+ <div><dl class="fl"><dt>ID</dt><dd>${a.cod?esc(a.cod):miss}</dd><dt>Dimensioni</dt><dd>${dimT(a)?esc(dimT(a)):miss}</dd>
+ <dt>Materiale</dt><dd>${a.mat?esc(a.mat)+(m?.nome?` <span class="note">${esc(m.nome)}</span>`:""):miss}</dd><dt>Finitura</dt><dd>${a.fin?esc(a.fin):miss}</dd>
+ ${a.sc&&P.staff()?`<dt>Scelta</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd></dl>
+ ${P.staff()?`<div class="btnrow"><button class="sm" id="edB">Modifica scheda</button></div>`:""}
+ ${P.staff()?`<p class="note" style="margin:8px 0 0">${a.mod_il?`Scheda modificata da ${esc(a.mod_chi||"—")} il ${when(a.mod_il)}`:a.creato_chi?`Creato da ${esc(a.creato_chi)} il ${when(a.creato_il)}`:"Dati dal foglio Magazzino"}${a.foto_il?` · foto di ${esc(a.foto_chi||"—")} del ${new Date(a.foto_il).toLocaleDateString("it-IT")}`:""}</p>`:""}</div></div>`}
+const dl_=(id,vals)=>`<datalist id="${id}">${vals.map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
+function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String(x).replace(".",","));
+ const fins=[...new Set(ARTS.map(x=>x.fin).filter(Boolean))].sort(),tips=[...new Set(ARTS.map(x=>x.tip).filter(Boolean))].sort();
+ return `<div class="card"><button class="sm back" id="bk">← Elenco</button><h2 style="font-size:22px">${nu?"Nuovo articolo":"Modifica scheda"}</h2>${nu?"":`<p class="note" style="margin:4px 0 0">${esc(a.n)}</p>`}
+ <form id="ef">
+ <label for="eN">Nome articolo</label><input id="eN" value="${esc(a.n||"")}" required>
+ <div class="row2"><div><label for="eC">ID articolo</label><input id="eC" value="${esc(a.cod||"")}" placeholder="es. TORO 2X2"></div>
+ <div><label for="eT">Tipologia</label><input id="eT" list="dlT" value="${esc(a.tip||"")}">${dl_("dlT",tips)}</div></div>
+ <label>Dimensioni</label><div class="row3"><input id="eL" inputmode="decimal" placeholder="L" aria-label="Lunghezza" value="${v(a.L)}"><input id="eH" inputmode="decimal" placeholder="H" aria-label="Altezza" value="${v(a.H)}"><input id="eS" inputmode="decimal" placeholder="SP" aria-label="Spessore" value="${v(a.SP)}"></div>
+ <label for="eM">Materiale</label><select id="eM"><option value="">— nessuno —</option>${MATS.map(m=>`<option value="${esc(m.cod)}" ${m.cod===a.mat?"selected":""}>${esc(m.cod)}${m.nome?" — "+esc(m.nome):""}</option>`).join("")}<option value="__new">+ Nuovo materiale…</option></select>
+ <div class="newm" id="nm" hidden><div class="row2"><div><label for="nmC" style="margin-top:0">Codice nuovo materiale</label><input id="nmC" placeholder="es. PDR151"></div><div><label for="nmN" style="margin-top:0">Nome</label><input id="nmN" placeholder="es. Travertino Silver"></div></div><p class="note" style="margin:6px 0 0">Verrà aggiunto all'elenco materiali con il tuo nome.</p></div>
+ <div class="row2"><div><label for="eF">Finitura</label><input id="eF" list="dlF" value="${esc(a.fin||"")}">${dl_("dlF",fins)}</div>
+ <div><label for="eU">Unità di misura</label><select id="eU">${[...new Set([...UMS,a.um].filter(Boolean))].map(u=>`<option ${u===a.um?"selected":""}>${esc(u)}</option>`).join("")}</select></div></div>
+ <label for="eSc">Scelta / fornitore (facoltativo)</label><input id="eSc" value="${esc(a.sc||"")}">
+ <p class="err" id="eE"></p>
+ <button type="button" class="go" id="eOk">${nu?"Crea articolo":"Salva scheda"}</button><button type="button" class="go alt" id="eNo">Annulla</button></form></div>`}
+const pN=x=>{const s=x.replace(/\s/g,"").replace(",",".");return s===""?null:(isNaN(+s)?NaN:+s)};
+async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.find(x=>x.id===sel);const E=$("eE");E.textContent="";
+ const f={n:$("eN").value.trim(),cod:$("eC").value.trim(),tip:$("eT").value.trim(),l:pN($("eL").value),h:pN($("eH").value),sp:pN($("eS").value),mat:$("eM").value,fin:$("eF").value.trim(),um:$("eU").value,sc:$("eSc").value.trim()};
+ if(!f.n){E.textContent="Il nome è obbligatorio.";return}
+ if([f.l,f.h,f.sp].some(Number.isNaN)){E.textContent="Le dimensioni devono essere numeri (es. 30,5).";return}
+ const b=$("eOk");b.disabled=true;
+ try{if(f.mat==="__new"){const c=$("nmC").value.trim().toUpperCase(),nn=$("nmN").value.trim();
+   if(!c){E.textContent="Scrivi il codice del nuovo materiale.";return}
+   if(!matOf(c)){const{error}=await sb.from("materiali").insert({cod:c,nome:nn});if(error)throw error}
+   f.mat=c}
+  for(const k of ["cod","tip","mat","fin","sc"])if(f[k]==="")f[k]=null;
+  if(!a){const id="n"+rid(),riga=Math.max(0,...ARTS.map(x=>+x.riga||0))+1;
+   const{error}=await sb.from("articoli").insert({id,riga,...f});if(error)throw error;
+   sel=id;edit=false;toast("Articolo creato");await loadAll();detail();return}
+  const ch={};for(const k in f){const o=a[k]??null,nv=f[k];if((o==null?null:String(o))!==(nv==null?null:String(nv)))ch[k]=nv}
+  if(!Object.keys(ch).length){edit=false;detail();return}
+  const{error}=await sb.from("articoli").update(ch).eq("id",a.id);if(error)throw error;
+  edit=false;toast("Scheda salvata");await loadAll();detail()}
+ catch(e){E.textContent="Non salvato: "+errMsg(e)}finally{if($("eOk"))$("eOk").disabled=false}}
+
+/* ---------- foto ---------- */
+async function shrink(file){try{const bm=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
+ return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",.84))}catch(e){return file}}
+async function caricaFoto(artId,blob){const path=`${artId}/${Date.now()}.jpg`;
+ const{error}=await sb.storage.from("foto").upload(path,blob,{contentType:"image/jpeg",upsert:true});if(error)throw error;
+ const r=await sb.from("articoli").update({foto:path}).eq("id",artId);if(r.error)throw r.error}
+async function upFoto(file){if(!P.staff())return;const a=ARTS.find(x=>x.id===sel);if(!a||!file)return;
+ $("ph").innerHTML="<span>Caricamento…</span>";
+ try{await caricaFoto(a.id,await shrink(file));toast("Foto salvata");await loadAll();detail()}
+ catch(e){toast("Foto non salvata: "+errMsg(e));detail()}}
+
+/* ---------- dettaglio e operazioni ---------- */
+function detail(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("colR").innerHTML=editForm(sel==="__new"?null:a);return}
+ const a=ARTS.find(x=>x.id===sel);if(!a)return;const u=esc(umL(a.um));
+ if(P.ops().length&&!P.ops().includes(tipo))tipo=P.ops()[0];
+ const gp=POS.filter(([k])=>+a.g?.[k]);
+ const needPos=tipo!=="impegnativa"&&tipo!=="ordine";
+ const imps=impsOf(a),ords=ordsOf(a),oggi=isoOggi();
+ $("colR").innerHTML=`<div class="card"><button class="sm back" id="bk">← Elenco</button>
+ <h2 style="font-size:24px">${esc(a.n)}</h2>
+ ${scheda(a)}
+ <div class="tot"><div>Fisico<b>${fmt(fis(a))} ${u}</b></div><div>Impegnato<b>${fmt(impT(a))} ${u}</b></div><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div><div>Ordinato<b>${fmt(ordT(a))} ${u}</b></div></div>
+ ${ordT(a)&&!P.staff()?`<p class="note" style="margin:-6px 0 12px">Arrivi previsti: ${ords.map(o=>`${fmt(o.q)} ${u} il ${esc(dtL(o.data_prevista))}`).join(" · ")}</p>`:""}
+ ${ordT(a)?`<p class="note" style="margin:-6px 0 12px">Con gli ordini in arrivo: <b>${fmt(disp(a)+ordT(a))} ${u}</b> disponibili, primo arrivo previsto il ${esc(dtL(prossimo(a)))}.</p>`:""}
+ <div class="tot" style="grid-template-columns:minmax(0,1fr);margin-top:-6px"><div>Dove si trova<div class="w">${doveH(a)}</div></div></div>
+ ${ords.length&&P.staff()?`<h3 style="margin:16px 0 4px">Ordinato ai fornitori</h3><table class="stack"><thead><tr><th>Fornitore</th><th>Rif. ordine</th><th class="num">Quantità</th><th>Arrivo previsto</th><th></th></tr></thead><tbody>${ords.map(o=>`<tr><td>${esc(o.fornitore)}</td><td>${esc(o.rif)}</td><td class="num">${fmt(o.q)} ${u}</td><td class="${o.data_prevista&&o.data_prevista<oggi?"late":""}">${esc(dtL(o.data_prevista))}${o.data_prevista&&o.data_prevista<oggi?" (in ritardo)":""}</td><td style="white-space:nowrap"><button class="sm" data-oa="${o.id}">Arrivato</button> <button class="sm" data-ox="${o.id}">Annulla</button></td></tr>`).join("")}</tbody></table>`:""}
+ <h3 style="margin:16px 0 8px">Giacenze per posizione</h3>
+ <div class="pos">${gp.length?gp.map(([k,l])=>`<button data-p="${k}" aria-pressed="${k===posSel}">${esc(l)} · <b>${fmt(a.g[k])}</b></button>`).join(""):`<span class="note">Nessuna giacenza registrata.</span>`}</div>
+ ${imps.length&&P.imp()?`<h3 style="margin:16px 0 4px">Impegnative aperte</h3><table class="stack"><thead><tr><th>Venditore</th><th>Conferma</th><th class="num">Quantità</th><th>Data</th><th></th></tr></thead><tbody>${imps.map(i=>`<tr><td>${esc(i.venditore)}</td><td>${esc(i.conferma)}</td><td class="num">${fmt(i.q)} ${u}</td><td>${esc(dtL(i.data))}</td><td style="white-space:nowrap">${P.staff()?`<button class="sm" data-ev="${i.id}">Evadi</button> `:""}${P.staff()||i.creato_da===me?`<button class="sm" data-an="${i.id}">Annulla</button>`:""}</td></tr>`).join("")}</tbody></table>`:""}
+ ${P.ops().length?`<h3 style="margin:20px 0 8px">Nuova operazione</h3>
+ <div class="seg">${P.ops().map(t=>`<button data-t="${t}" aria-pressed="${t===tipo}">${TIPI[t]}</button>`).join("")}</div>
+ <form id="op">
+  ${needPos?`<label for="fp">Posizione</label><select id="fp"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}" ${k===posSel?"selected":""}>${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select>`:""}
+ ${tipo==="impegnativa"?`<div class="row2"><div><label for="fv">Venditore / agente</label><input id="fv" list="dlV" autocomplete="off" value="${esc(ROLE==="agente"?MYNAME:"")}">${dl_("dlV",[...new Set([...VEND,MYNAME].filter(Boolean))])}</div><div><label for="fc">Conferma d'ordine</label><input id="fc" placeholder="es. CO 245/26"></div></div>`:""}
+ ${tipo==="ordine"?`<div class="row2"><div><label for="ff">Fornitore</label><input id="ff" list="dlFo" autocomplete="off" placeholder="es. CEMAR">${dl_("dlFo",[...new Set([...ARTS.map(x=>x.sc),...ORDS.map(o=>o.fornitore)].filter(v=>v&&!["SECONDA","Battiscopa","CHIARO"].includes(v)))].sort())}</div><div><label for="fr">Rif. ordine (facoltativo)</label><input id="fr" placeholder="es. OF 112/26"></div></div><label for="fd">Data presunta di merce disponibile</label><input id="fd" type="date" min="${isoOggi()}">`:""}
+ <label for="fq">${tipo==="conta"?"Quantità contata":"Quantità"} (${u||"unità"})</label><input id="fq" inputmode="decimal" autocomplete="off" placeholder="0">
+ <label for="fn">Nota (facoltativa)</label><input id="fn" placeholder="${tipo==="carico"?"es. DDT fornitore":tipo==="scarico"?"es. cliente / DDT":tipo==="ordine"?"es. container, conferma fornitore":""}">
+ <div class="prev" id="pv"></div>
+ <button type="button" class="go" id="gob" disabled>Registra</button></form>`:""}</div>`;
+ preview()}
+function parseQ(){const v=($("fq")?.value||"").replace(/\s/g,"").replace(/\./g,"").replace(",",".");return v===""?NaN:+v}
+function preview(){const a=ARTS.find(x=>x.id===sel);const pv=$("pv"),b=$("gob");if(!a||!pv)return;const u=esc(umL(a.um));
+ const qv=parseQ(),p=$("fp")?.value||"",cur=+a.g?.[p]||0;let h="",ok=false;
+ if(tipo==="impegnativa"&&!($("fv")?.value||"").trim())h="Scrivi il venditore o l'agente.";
+ else if(tipo==="ordine"&&!($("ff")?.value||"").trim())h="Scrivi il fornitore.";
+ else if(tipo==="ordine"&&!$("fd")?.value)h="Indica la data presunta di merce disponibile.";
+ else if(tipo!=="impegnativa"&&tipo!=="ordine"&&!p)h="Scegli la posizione.";
+ else if(isNaN(qv)||qv<0||(tipo!=="conta"&&qv===0))h="Inserisci una quantità"+(tipo==="conta"?" (anche 0).":" maggiore di 0.");
+ else if(tipo==="carico"){h=`${esc(PL[p])}: ${fmt(cur)} → <b>${fmt(cur+qv)} ${u}</b>`;ok=true}
+ else if(tipo==="scarico"){if(qv>cur+1e-9)h=`<span class="err">In ${esc(PL[p])} ci sono solo ${fmt(cur)} ${u}.</span> Correggi la posizione o fai prima una conta fisica.`;else{h=`${esc(PL[p])}: ${fmt(cur)} → <b>${fmt(cur-qv)} ${u}</b>`;ok=true}}
+ else if(tipo==="conta"){h=`${esc(PL[p])}: ${fmt(cur)} → <b>${fmt(qv)} ${u}</b> <span class="note">(differenza ${qv-cur>=0?"+":""}${fmt(qv-cur)}; sovrascrive il dato)</span>`;ok=true}
+ else if(tipo==="ordine"){h=`Ordinato: ${fmt(ordT(a))} → <b>${fmt(ordT(a)+qv)} ${u}</b> <span class="note">(arrivo previsto ${esc(dtL($("fd").value))}; la giacenza fisica non cambia)</span>`;ok=true}
+ else{const d=disp(a);h=`Disponibile: ${fmt(d)} → <b>${fmt(d-qv)} ${u}</b> <span class="note">(la giacenza fisica non cambia)</span>`;if(d-qv<0)h+=`<br><span class="err">Attenzione: disponibilità negativa.</span>`;ok=true}
+ pv.innerHTML=h;b.disabled=!ok;b.textContent=ok?"Registra "+TIPI[tipo].toLowerCase():"Registra"}
+async function rpc(fn,args,okMsg){if(busy)return false;busy=true;
+ try{const{error}=await sb.rpc(fn,args);if(error)throw error;toast(okMsg);await loadAll();return true}
+ catch(e){toast("Non salvato: "+errMsg(e));return false}finally{busy=false}}
+async function submit(){const a=ARTS.find(x=>x.id===sel);if(!a)return;const qv=parseQ(),p=$("fp")?.value||"",nota=$("fn").value.trim();let ok;
+ if(tipo==="impegnativa")ok=await rpc("op_impegna",{p_art:a.id,p_venditore:$("fv").value.trim(),p_conferma:$("fc").value.trim(),p_q:qv,p_nota:nota},"Impegnativa registrata");
+ else if(tipo==="ordine")ok=await rpc("op_ordine",{p_art:a.id,p_fornitore:$("ff").value.trim(),p_rif:$("fr").value.trim(),p_q:qv,p_data:$("fd").value,p_nota:nota},"Ordine registrato");
+ else ok=await rpc("op_stock",{p_art:a.id,p_tipo:tipo,p_pos:p,p_q:qv,p_nota:nota},"Registrato: "+TIPI[tipo].toLowerCase());
+ if(ok){detail();const f=$("fq");if(f)f.value=""}}
+
+function boxDopo(sel_,html){document.querySelectorAll(".prev.oa").forEach(x=>x.remove());const box=document.createElement("div");box.className="prev oa";box.innerHTML=html;document.querySelector(sel_).closest("table").after(box);box.querySelector("#noO").onclick=()=>box.remove();return box}
+function impAction(id,kind){const a=ARTS.find(x=>x.id===sel);const it=IMPS.find(i=>String(i.id)===id);if(!it)return;
+ if(kind==="an"){const box=boxDopo(`[data-an="${id}"]`,`Annullare l'impegnativa di <b>${esc(it.venditore)}</b> per ${fmt(it.q)}? La disponibilità torna su. <div style="margin-top:8px"><button class="sm" id="okO">Sì, annulla</button> <button class="sm" id="noO">No</button></div>`);
+  box.querySelector("#okO").onclick=async()=>{if(await rpc("op_annulla_imp",{p_id:+id},"Impegnativa annullata"))detail()};return}
+ const gp=POS.filter(([k])=>+a.g?.[k]);
+ const box=boxDopo(`[data-ev="${id}"]`,gp.length?`Evadi <b>${fmt(it.q)}</b> per ${esc(it.venditore)}: scarica dalla posizione <select id="evP" style="margin:8px 0">${gp.map(([k,l])=>`<option value="${k}">${esc(l)} (${fmt(a.g[k])})</option>`).join("")}</select><div><button class="sm" id="okO">Scarica ed evadi</button> <button class="sm" id="noO">No</button></div><p class="note">Per scaricare da più posizioni, fai gli scarichi a mano e poi annulla l'impegnativa.</p>`:'<span class="err">Nessuna giacenza da cui scaricare.</span> <button class="sm" id="noO">Chiudi</button>');
+ box.querySelector("#okO")?.addEventListener("click",async()=>{if(await rpc("op_evadi_imp",{p_id:+id,p_pos:box.querySelector("#evP").value},"Impegnativa evasa"))detail()})}
+function ordAction(id,kind){const a=ARTS.find(x=>x.id===sel);const o=ORDS.find(i=>String(i.id)===id);if(!o)return;const u=esc(umL(a.um));
+ if(kind==="ox"){const box=boxDopo(`[data-ox="${id}"]`,`Annullare l'ordine a <b>${esc(o.fornitore)}</b> di ${fmt(o.q)} ${u}? <div style="margin-top:8px"><button class="sm" id="okO">Sì, annulla</button> <button class="sm" id="noO">No</button></div>`);
+  box.querySelector("#okO").onclick=async()=>{if(await rpc("op_annulla_ord",{p_id:+id},"Ordine annullato"))detail()};return}
+ const box=boxDopo(`[data-oa="${id}"]`,`<b>Merce arrivata da ${esc(o.fornitore)}</b><div class="row2"><div><label for="oaP">Carica nella posizione</label><select id="oaP"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}">${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select></div><div><label for="oaQ">Quantità arrivata (${u})</label><input id="oaQ" inputmode="decimal" value="${esc(String(o.q).replace(".",","))}"></div></div><p class="note">Se arriva meno dell'ordinato, il resto rimane in arrivo.</p><div style="margin-top:8px"><button class="sm" id="okO">Carica</button> <button class="sm" id="noO">Annulla</button></div>`);
+ box.querySelector("#okO").onclick=async()=>{const p=box.querySelector("#oaP").value,qs=box.querySelector("#oaQ").value.replace(/\s/g,"").replace(/\./g,"").replace(",","."),qv=+qs;
+  if(!p){toast("Scegli la posizione");return}if(!qs||isNaN(qv)||qv<=0){toast("Quantità non valida");return}
+  if(await rpc("op_arrivo",{p_id:+id,p_pos:p,p_q:qv},"Merce caricata"))detail()}}
+
+/* ---------- arrivi ---------- */
+function ordini(){const oggi=isoOggi();const r=ORDS.map(o=>({o,a:ARTS.find(x=>x.id===o.art)})).filter(x=>x.a).sort((x,y)=>String(x.o.data_prevista).localeCompare(String(y.o.data_prevista)));
+ $("cntO").textContent=r.length?`${r.length} ${r.length===1?"ordine aperto":"ordini aperti"} · ${r.filter(x=>x.o.data_prevista&&x.o.data_prevista<oggi).length} in ritardo`:"";
+ $("ords").innerHTML=r.map(({a,o})=>`<tr class="cl" data-oo="${esc(a.id)}"><td class="${o.data_prevista&&o.data_prevista<oggi?"late":""}">${esc(dtL(o.data_prevista))}${o.data_prevista&&o.data_prevista<oggi?"<br>in ritardo":""}</td><td><b>${esc(a.n)}</b><br><span class="note">${esc([a.cod,a.mat].filter(Boolean).join(" · "))}</span></td><td>${P.staff()?esc(o.fornitore):"—"}</td><td>${P.staff()?esc(o.rif||""):"—"}</td><td class="num">${fmt(o.q)} ${esc(umL(a.um))}</td></tr>`).join("")||`<tr><td colspan="5" class="note">Nessun ordine ai fornitori in arrivo.</td></tr>`}
+
+/* ---------- materiali ---------- */
+function mats(){const qq=$("qm").value.trim().toLowerCase();const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.mat]||0)+1});
+ const r=MATS.filter(m=>!qq||[m.cod,m.nome,m.note].join(" ").toLowerCase().includes(qq));
+ $("cntM").textContent=`${MATS.length} materiali`+(P.staff()?` · ${MATS.filter(m=>m.da_verificare).length} con nome da verificare`:"");
+ $("mats").innerHTML=r.map(m=>`<tr class="cl" data-m="${esc(m.cod)}"><td><b>${esc(m.cod)}</b></td><td>${esc(m.nome||"—")} ${m.da_verificare&&P.staff()?'<span class="vf">da verificare</span>':""}</td><td class="num">${cnt[m.cod]||0}</td><td>${esc(m.creato_chi||"Importazione")}<br><span class="note">${m.creato_il?new Date(m.creato_il).toLocaleDateString("it-IT"):""}</span></td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessun materiale trovato.</td></tr>`;
+ matForm()}
+function matForm(){const m=MATS.find(x=>x.cod===matSel);
+ if(!P.staff()){$("matF").innerHTML=m?`<h2 style="font-size:22px">${esc(m.cod)}</h2><p style="margin:6px 0">${esc(m.nome||"")}</p><p class="note">${esc(m.note||"")}</p><p class="note">${ARTS.filter(a=>a.mat===m.cod).length} articoli con questo materiale.</p>`:`<h2 style="font-size:20px">Materiali</h2><p class="note">Tocca un materiale per vederne i dettagli.</p>`;return}
+ const na=m?ARTS.filter(a=>a.mat===m.cod).length:0;
+ $("matF").innerHTML=`<h2 style="font-size:20px">${m?"Modifica materiale":"Nuovo materiale"}</h2>
+ ${m?`<p class="note" style="margin:4px 0 0">Aggiunto da ${esc(m.creato_chi||"Importazione")}${m.creato_il?" il "+when(m.creato_il):""}${m.mod_il?` · modificato da ${esc(m.mod_chi||"—")} il ${when(m.mod_il)}`:""}${m.cod_prec?` · codice precedente ${esc(m.cod_prec)}`:""}</p>`:`<p class="note" style="margin:4px 0 0">Resterà registrato chi lo ha aggiunto e quando.</p>`}
+ <label for="mC">Codice</label><input id="mC" value="${esc(m?.cod||"")}" placeholder="es. PDR151" ${m&&!P.code()?"readonly":""}>
+ ${m?(P.code()?`<p class="note" style="margin:4px 0 0">Se cambi il codice, si aggiorna da solo anche sui ${na} articoli che usano questo materiale.</p>`:`<p class="note" style="margin:4px 0 0">Solo l'amministratore può cambiare il codice.</p>`):""}
+ <label for="mN">Nome</label><input id="mN" value="${esc(m?.nome||"")}" placeholder="es. Travertino Silver">
+ <label for="mO">Note</label><input id="mO" value="${esc(m?.note||"")}" placeholder="provenienza, fornitore…">
+ <p class="err" id="mE"></p>
+ <button class="go" id="mOk">${m?"Salva materiale":"Aggiungi materiale"}</button>${m?'<button class="go alt" id="mNo">Nuovo materiale</button>':""}`}
+async function saveMat(){if(!P.staff())return;const E=$("mE");E.textContent="";const m=MATS.find(x=>x.cod===matSel);
+ const cod=$("mC").value.trim().toUpperCase(),nome=$("mN").value.trim(),note=$("mO").value.trim();
+ if(!cod){E.textContent="Il codice è obbligatorio.";return}
+ const b=$("mOk");b.disabled=true;
+ try{if(!m){if(matOf(cod)){E.textContent="Questo codice esiste già.";return}
+   const{error}=await sb.from("materiali").insert({cod,nome,note});if(error)throw error;toast("Materiale "+cod+" aggiunto");matSel=null}
+  else{if(cod!==m.cod&&!P.code()){E.textContent="Solo l'amministratore può cambiare il codice.";return}
+   if(cod!==m.cod&&matOf(cod)){E.textContent="Questo codice è già usato da un altro materiale.";return}
+   if(cod===m.cod&&nome===(m.nome||"")&&note===(m.note||""))return;
+   const{error}=await sb.from("materiali").update({cod,nome,note}).eq("cod",m.cod);if(error)throw error;
+   toast(cod!==m.cod?`Codice cambiato in ${cod}`:"Materiale salvato");matSel=cod}
+  await loadAll()}
+ catch(e){E.textContent="Non salvato: "+errMsg(e)}finally{if($("mOk"))$("mOk").disabled=false}}
+
+/* ---------- zone ---------- */
+const GRUPPI=[["Mostra",k=>k==="MOSTRA"],["Scaffalature H",k=>/^H(\d|_)/.test(k)],["Hangar casse",k=>k.startsWith("HANGAR")],["Logge",k=>k.startsWith("LOGGIA")],["Esterno e altro",k=>["CAPANNO_ATTREZZI","PIAZZALE"].includes(k)],["Sede Tivoli",k=>k==="TIVOLI"]];
+const inZona=k=>ARTS.filter(a=>+a.g?.[k]).map(a=>({a,q:+a.g[k]}));
+function zones(){const qq=$("qz").value.trim().toLowerCase();
+ $("zones").innerHTML=GRUPPI.map(([t,f])=>{const zs=POS.filter(([k,l])=>f(k)&&(!qq||l.toLowerCase().includes(qq)));if(!zs.length)return"";
+  return `<h3 class="zg">${esc(t)}</h3><div class="zs">${zs.map(([k,l])=>{const n=inZona(k).length;return `<button data-z="${k}" aria-pressed="${k===zSel}" class="${n?"":"vuota"}">${esc(l)}<small>${n?n+(n===1?" articolo":" articoli"):"vuota"}</small></button>`}).join("")}</div>`}).join("")||'<p class="note">Nessuna zona trovata.</p>';
+ $("cntZ").textContent=`${POS.length} zone · ${POS.filter(([k])=>inZona(k).length).length} occupate`;zona()}
+function zona(){if(!zSel)return;const r=inZona(zSel).sort((x,y)=>String(x.a.n).localeCompare(String(y.a.n),"it"));
+ const tot={};r.forEach(({a,q:qq})=>{const u=umL(a.um);tot[u]=(tot[u]||0)+qq});
+ $("zR").innerHTML=`<button class="sm back" id="zbk">← Zone</button><h2 style="font-size:24px">${esc(PL[zSel])}</h2>
+ <p class="note" style="margin:4px 0 12px">${r.length?`${r.length} ${r.length===1?"articolo":"articoli"} · ${Object.entries(tot).map(([u,qq])=>fmt(qq)+" "+esc(u)).join(" · ")}`:"Zona vuota: nessuna giacenza registrata qui."}</p>
+ ${r.length?`<ul class="list">${r.map(({a,q:qq})=>`<li><button class="it${a.foto?" wf":""}" data-za="${esc(a.id)}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,form(a),a.fin].filter(Boolean).join(" · "))}</span></span><span class="q">${fmt(qq)} ${esc(umL(a.um))}<small>in questa zona</small></span></button></li>`).join("")}</ul>`:""}`}
+
+/* ---------- movimenti e registro ---------- */
+function movs(){
+ $("mov").innerHTML=MOVS.map(m=>`<tr><td>${when(m.ts)}<br><span class="note">${esc(m.chi||"")}</span></td><td><span class="k ${esc(m.t)}">${esc(TIPI[m.t]||m.t)}</span></td><td>${esc(m.n)}</td><td>${esc(PL[m.p]||"")}${m.p?`<br><span class="note">${fmt(m.prima)} → ${fmt(m.dopo)}</span>`:""}</td><td class="num">${fmt(m.q)} ${esc(umL(m.um))}</td><td>${esc([m.v,m.c,m.dt?"arrivo previsto "+dtL(m.dt):"",m.nota].filter(Boolean).join(" · "))}</td></tr>`).join("")||`<tr><td colspan="6" class="note">Nessun movimento ancora registrato.</td></tr>`;
+ $("reg").innerHTML=REG.map(r=>`<tr><td>${when(r.ts)}</td><td>${esc(r.chi||"")}</td><td>${esc(COSA[r.cosa]||r.cosa)}${r.n?`<br><span class="note">${esc(r.n)}</span>`:""}</td><td>${esc(r.det)}</td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessuna modifica ancora.</td></tr>`}
+
+/* ---------- utenti ---------- */
+const rSel=(p)=>`<select data-ru="${esc(p.id)}" style="min-width:150px" ${p.id===me?"disabled":""}>${["attesa","pdr","agente","rivenditore","admin"].map(r=>`<option value="${r}" ${r===p.ruolo?"selected":""}>${RUOLI[r]}</option>`).join("")}</select>`;
+function utenti(){if(!P.adm())return;$("uurl").textContent=location.origin+location.pathname;$("imp").hidden=false;
+ const att=PROF.filter(p=>p.ruolo==="attesa");
+ $("ureq").innerHTML=att.length?`<h3 style="margin:0 0 6px">In attesa di ruolo</h3><ul class="list" style="margin-bottom:16px">${att.map(p=>`<li class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span><b>${esc(p.nome||p.email)}</b><br><span class="note">${esc(p.email)} · registrato il ${when(p.creato_il)}</span></span>${rSel(p)}</li>`).join("")}</ul>`:"";
+ $("ulist").innerHTML=PROF.filter(p=>p.ruolo!=="attesa").sort((a,b)=>String(a.nome).localeCompare(String(b.nome))).map(p=>`<tr><td>${esc(p.nome||"—")}${p.id===me?' <span class="note">(tu)</span>':""}</td><td>${esc(p.email)}</td><td>${rSel(p)}</td></tr>`).join("")||`<tr><td colspan="3" class="note">Nessuno ancora.</td></tr>`}
+async function setRole(uid,r){await rpc("set_ruolo",{p_uid:uid,p_ruolo:r},"Ruolo salvato")}
+
+/* ---------- importazione dal vecchio magazzino ---------- */
+async function importa(file){if(!P.adm()||!file)return;const N=$("impN");N.textContent="Lettura del file…";
+ try{const zip=await JSZip.loadAsync(file);const dj=zip.file("dati.json");if(!dj)throw new Error("Nel file manca dati.json");
+  const dati=JSON.parse(await dj.async("string"));
+  N.textContent="Importo materiali e articoli…";
+  const{data,error}=await sb.rpc("importa_dati",{p:dati});if(error)throw error;
+  const foto=Object.keys(zip.files).filter(n=>/^foto\/.+\.(jpe?g|png|webp)$/i.test(n));let ok=0,ko=0;
+  for(const n of foto){const art=n.split("/")[1].replace(/\.[^.]+$/,"");N.textContent=`${data}. Carico le foto: ${ok+ko+1} di ${foto.length}…`;
+   try{const b=await zip.file(n).async("blob");await caricaFoto(art,new Blob([b],{type:"image/jpeg"}));ok++}catch(e){console.error(n,e);ko++}}
+  N.textContent=`${data}. Foto caricate: ${ok}${ko?`, non riuscite: ${ko}`:""}.`;await loadAll()}
+ catch(e){N.textContent="Importazione non riuscita: "+errMsg(e)}}
+
+/* ---------- esporta ---------- */
+const csvc=v=>{const s=typeof v==="number"?String(v).replace(".",","):String(v??"");return /[;"\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
+function dl(name,rows){const data="﻿"+rows.map(r=>r.map(csvc).join(";")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);$("expN").textContent="File pronto: "+name}
+$("exp").onclick=()=>{const h=["Riga foglio","ID ARTICOLO","MATERIALE","NOME MATERIALE","NOME ARTICOLO","UM","FINITURA","TIPOLOGIA","L","H","SP","FOTO",...POS.map(p=>p[1]),"TOT FISICO FIRENZE","TOT FISICO TIVOLI","TOTALE FISICO","IMPEGNATO","DISPONIBILITA","ORDINATO","PRIMO ARRIVO PREVISTO"];
+ dl("Magazzino "+today().replace(/\//g,"-")+".csv",[h,...ARTS.map(a=>[a.riga||"",a.cod,a.mat,matOf(a.mat)?.nome||"",a.n,a.um,a.fin,a.tip,a.L,a.H,a.SP,a.foto?"sì":"",...POS.map(([k])=>+a.g?.[k]||""),r6(fisFI(a)),+a.g?.TIVOLI||0,r6(fis(a)),r6(impT(a)),r6(disp(a)),r6(ordT(a)),dtL(prossimo(a))])])};
+$("expM").onclick=()=>dl("Movimenti magazzino.csv",[["Data","Chi","Operazione","Articolo","Posizione","Quantità","UM","Prima","Dopo","Venditore / fornitore","Conferma / rif. ordine","Arrivo previsto","Nota"],...MOVS.map(m=>[new Date(m.ts).toLocaleString("it-IT"),m.chi||"",TIPI[m.t]||m.t,m.n,PL[m.p]||"",m.q,m.um,m.prima??"",m.dopo??"",m.v||"",m.c||"",dtL(m.dt),m.nota||""])]);
+$("expT").onclick=()=>dl("Materiali.csv",[["Codice","Nome","Note","Aggiunto da","Data"],...MATS.map(m=>[m.cod,m.nome,m.note,m.creato_chi||"Importazione",m.creato_il?new Date(m.creato_il).toLocaleDateString("it-IT"):""])]);
+
+/* ---------- navigazione ed eventi ---------- */
+const VIEWS=[["A","vA"],["T","vT"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["U","vU"]];
+function views(w){$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
+const tab=w=>{views(w);({T:mats,Z:zones,O:ordini,M:movs,U:utenti})[w]?.()};
+VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
+$("q").addEventListener("input",list);$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
+$("chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filt=b.dataset.f;chips();list()});
+const openR=()=>{if(innerWidth<900){$("colL").hidden=true;scrollTo(0,0)}};
+const apri=id=>{sel=id;edit=false;tab("A");list();detail();openR()};
+$("list").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;if(sel!==b.dataset.id){posSel=""}apri(b.dataset.id)});
+$("newA").onclick=()=>{sel="__new";edit=false;list();detail();openR();$("eN")?.focus()};
+$("colR").addEventListener("click",e=>{const t=e.target;
+ if(t.closest("#bk")){$("colL").hidden=false;sel=null;edit=false;list();$("colR").innerHTML="";return}
+ if(t.closest("#phI")){const l=$("lb");l.querySelector("img").src=t.closest("#phI").src;l.hidden=false;return}
+ if(t.closest("#edB")){edit=true;detail();return}
+ if(t.closest("#eOk")){saveEdit();return}
+ if(t.closest("#eNo")){if(sel==="__new"){sel=null;$("colL").hidden=false;$("colR").innerHTML="";list()}else{edit=false;detail()}return}
+ const s=t.closest("[data-t]");if(s){tipo=s.dataset.t;const qv=$("fq")?.value;detail();if(qv)$("fq").value=qv;preview();return}
+ const p=t.closest("[data-p]");if(p&&P.staff()){posSel=p.dataset.p;if(tipo==="impegnativa"||tipo==="ordine")tipo="scarico";detail();$("fq")?.focus();return}
+ if(t.closest("#gob")){if(!t.closest("#gob").disabled)submit();return}
+ const ev=t.closest("[data-ev]");if(ev){impAction(ev.dataset.ev,"ev");return}
+ const an=t.closest("[data-an]");if(an){impAction(an.dataset.an,"an");return}
+ const oa=t.closest("[data-oa]");if(oa){ordAction(oa.dataset.oa,"oa");return}
+ const ox=t.closest("[data-ox]");if(ox){ordAction(ox.dataset.ox,"ox")}});
+$("colR").addEventListener("input",e=>{if(e.target.id==="fp")posSel=e.target.value;if(e.target.closest(".oa"))return;preview()});
+$("colR").addEventListener("change",e=>{const t=e.target;if(t.id==="fp"){posSel=t.value;preview()}
+ if(t.id==="eM"){$("nm").hidden=t.value!=="__new";if(t.value==="__new")$("nmC").focus()}
+ if(t.matches("[data-up]")&&t.files?.[0])upFoto(t.files[0])});
+$("colR").addEventListener("submit",e=>e.preventDefault());
+$("colR").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("#op input")){e.preventDefault();if(!$("gob").disabled)submit()}});
+$("lb").onclick=()=>{$("lb").hidden=true};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").hidden=true});
+$("mats").addEventListener("click",e=>{const r=e.target.closest("[data-m]");if(!r)return;matSel=r.dataset.m;matForm();if(innerWidth<900)$("matF").scrollIntoView({behavior:"smooth"})});
+$("matF").addEventListener("click",e=>{if(e.target.closest("#mOk"))saveMat();if(e.target.closest("#mNo")){matSel=null;matForm()}});
+$("zones").addEventListener("click",e=>{const b=e.target.closest("[data-z]");if(!b)return;zSel=b.dataset.z;zones();if(innerWidth<900){$("zL").hidden=true;scrollTo(0,0)}});
+$("zR").addEventListener("click",e=>{if(e.target.closest("#zbk")){$("zL").hidden=false;zSel=null;zones();$("zR").innerHTML="";return}
+ const b=e.target.closest("[data-za]");if(!b)return;posSel=zSel;tipo=P.staff()?"scarico":tipo;apri(b.dataset.za)});
+$("ords").addEventListener("click",e=>{const r=e.target.closest("[data-oo]");if(r){posSel="";apri(r.dataset.oo)}});
+$("vU").addEventListener("change",e=>{const s=e.target.closest("[data-ru]");if(s)setRole(s.dataset.ru,s.value);if(e.target.id==="impF"&&e.target.files?.[0])importa(e.target.files[0])});
+$("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci()});
+
+/* ---------- avvio ---------- */
+let starting=false;
+async function start(){if(starting)return;starting=true;try{await start0()}finally{starting=false}}
+async function start0(){
+ const{data:{session}}=await sb.auth.getSession();
+ if(!session){mostraLogin("in");return}
+ me=session.user.id;
+ const{data:pr}=await sb.from("profili").select("*").eq("id",me).maybeSingle();
+ ROLE=pr?.ruolo||"attesa";MYNAME=pr?.nome||session.user.email;
+ const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>`;
+ if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
+  $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Quando lo farà, ricarica questa pagina.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;return}
+ $("nav").hidden=false;$("tabM").hidden=!P.staff();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("newA").hidden=!P.staff();
+ if(!P.staff())$("tabO").textContent="Arrivi";
+ tab("A");$("kp").innerHTML="<span>Caricamento…</span>";
+ try{await loadAll()}catch(e){$("kp").innerHTML=`<span class="err">Errore di lettura: ${esc(errMsg(e))}</span>`;return}
+ sb.channel("magazzino").on("postgres_changes",{event:"*",schema:"public"},ricarica).subscribe()}
+
+const cfg=window.PDR_CONFIG||{};
+if(!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY||/INCOLLA/.test(cfg.SUPABASE_URL+cfg.SUPABASE_ANON_KEY)){
+ $("vL").hidden=false;$("lf").innerHTML=`<h2 style="font-size:24px">App da configurare</h2><p>Manca il collegamento a Supabase: compila <b>config.js</b> con l'URL del progetto e la chiave pubblica (anon). Le istruzioni sono nel README.</p>`}
+else{sb=supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+ sb.auth.onAuthStateChange((ev)=>{if(ev==="PASSWORD_RECOVERY")mostraLogin("nuova");else if(ev==="SIGNED_IN"&&!me)start();else if(ev==="SIGNED_OUT"){me=null}});
+ if(!/type=recovery/.test(location.hash))start()}
+}
