@@ -173,8 +173,16 @@ begin
     return new;
   end if;
   if new.foto is distinct from old.foto then
-    new.foto_da := auth.uid(); new.foto_chi := public.mio_nome(); new.foto_il := now();
-    perform public.scrivi_registro('foto', new.id, new.n, case when old.foto is null then 'prima foto' else 'foto sostituita' end);
+    if new.foto is null and public.mio_ruolo() <> 'admin' then
+      raise exception 'Solo l''amministratore può rimuovere la foto';
+    end if;
+    if new.foto is null then
+      new.foto_da := null; new.foto_chi := null; new.foto_il := null;
+      perform public.scrivi_registro('foto', new.id, new.n, 'foto rimossa');
+    else
+      new.foto_da := auth.uid(); new.foto_chi := public.mio_nome(); new.foto_il := now();
+      perform public.scrivi_registro('foto', new.id, new.n, case when old.foto is null then 'prima foto' else 'foto sostituita' end);
+    end if;
   end if;
   if new.n   is distinct from old.n   then d := d || 'nome: '      || coalesce(old.n,'—')   || ' → ' || coalesce(new.n,'—')   || '; '; end if;
   if new.cod is distinct from old.cod then d := d || 'ID: '        || coalesce(old.cod,'—') || ' → ' || coalesce(new.cod,'—') || '; '; end if;
@@ -482,6 +490,9 @@ revoke insert on public.profili, public.registro, public.impegnative, public.ord
 insert into storage.buckets (id, name, public) values ('foto', 'foto', true) on conflict (id) do nothing;
 drop policy if exists foto_sel on storage.objects;
 create policy foto_sel on storage.objects for select to authenticated using (bucket_id = 'foto');
+drop policy if exists foto_del on storage.objects;
+create policy foto_del on storage.objects for delete to authenticated
+  using (bucket_id = 'foto' and public.mio_ruolo() = 'admin');
 drop policy if exists foto_ins on storage.objects;
 drop policy if exists foto_upd on storage.objects;
 create policy foto_ins on storage.objects for insert to authenticated

@@ -98,7 +98,7 @@ function list(){const qq=$("q").value.trim().toLowerCase().split(/\s+/).filter(B
 /* ---------- scheda articolo ---------- */
 const miss='<span class="miss">da aggiungere</span>';
 function scheda(a){const m=matOf(a.mat);
- const up=P.staff()?`<div class="btnrow"><label class="sm fb">Scatta foto<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="sm fb">Da file<input type="file" accept="image/*" hidden data-up></label></div>`:"";
+ const up=P.staff()?`<div class="btnrow"><label class="sm fb">Scatta foto<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="sm fb">Da file<input type="file" accept="image/*" hidden data-up></label>${a.foto&&P.adm()?`<button class="sm" id="fotoX" style="flex:1;border-color:var(--sca);color:var(--sca)">Rimuovi foto</button>`:""}</div><div id="fotoBox"></div>`:"";
  return `<div class="sch"><div><div class="ph" id="ph">${a.foto?`<img src="${esc(a.fotoU)}" alt="Foto di ${esc(a.n)}" id="phI">`:`<span>Nessuna foto</span>`}</div>${up}</div>
  <div><dl class="fl"><dt>ID</dt><dd>${a.cod?esc(a.cod):miss}</dd><dt>Dimensioni</dt><dd>${dimT(a)?esc(dimT(a)):miss}</dd>
  <dt>Materiale</dt><dd>${a.mat?esc(a.mat)+(m?.nome?` <span class="note">${esc(m.nome)}</span>`:""):miss}</dd><dt>Finitura</dt><dd>${a.fin?esc(a.fin):miss}</dd>
@@ -157,6 +157,12 @@ async function eliminaOk(){const a=ARTS.find(x=>x.id===sel);if(!a)return;const b
  catch(e){toast("Non eliminato: "+errMsg(e));b.disabled=false}}
 
 /* ---------- foto ---------- */
+function rimuoviFoto(){$("fotoBox").innerHTML=`<div class="prev" style="border:1px solid var(--sca);margin-top:8px"><b style="font-size:15px;font-family:inherit">Rimuovere la foto?</b><p class="note" style="margin:4px 0 8px">Non si può annullare; nel registro resta chi l'ha rimossa.</p><div class="btnrow"><button class="sm" id="fotoOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, rimuovi</button><button class="sm" id="fotoNo">Annulla</button></div></div>`}
+async function rimuoviFotoOk(){const a=ARTS.find(x=>x.id===sel);if(!a||!P.adm())return;const path=a.foto;$("fotoOk").disabled=true;
+ try{const{error}=await sb.from("articoli").update({foto:null}).eq("id",a.id);if(error)throw error;
+  if(path)await sb.storage.from("foto").remove([path]).catch(()=>{});
+  toast("Foto rimossa");await loadAll();detail()}
+ catch(e){toast("Non rimossa: "+errMsg(e));if($("fotoOk"))$("fotoOk").disabled=false}}
 async function shrink(file){try{const bm=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
  return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",.84))}catch(e){return file}}
 async function caricaFoto(artId,blob){const path=`${artId}/${Date.now()}.jpg`;
@@ -331,6 +337,9 @@ $("colR").addEventListener("click",e=>{const t=e.target;
  if(t.closest("#phI")){const l=$("lb");l.querySelector("img").src=t.closest("#phI").src;l.hidden=false;return}
  if(t.closest("#edB")){edit=true;detail();return}
  if(t.closest("#delB")){eliminaArt();return}
+ if(t.closest("#fotoX")){rimuoviFoto();return}
+ if(t.closest("#fotoNo")){$("fotoBox").innerHTML="";return}
+ if(t.closest("#fotoOk")){rimuoviFotoOk();return}
  if(t.closest("#delNo")){$("delBox").innerHTML="";return}
  if(t.closest("#delOk")){eliminaOk();return}
  if(t.closest("#eOk")){saveEdit();return}
