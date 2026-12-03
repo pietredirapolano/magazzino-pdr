@@ -48,6 +48,9 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.nuovo_utente();
 
+create or replace function public.r6(x numeric) returns numeric
+language sql immutable as $$ select trim_scale(round(x, 6)) $$;
+
 -- ---------- registro modifiche ----------
 create table if not exists public.registro (
   id bigint generated always as identity primary key,
@@ -230,7 +233,7 @@ create table if not exists public.impegnative (
 );
 alter table public.impegnative enable row level security;
 drop policy if exists imp_sel on public.impegnative;
-create policy imp_sel on public.impegnative for select using (public.mio_ruolo() in ('admin','pdr','agente'));
+create policy imp_sel on public.impegnative for select using (public.is_staff() or (public.mio_ruolo() = 'agente' and creato_da = auth.uid()));
 revoke insert, update, delete on public.impegnative from authenticated, anon;
 
 create table if not exists public.ordini (
@@ -262,20 +265,29 @@ create policy mov_sel on public.movimenti for select using (public.is_staff());
 revoke insert, update, delete on public.movimenti from authenticated, anon;
 
 -- ---------- viste per tutti i ruoli (solo totali, nessun nome di cliente o fornitore) ----------
-create or replace view public.v_articoli as
-  select a.*,
-    coalesce((select sum(q) from public.impegnative i where i.art = a.id), 0) as imp_tot,
-    coalesce((select sum(q) from public.ordini o where o.art = a.id), 0) as ord_tot,
-    (select min(data_prevista) from public.ordini o where o.art = a.id) as prossimo
+-- agenti e rivenditori ricevono solo la disponibilità totale (niente giacenze per posizione, impegnato, ordinato)
+drop view if exists public.v_articoli;
+create view public.v_articoli as
+  select a.id, a.riga, a.n, a.cod, a.mat, a.um, a.fin, a.tip, a.sc, a.l, a.h, a.sp,
+    case when public.is_staff() then a.g else '{}'::jsonb end as g,
+    a.foto, a.foto_da, a.foto_chi, a.foto_il, a.creato_da, a.creato_chi, a.creato_il, a.mod_da, a.mod_chi, a.mod_il, a.agg,
+    case when public.is_staff() then t.imp end as imp_tot,
+    case when public.is_staff() then t.ord end as ord_tot,
+    case when public.is_staff() then t.prossimo end as prossimo,
+    public.r6(t.fis - t.imp) as disp
   from public.articoli a
+  cross join lateral (select
+    (select coalesce(sum(value::numeric), 0) from jsonb_each_text(a.g)) as fis,
+    coalesce((select sum(q) from public.impegnative i where i.art = a.id), 0) as imp,
+    coalesce((select sum(q) from public.ordini o where o.art = a.id), 0) as ord,
+    (select min(data_prevista) from public.ordini o where o.art = a.id) as prossimo) t
   where public.puo_vedere();
-create or replace view public.v_arrivi as
-  select o.id, o.art, o.q, o.data_prevista from public.ordini o where public.puo_vedere();
+drop view if exists public.v_arrivi;
+create view public.v_arrivi as
+  select o.id, o.art, o.q, o.data_prevista from public.ordini o where public.is_staff();
 grant select on public.v_articoli, public.v_arrivi to authenticated;
 revoke select on public.v_articoli, public.v_arrivi from anon;
 
-create or replace function public.r6(x numeric) returns numeric
-language sql immutable as $$ select trim_scale(round(x, 6)) $$;
 
 -- ---------- operazioni (unico modo di cambiare giacenze, impegnative e ordini) ----------
 create or replace function public._mov(p_t text, a public.articoli, p_q numeric, p_p text, p_prima numeric, p_dopo numeric,
