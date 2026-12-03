@@ -200,6 +200,16 @@ drop trigger if exists articoli_trg on public.articoli;
 create trigger articoli_trg before insert or update on public.articoli
   for each row execute function public.trg_articoli();
 
+-- eliminazione articolo (solo admin, per la policy art_del): resta traccia nel registro
+create or replace function public.trg_articoli_del() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare tot numeric;
+begin
+  select coalesce(sum(value::numeric), 0) into tot from jsonb_each_text(old.g);
+  perform public.scrivi_registro('eliminato', old.id, old.n,
+    concat_ws(' · ', old.cod, old.mat, old.fin, 'giacenza al momento: ' || public.r6(tot) || ' ' || coalesce(old.um, '')));
+  return old;
+end $$;
 -- ---------- impegnative e ordini fornitori ----------
 create table if not exists public.impegnative (
   id bigint generated always as identity primary key,
@@ -487,3 +497,7 @@ do $$ begin
   begin alter publication supabase_realtime add table public.registro;   exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.profili;    exception when duplicate_object then null; end;
 end $$;
+
+drop trigger if exists articoli_del_trg on public.articoli;
+create trigger articoli_del_trg after delete on public.articoli
+  for each row execute function public.trg_articoli_del();

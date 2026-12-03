@@ -7,7 +7,7 @@ const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
-const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione"};
+const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat("it-IT",{maximumFractionDigits:2});
@@ -103,7 +103,7 @@ function scheda(a){const m=matOf(a.mat);
  <div><dl class="fl"><dt>ID</dt><dd>${a.cod?esc(a.cod):miss}</dd><dt>Dimensioni</dt><dd>${dimT(a)?esc(dimT(a)):miss}</dd>
  <dt>Materiale</dt><dd>${a.mat?esc(a.mat)+(m?.nome?` <span class="note">${esc(m.nome)}</span>`:""):miss}</dd><dt>Finitura</dt><dd>${a.fin?esc(a.fin):miss}</dd>
  ${a.sc&&P.staff()?`<dt>Scelta</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd></dl>
- ${P.staff()?`<div class="btnrow"><button class="sm" id="edB">Modifica scheda</button></div>`:""}
+ ${P.staff()?`<div class="btnrow"><button class="sm" id="edB">Modifica scheda</button>${P.adm()?`<button class="sm" id="delB" style="border-color:var(--sca);color:var(--sca)">Elimina articolo</button>`:""}</div><div id="delBox"></div>`:""}
  ${P.staff()?`<p class="note" style="margin:8px 0 0">${a.mod_il?`Scheda modificata da ${esc(a.mod_chi||"—")} il ${when(a.mod_il)}`:a.creato_chi?`Creato da ${esc(a.creato_chi)} il ${when(a.creato_il)}`:"Dati dal foglio Magazzino"}${a.foto_il?` · foto di ${esc(a.foto_chi||"—")} del ${new Date(a.foto_il).toLocaleDateString("it-IT")}`:""}</p>`:""}</div></div>`}
 const selNew=(id,label,vals,cur,nuovo)=>{const all=[...new Set([...vals,cur].filter(Boolean))].sort((x,y)=>x.localeCompare(y,"it"));
  return `<label for="${id}">${label}</label><select id="${id}" data-nuovo="${id}N"><option value="">— nessuna —</option>${all.map(v=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(v)}</option>`).join("")}<option value="__new">+ ${nuovo}…</option></select><input id="${id}N" hidden placeholder="Scrivi ${nuovo.toLowerCase()}" style="margin-top:6px">`};
@@ -143,6 +143,18 @@ async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.f
   const{error}=await sb.from("articoli").update(ch).eq("id",a.id);if(error)throw error;
   edit=false;toast("Scheda salvata");await loadAll();detail()}
  catch(e){E.textContent="Non salvato: "+errMsg(e)}finally{if($("eOk"))$("eOk").disabled=false}}
+
+async function eliminaArt(){if(!P.adm())return;const a=ARTS.find(x=>x.id===sel);if(!a)return;
+ const ni=impsOf(a).length,no=ordsOf(a).length,f=fis(a);
+ const av=[f?`ha ancora <b>${fmt(f)} ${esc(umL(a.um))}</b> in giacenza (${esc(dove(a).map(([l,q])=>l+" "+fmt(q)).join(", "))})`:"",ni?`ha <b>${ni}</b> impegnativ${ni===1?"a":"e"} aperte, che verranno cancellate`:"",no?`ha <b>${no}</b> ordin${no===1?"e":"i"} fornitore in arrivo, che verranno cancellati`:""].filter(Boolean);
+ $("delBox").innerHTML=`<div class="prev" style="border:1px solid var(--sca)"><b style="font-size:16px;font-family:inherit">Eliminare «${esc(a.n)}»?</b>
+ ${av.length?`<p class="err" style="margin:6px 0">Attenzione: l'articolo ${av.join("; ")}.</p>`:""}
+ <p class="note" style="margin:6px 0">L'eliminazione non si può annullare. I movimenti passati restano nello storico e nel registro resta scritto chi l'ha eliminato.</p>
+ <div class="btnrow"><button class="sm" id="delOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, elimina</button><button class="sm" id="delNo">Annulla</button></div></div>`}
+async function eliminaOk(){const a=ARTS.find(x=>x.id===sel);if(!a)return;const b=$("delOk");b.disabled=true;
+ try{const{data,error}=await sb.from("articoli").delete().eq("id",a.id).select("id");if(error)throw error;if(!data?.length)throw new Error("eliminazione non consentita");
+  toast(`«${a.n}» eliminato`);sel=null;$("colL").hidden=false;$("colR").innerHTML="";await loadAll()}
+ catch(e){toast("Non eliminato: "+errMsg(e));b.disabled=false}}
 
 /* ---------- foto ---------- */
 async function shrink(file){try{const bm=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
@@ -318,6 +330,9 @@ $("colR").addEventListener("click",e=>{const t=e.target;
  if(t.closest("#bk")){$("colL").hidden=false;sel=null;edit=false;list();$("colR").innerHTML="";return}
  if(t.closest("#phI")){const l=$("lb");l.querySelector("img").src=t.closest("#phI").src;l.hidden=false;return}
  if(t.closest("#edB")){edit=true;detail();return}
+ if(t.closest("#delB")){eliminaArt();return}
+ if(t.closest("#delNo")){$("delBox").innerHTML="";return}
+ if(t.closest("#delOk")){eliminaOk();return}
  if(t.closest("#eOk")){saveEdit();return}
  if(t.closest("#eNo")){if(sel==="__new"){sel=null;$("colL").hidden=false;$("colR").innerHTML="";list()}else{edit=false;detail()}return}
  const s=t.closest("[data-t]");if(s){tipo=s.dataset.t;const qv=$("fq")?.value;detail();if(qv)$("fq").value=qv;preview();return}
