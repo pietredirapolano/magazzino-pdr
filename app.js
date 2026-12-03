@@ -5,6 +5,7 @@ const PL=Object.fromEntries(POS);
 const VEND=["Neri","Roberto","Lorenzo","Claudio","Federico","Michela","Paola","Caterina","Angelo","Teresa"];
 const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore:"Rivenditore",attesa:"In attesa"};
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
+const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
 const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione"};
 const $=id=>document.getElementById(id);
@@ -106,7 +107,7 @@ function scheda(a){const m=matOf(a.mat);
  ${P.staff()?`<p class="note" style="margin:8px 0 0">${a.mod_il?`Scheda modificata da ${esc(a.mod_chi||"—")} il ${when(a.mod_il)}`:a.creato_chi?`Creato da ${esc(a.creato_chi)} il ${when(a.creato_il)}`:"Dati dal foglio Magazzino"}${a.foto_il?` · foto di ${esc(a.foto_chi||"—")} del ${new Date(a.foto_il).toLocaleDateString("it-IT")}`:""}</p>`:""}</div></div>`}
 const dl_=(id,vals)=>`<datalist id="${id}">${vals.map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
 function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String(x).replace(".",","));
- const fins=[...new Set(ARTS.map(x=>x.fin).filter(Boolean))].sort(),tips=[...new Set(ARTS.map(x=>x.tip).filter(Boolean))].sort();
+ const fins=[...new Set([...FINITURE,...ARTS.map(x=>x.fin)].filter(Boolean))].sort((x,y)=>x.localeCompare(y,"it")),tips=[...new Set(ARTS.map(x=>x.tip).filter(Boolean))].sort();
  return `<div class="card"><button class="sm back" id="bk">← Elenco</button><h2 style="font-size:22px">${nu?"Nuovo articolo":"Modifica scheda"}</h2>${nu?"":`<p class="note" style="margin:4px 0 0">${esc(a.n)}</p>`}
  <form id="ef">
  <label for="eN">Nome articolo</label><input id="eN" value="${esc(a.n||"")}" required>
