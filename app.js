@@ -89,13 +89,13 @@ function render(){kpis();chips();sub();list();
 
 function kpis(){$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>fis(a)>0).length}</b>con giacenza</span><span><b>${ARTS.filter(a=>a.foto).length}</b>con foto</span><span><b>${ARTS.filter(a=>impT(a)>0).length}</b>con impegnative</span><span><b>${ARTS.filter(a=>ordT(a)>0).length}</b>in arrivo</span>`}
 function chips(){const t=[...new Set(ARTS.map(a=>a.tip).filter(Boolean))].sort();
- $("chips").innerHTML=["Tutti","In arrivo","Senza foto",...t].map(x=>{const v=x==="Tutti"?"":x==="Senza foto"?"!foto":x==="In arrivo"?"!ord":x;return `<button aria-pressed="${v===filt}" data-f="${esc(v)}">${esc(x)}</button>`}).join("")}
+ $("chips").innerHTML=`<button aria-pressed="${soloDisp}" data-d="1" class="dchip">Disponibile</button>`+["Tutti","In arrivo","Senza foto",...t].map(x=>{const v=x==="Tutti"?"":x==="Senza foto"?"!foto":x==="In arrivo"?"!ord":x;return `<button aria-pressed="${v===filt}" data-f="${esc(v)}">${esc(x)}</button>`}).join("")}
 /* sotto-filtri per tipologia: materiale, finitura, L, H, SP */
 const SUBF=[["mat","Materiale",a=>a.mat],["fin","Finitura",a=>a.fin],["L","L",a=>a.L],["H","H",a=>a.H],["SP","SP",a=>a.SP]];
-let SUB={};
+let SUB={},soloDisp=false;
 const isTip=()=>filt&&!filt.startsWith("!");
 const passSub=(a,skip)=>SUBF.every(([k,,g])=>k===skip||SUB[k]==null||String(g(a)??"")===SUB[k]);
-const baseTip=a=>!filt||(filt==="!foto"?!a.foto:filt==="!ord"?ordT(a)>0:a.tip===filt);
+const baseTip=a=>(!soloDisp||disp(a)>0)&&(!filt||(filt==="!foto"?!a.foto:filt==="!ord"?ordT(a)>0:a.tip===filt));
 function sub(){const el=$("sub");if(!isTip()){el.hidden=true;el.innerHTML="";return}el.hidden=false;
  const base=ARTS.filter(baseTip);
  el.innerHTML=SUBF.map(([k,lab,g])=>{const cnt=new Map();base.filter(a=>passSub(a,k)).forEach(a=>{const v=g(a);if(v==null||v==="")return;const key=String(v);cnt.set(key,(cnt.get(key)||0)+1)});
@@ -341,7 +341,7 @@ function views(w){$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttr
 const tab=w=>{views(w);({T:mats,Z:zones,O:ordini,M:movs,U:utenti})[w]?.()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("q").addEventListener("input",list);$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
-$("chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;if(filt!==b.dataset.f)SUB={};filt=b.dataset.f;chips();sub();list()});
+$("chips").addEventListener("click",e=>{if(e.target.closest("[data-d]")){soloDisp=!soloDisp;chips();sub();list();return}const b=e.target.closest("[data-f]");if(!b)return;if(filt!==b.dataset.f)SUB={};filt=b.dataset.f;chips();sub();list()});
 $("sub").addEventListener("change",e=>{const s=e.target.closest("[data-sf]");if(!s)return;SUB[s.dataset.sf]=s.value===""?null:s.value;sub();list()});
 $("sub").addEventListener("click",e=>{if(e.target.closest("#sfR")){SUB={};sub();list()}});
 const openR=()=>{if(innerWidth<900){$("colL").hidden=true;scrollTo(0,0)}};
