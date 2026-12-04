@@ -89,6 +89,7 @@ create table if not exists public.materiali (
 );
 alter table public.materiali enable row level security;
 alter table public.materiali add column if not exists foto text;
+alter table public.materiali add column if not exists link text;
 alter table public.materiali add column if not exists foto_chi text;
 alter table public.materiali add column if not exists foto_il timestamptz;
 drop policy if exists mat_sel on public.materiali;
@@ -124,6 +125,7 @@ begin
   end if;
   if new.nome is distinct from old.nome then d := d || 'nome: ' || coalesce(nullif(old.nome,''),'—') || ' → ' || coalesce(nullif(new.nome,''),'—') || '; '; new.da_verificare := false; end if;
   if new.note is distinct from old.note then d := d || 'note aggiornate; '; end if;
+  if new.link is distinct from old.link then d := d || 'link al sito: ' || coalesce(new.link,'tolto') || '; '; end if;
   if new.foto is distinct from old.foto then
     if new.foto is null and public.mio_ruolo() <> 'admin' then
       raise exception 'Solo l''amministratore può rimuovere la foto';
@@ -158,6 +160,7 @@ create table if not exists public.articoli (
   mod_da uuid, mod_chi text, mod_il timestamptz,
   agg timestamptz not null default now()  -- cambia a ogni operazione (aggiorna le altre schermate)
 );
+alter table public.articoli add column if not exists link text;   -- pagina del prodotto sul sito
 alter table public.articoli enable row level security;
 drop policy if exists art_sel on public.articoli;
 drop policy if exists art_ins on public.articoli;
@@ -169,7 +172,7 @@ create policy art_upd on public.articoli for update using (public.is_staff()) wi
 create policy art_del on public.articoli for delete using (public.mio_ruolo() = 'admin');
 -- le giacenze (g) si cambiano solo con le operazioni (funzioni op_*), non a mano
 revoke update on public.articoli from authenticated, anon;
-grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto) on public.articoli to authenticated;
+grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto, link) on public.articoli to authenticated;
 revoke insert on public.articoli from anon;
 
 create or replace function public.trg_articoli() returns trigger
@@ -206,6 +209,7 @@ begin
   if new.l   is distinct from old.l   then d := d || 'L: '  || coalesce(old.l::text,'—')  || ' → ' || coalesce(new.l::text,'—')  || '; '; end if;
   if new.h   is distinct from old.h   then d := d || 'H: '  || coalesce(old.h::text,'—')  || ' → ' || coalesce(new.h::text,'—')  || '; '; end if;
   if new.sp  is distinct from old.sp  then d := d || 'SP: ' || coalesce(old.sp::text,'—') || ' → ' || coalesce(new.sp::text,'—') || '; '; end if;
+  if new.link is distinct from old.link then d := d || 'link al sito: ' || coalesce(new.link,'tolto') || '; '; end if;
   -- il cambio materiale per cascata da un cambio codice non si registra come modifica scheda
   if new.mat is distinct from old.mat and exists (select 1 from public.materiali where cod = old.mat) then
     d := d || 'materiale: ' || coalesce(old.mat,'—') || ' → ' || coalesce(new.mat,'—') || '; ';
@@ -280,7 +284,7 @@ drop view if exists public.v_articoli;
 create view public.v_articoli as
   select a.id, a.riga, a.n, a.cod, a.mat, a.um, a.fin, a.tip, a.sc, a.l, a.h, a.sp,
     case when public.is_staff() then a.g else '{}'::jsonb end as g,
-    a.foto, a.foto_da, a.foto_chi, a.foto_il, a.creato_da, a.creato_chi, a.creato_il, a.mod_da, a.mod_chi, a.mod_il, a.agg,
+    a.foto, a.foto_da, a.foto_chi, a.foto_il, a.creato_da, a.creato_chi, a.creato_il, a.mod_da, a.mod_chi, a.mod_il, a.agg, a.link,
     case when public.is_staff() then t.imp end as imp_tot,
     case when public.is_staff() then t.ord end as ord_tot,
     case when public.is_staff() then t.prossimo end as prossimo,
@@ -501,7 +505,7 @@ revoke all on public.profili, public.registro, public.materiali, public.articoli
 grant select on public.profili, public.registro, public.materiali, public.articoli, public.impegnative, public.ordini, public.movimenti to authenticated;
 grant insert, update, delete on public.materiali to authenticated;
 grant insert, delete on public.articoli to authenticated;
-grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto) on public.articoli to authenticated;
+grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto, link) on public.articoli to authenticated;
 grant select on public.v_articoli, public.v_arrivi to authenticated;
 -- nessuno può svuotare le tabelle (TRUNCATE ignora i permessi per riga)
 revoke truncate, references, trigger on public.profili, public.registro, public.materiali, public.articoli, public.impegnative, public.ordini, public.movimenti from anon, authenticated;
