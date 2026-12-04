@@ -261,6 +261,10 @@ create table if not exists public.ordini (
   creato_da uuid default auth.uid(), creato_chi text,
   creato_il timestamptz not null default now()
 );
+alter table public.ordini add column if not exists magazzino text;   -- FI = Firenze, TIVOLI = Tivoli
+do $$ begin
+  alter table public.ordini add constraint ordini_magazzino_chk check (magazzino in ('FI','TIVOLI'));
+exception when duplicate_object then null; end $$;
 alter table public.ordini enable row level security;
 drop policy if exists ord_sel on public.ordini;
 create policy ord_sel on public.ordini for select using (public.is_staff());
@@ -388,20 +392,23 @@ begin
   perform public._mov('evasa', a, i.q, p_pos, cur, public.r6(cur - i.q), i.venditore, i.conferma, null, null);
 end $$;
 
-create or replace function public.op_ordine(p_art text, p_fornitore text, p_rif text, p_q numeric, p_data date, p_nota text default null)
+drop function if exists public.op_ordine(text,text,text,numeric,date,text);
+create or replace function public.op_ordine(p_art text, p_fornitore text, p_rif text, p_q numeric, p_data date, p_nota text default null, p_mag text default null)
 returns bigint language plpgsql security definer set search_path = public as $$
 declare a public.articoli; nid bigint;
 begin
+  if p_mag is null or p_mag not in ('FI','TIVOLI') then raise exception 'Indica il magazzino di arrivo (Firenze o Tivoli)'; end if;
   if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
   if p_q is null or p_q <= 0 then raise exception 'Quantità non valida'; end if;
   if coalesce(trim(p_fornitore),'') = '' then raise exception 'Indica il fornitore'; end if;
   if p_data is null then raise exception 'Indica la data presunta'; end if;
   select * into a from public.articoli where id = p_art;
   if not found then raise exception 'Articolo non trovato'; end if;
-  insert into public.ordini (art, fornitore, rif, q, data_prevista, creato_da, creato_chi)
-  values (p_art, trim(p_fornitore), nullif(trim(p_rif),''), p_q, p_data, auth.uid(), public.mio_nome()) returning id into nid;
+  insert into public.ordini (art, fornitore, rif, q, data_prevista, creato_da, creato_chi, magazzino)
+  values (p_art, trim(p_fornitore), nullif(trim(p_rif),''), p_q, p_data, auth.uid(), public.mio_nome(), p_mag) returning id into nid;
   update public.articoli set agg = now() where id = p_art;
-  perform public._mov('ordine', a, p_q, null, null, null, trim(p_fornitore), nullif(trim(p_rif),''), p_data, p_nota);
+  perform public._mov('ordine', a, p_q, null, null, null, trim(p_fornitore), nullif(trim(p_rif),''), p_data,
+    concat_ws(' · ', 'arriva a ' || case p_mag when 'TIVOLI' then 'Tivoli' else 'Firenze' end, nullif(trim(p_nota),'')));
   return nid;
 end $$;
 
@@ -423,6 +430,24 @@ begin
   perform public._mov('arrivo', a, p_q, p_pos, cur, public.r6(cur + p_q), o.fornitore, o.rif, o.data_prevista,
     case when resto > 0 then 'restano ' || public.r6(resto) || ' in arrivo' end);
 end $$;
+
+-- cambio magazzino di arrivo di un ordine (staff), tracciato nel registro
+create or replace function public.op_ord_mag(p_id bigint, p_mag text)
+returns void language plpgsql security definer set search_path = public as $$
+declare o public.ordini; a public.articoli;
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  if p_mag is null or p_mag not in ('FI','TIVOLI') then raise exception 'Magazzino non valido'; end if;
+  select * into o from public.ordini where id = p_id for update;
+  if not found then raise exception 'Ordine non trovato'; end if;
+  if o.magazzino is not distinct from p_mag then return; end if;
+  select * into a from public.articoli where id = o.art;
+  update public.ordini set magazzino = p_mag where id = p_id;
+  perform public.scrivi_registro('ordmag', a.id, a.n, 'ordine ' || coalesce(o.fornitore,'') || coalesce(' ' || o.rif,'') || ': arriva a ' ||
+    case p_mag when 'TIVOLI' then 'Tivoli' else 'Firenze' end || coalesce(' (prima ' || case o.magazzino when 'TIVOLI' then 'Tivoli' else 'Firenze' end || ')',''));
+end $$;
+revoke execute on function public.op_ord_mag(bigint,text) from public, anon;
+grant execute on function public.op_ord_mag(bigint,text) to authenticated;
 
 create or replace function public.op_annulla_ord(p_id bigint)
 returns void language plpgsql security definer set search_path = public as $$
@@ -495,11 +520,11 @@ begin
 end $$;
 
 grant execute on function public.op_stock(text,text,text,numeric,text), public.op_impegna(text,text,text,numeric,text),
-  public.op_annulla_imp(bigint), public.op_evadi_imp(bigint,text), public.op_ordine(text,text,text,numeric,date,text),
+  public.op_annulla_imp(bigint), public.op_evadi_imp(bigint,text), public.op_ordine(text,text,text,numeric,date,text,text),
   public.op_arrivo(bigint,text,numeric), public.op_annulla_ord(bigint), public.set_ruolo(uuid,text),
   public.set_mio_nome(text), public.importa_dati(jsonb), public.mio_ruolo(), public.mio_nome() to authenticated;
 revoke execute on function public.op_stock(text,text,text,numeric,text), public.op_impegna(text,text,text,numeric,text),
-  public.op_annulla_imp(bigint), public.op_evadi_imp(bigint,text), public.op_ordine(text,text,text,numeric,date,text),
+  public.op_annulla_imp(bigint), public.op_evadi_imp(bigint,text), public.op_ordine(text,text,text,numeric,date,text,text),
   public.op_arrivo(bigint,text,numeric), public.op_annulla_ord(bigint), public.set_ruolo(uuid,text),
   public.set_mio_nome(text), public.importa_dati(jsonb) from anon, public;
 
@@ -566,7 +591,8 @@ create table if not exists public.zone (
   creato_il timestamptz not null default now(),
   creato_da text
 );
-insert into public.zone (cod, nome, gruppo, ord) values
+insert into public.zone (cod, nome, gruppo, ord)
+select * from (values
   ('MOSTRA','MOSTRA','Mostra',10),
   ('H01','H01','Scaffalature H',20),
   ('H02','H02','Scaffalature H',30),
@@ -619,11 +645,12 @@ insert into public.zone (cod, nome, gruppo, ord) values
   ('PIAZZALE','PIAZZALE','Esterno e altro',500),
   ('A','A','Altre zone',510),
   ('TIVOLI','TIVOLI (sede)','Sede Tivoli',520)
-on conflict (cod) do nothing;
+) v(cod, nome, gruppo, ord)
+where not exists (select 1 from public.zone z where z.cod = v.cod);
 -- zone già usate nelle giacenze ma non in elenco (sicurezza)
 insert into public.zone (cod, nome, gruppo, ord)
 select distinct k, replace(k,'_',' '), 'Altre zone', 9000 from public.articoli, jsonb_object_keys(g) k
-where k ~ '^[A-Z0-9_]+$' on conflict (cod) do nothing;
+where k ~ '^[A-Z0-9_]+$' and not exists (select 1 from public.zone z where z.cod = k);
 
 alter table public.zone enable row level security;
 drop policy if exists zone_sel on public.zone;
@@ -644,8 +671,8 @@ begin
     new.nome := btrim(new.nome); new.gruppo := coalesce(nullif(btrim(new.gruppo),''),'Altre zone');
     new.creato_da := public.mio_nome(); new.creato_il := now();
     if new.ord = 0 then select coalesce(max(ord),0) + 10 into new.ord from public.zone; end if;
-    if exists (select 1 from public.zone where upper(nome) = upper(new.nome)) then raise exception 'Esiste già una zona chiamata %', new.nome; end if;
-    perform public.scrivi_registro('zona', null, null, new.nome || ' (' || new.gruppo || ')');
+    if exists (select 1 from public.zone where upper(nome) = upper(new.nome) and cod <> new.cod) then raise exception 'Esiste già una zona chiamata %', new.nome; end if;
+    if auth.uid() is not null then perform public.scrivi_registro('zona', null, null, new.nome || ' (' || new.gruppo || ')'); end if;
     return new;
   end if;
   select count(*) into n from public.articoli where coalesce((g ->> old.cod)::numeric, 0) <> 0;
@@ -661,3 +688,6 @@ create trigger zone_trg before insert or delete on public.zone
 do $$ begin
   begin alter publication supabase_realtime add table public.zone; exception when duplicate_object then null; end;
 end $$;
+
+-- pulizia: righe "Nuova zona" scritte dalla prima installazione (senza utente)
+delete from public.registro where cosa = 'zona' and uid is null;

@@ -7,7 +7,7 @@ const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
-const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata"};
+const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",ordmag:"Magazzino d'arrivo cambiato"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat("it-IT",{maximumFractionDigits:2});
@@ -28,6 +28,9 @@ const fis=a=>Object.values(a.g||{}).reduce((s,v)=>s+(+v||0),0);
 const fisFI=a=>Object.entries(a.g||{}).reduce((s,[k,v])=>s+(k==="TIVOLI"?0:+v||0),0);
 const impT=a=>+a.imp_tot||0;
 const ordT=a=>+a.ord_tot||0;
+const MAG={FI:"Firenze",TIVOLI:"Tivoli"};
+const isTiv=k=>k==="TIVOLI"||ZONE.find(z=>z.cod===k)?.gruppo==="Sede Tivoli";
+const magSel=(o)=>`<select class="magsel" data-om="${o.id}" aria-label="Magazzino di arrivo">${o.magazzino?"":`<option value="" selected>— da indicare —</option>`}${Object.entries(MAG).map(([k,l])=>`<option value="${k}" ${o.magazzino===k?"selected":""}>${l}</option>`).join("")}</select>`;
 const disp=a=>a.disp!=null?(P.staff()?+a.disp:Math.max(0,+a.disp)):fis(a)-impT(a);
 const impsOf=a=>IMPS.filter(i=>i.art===a.id);
 const ordsOf=a=>ORDS.filter(o=>o.art===a.id).sort((x,y)=>String(x.data_prevista).localeCompare(String(y.data_prevista)));
@@ -84,7 +87,7 @@ async function loadAll(){
  render()}
 let rt=null;const ricarica=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().catch(e=>console.error(e)),400)};
 function render(){kpis();ordSel();chips();sub();list();
- if(sel&&!busy&&!edit&&sel!=="__new"&&ARTS.some(x=>x.id===sel)){const keep=["fp","fv","fc","fq","fn","ff","fr","fd"].map(i=>[i,$(i)?.value]);detail();keep.forEach(([i,v])=>{if($(i)&&v!=null)$(i).value=v});preview()}
+ if(sel&&!busy&&!edit&&sel!=="__new"&&ARTS.some(x=>x.id===sel)){const keep=["fp","fv","fc","fq","fn","ff","fr","fd"].map(i=>[i,$(i)?.value]),km=document.querySelector("input[name=fmag]:checked")?.value;detail();keep.forEach(([i,v])=>{if($(i)&&v!=null)$(i).value=v});if(km){const r=document.querySelector(`input[name=fmag][value="${km}"]`);if(r)r.checked=true}preview()}
  if(!$("vT").hidden)mats();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti()}
 
 function kpis(){if(!P.staff()){$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>disp(a)>0).length}</b>disponibili</span>`;return}$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>fis(a)>0).length}</b>con giacenza</span><span><b>${ARTS.filter(a=>a.foto).length}</b>con foto</span><span><b>${ARTS.filter(a=>impT(a)>0).length}</b>con impegnative</span><span><b>${ARTS.filter(a=>ordT(a)>0).length}</b>in arrivo</span>`}
@@ -210,7 +213,7 @@ function detail(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("co
  ${scheda(a)}
  ${P.staff()?`<div class="tot"><div>Fisico<b>${fmt(fis(a))} ${u}</b></div><div>Impegnato<b>${fmt(impT(a))} ${u}</b></div><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div><div>Ordinato<b>${fmt(ordT(a))} ${u}</b></div></div>`:`<div class="tot" style="grid-template-columns:minmax(0,1fr)"><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div></div>`}
  ${ordT(a)&&P.staff()?`<p class="note" style="margin:-6px 0 12px">Con gli ordini in arrivo: <b>${fmt(disp(a)+ordT(a))} ${u}</b> disponibili, primo arrivo previsto il ${esc(dtL(prossimo(a)))}.</p>`:""}
- ${ords.length&&P.staff()?`<h3 style="margin:16px 0 4px">Ordinato ai fornitori</h3><table class="stack"><thead><tr><th>Fornitore</th><th>Rif. ordine</th><th class="num">Quantità</th><th>Arrivo previsto</th><th></th></tr></thead><tbody>${ords.map(o=>`<tr><td>${esc(o.fornitore)}</td><td>${esc(o.rif)}</td><td class="num">${fmt(o.q)} ${u}</td><td class="${o.data_prevista&&o.data_prevista<oggi?"late":""}">${esc(dtL(o.data_prevista))}${o.data_prevista&&o.data_prevista<oggi?" (in ritardo)":""}</td><td style="white-space:nowrap"><button class="sm" data-oa="${o.id}">Arrivato</button> <button class="sm" data-ox="${o.id}">Annulla</button></td></tr>`).join("")}</tbody></table>`:""}
+ ${ords.length&&P.staff()?`<h3 style="margin:16px 0 4px">Ordinato ai fornitori</h3><table class="stack"><thead><tr><th>Fornitore</th><th>Rif. ordine</th><th>Arriva a</th><th class="num">Quantità</th><th>Arrivo previsto</th><th></th></tr></thead><tbody>${ords.map(o=>`<tr><td>${esc(o.fornitore)}</td><td>${esc(o.rif)}</td><td>${magSel(o)}</td><td class="num">${fmt(o.q)} ${u}</td><td class="${o.data_prevista&&o.data_prevista<oggi?"late":""}">${esc(dtL(o.data_prevista))}${o.data_prevista&&o.data_prevista<oggi?" (in ritardo)":""}</td><td style="white-space:nowrap"><button class="sm" data-oa="${o.id}">Arrivato</button> <button class="sm" data-ox="${o.id}">Annulla</button></td></tr>`).join("")}</tbody></table>`:""}
  ${!P.staff()?"":`<h3 style="margin:6px 0 8px">Dove si trova</h3>`}
  ${!P.staff()?"":!gp.length?`<p class="note" style="margin:0">Nessuna giacenza registrata.</p>`:P.staff()?`<div class="pos">${gp.map(([k,l])=>`<button data-p="${k}" aria-pressed="${k===posSel}">${esc(l)} · <b>${fmt(a.g[k])}</b></button>`).join("")}</div><p class="note" style="margin:6px 0 0">Tocca una posizione per registrare un'operazione lì.</p>`:`<div class="it" style="all:unset"><span class="w" style="display:flex;flex-wrap:wrap;gap:6px">${doveH(a)}</span></div>`}
  ${imps.length&&P.imp()?`<h3 style="margin:16px 0 4px">${P.staff()?"Impegnative aperte":"Le tue impegnative"}</h3><table class="stack"><thead><tr><th>Venditore</th><th>Conferma</th><th class="num">Quantità</th><th>Data</th><th></th></tr></thead><tbody>${imps.map(i=>`<tr><td>${esc(i.venditore)}</td><td>${esc(i.conferma)}</td><td class="num">${fmt(i.q)} ${u}</td><td>${esc(dtL(i.data))}</td><td style="white-space:nowrap">${P.staff()?`<button class="sm" data-ev="${i.id}">Evadi</button> `:""}${P.staff()||i.creato_da===me?`<button class="sm" data-an="${i.id}">Annulla</button>`:""}</td></tr>`).join("")}</tbody></table>`:""}
@@ -219,7 +222,7 @@ function detail(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("co
  <form id="op">
   ${needPos?`<label for="fp">Posizione</label><select id="fp"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}" ${k===posSel?"selected":""}>${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select>`:""}
  ${tipo==="impegnativa"?`<div class="row2"><div><label for="fv">Venditore / agente</label><input id="fv" list="dlV" autocomplete="off" value="${esc(ROLE==="agente"?MYNAME:"")}">${dl_("dlV",[...new Set([...VEND,MYNAME].filter(Boolean))])}</div><div><label for="fc">Conferma d'ordine</label><input id="fc" placeholder="es. CO 245/26"></div></div>`:""}
- ${tipo==="ordine"?`<div class="row2"><div><label for="ff">Fornitore</label><input id="ff" list="dlFo" autocomplete="off" placeholder="es. CEMAR">${dl_("dlFo",[...new Set([...ARTS.map(x=>x.sc),...ORDS.map(o=>o.fornitore)].filter(v=>v&&!["SECONDA","Battiscopa","CHIARO"].includes(v)))].sort())}</div><div><label for="fr">Rif. ordine (facoltativo)</label><input id="fr" placeholder="es. OF 112/26"></div></div><label for="fd">Data presunta di merce disponibile</label><input id="fd" type="date" min="${isoOggi()}">`:""}
+ ${tipo==="ordine"?`<div class="row2"><div><label for="ff">Fornitore</label><input id="ff" list="dlFo" autocomplete="off" placeholder="es. CEMAR">${dl_("dlFo",[...new Set([...ARTS.map(x=>x.sc),...ORDS.map(o=>o.fornitore)].filter(v=>v&&!["SECONDA","Battiscopa","CHIARO"].includes(v)))].sort())}</div><div><label for="fr">Rif. ordine (facoltativo)</label><input id="fr" placeholder="es. OF 112/26"></div></div><label>Arriva al magazzino di</label><div class="magseg" id="fmag" role="radiogroup">${Object.entries(MAG).map(([k,l])=>`<label class="segb"><input type="radio" name="fmag" value="${k}"> ${l}</label>`).join("")}</div><label for="fd">Data presunta di merce disponibile</label><input id="fd" type="date" min="${isoOggi()}">`:""}
  <label for="fq">${tipo==="conta"?"Quantità contata":"Quantità"} (${u||"unità"})</label><input id="fq" inputmode="decimal" autocomplete="off" placeholder="0">
  <label for="fn">Nota (facoltativa)</label><input id="fn" placeholder="${tipo==="carico"?"es. DDT fornitore":tipo==="scarico"?"es. cliente / DDT":tipo==="ordine"?"es. container, conferma fornitore":""}">
  <div class="prev" id="pv"></div>
@@ -230,6 +233,7 @@ function preview(){const a=ARTS.find(x=>x.id===sel);const pv=$("pv"),b=$("gob");
  const qv=parseQ(),p=$("fp")?.value||"",cur=+a.g?.[p]||0;let h="",ok=false;
  if(tipo==="impegnativa"&&!($("fv")?.value||"").trim())h="Scrivi il venditore o l'agente.";
  else if(tipo==="ordine"&&!($("ff")?.value||"").trim())h="Scrivi il fornitore.";
+ else if(tipo==="ordine"&&!document.querySelector('input[name=fmag]:checked'))h="Scegli il magazzino di arrivo: Firenze o Tivoli.";
  else if(tipo==="ordine"&&!$("fd")?.value)h="Indica la data presunta di merce disponibile.";
  else if(tipo!=="impegnativa"&&tipo!=="ordine"&&!p)h="Scegli la posizione.";
  else if(isNaN(qv)||qv<0||(tipo!=="conta"&&qv===0))h="Inserisci una quantità"+(tipo==="conta"?" (anche 0).":" maggiore di 0.");
@@ -244,7 +248,7 @@ async function rpc(fn,args,okMsg){if(busy)return false;busy=true;
  catch(e){toast("Non salvato: "+errMsg(e));return false}finally{busy=false}}
 async function submit(){const a=ARTS.find(x=>x.id===sel);if(!a)return;const qv=parseQ(),p=$("fp")?.value||"",nota=$("fn").value.trim();let ok;
  if(tipo==="impegnativa")ok=await rpc("op_impegna",{p_art:a.id,p_venditore:$("fv").value.trim(),p_conferma:$("fc").value.trim(),p_q:qv,p_nota:nota},"Impegnativa registrata");
- else if(tipo==="ordine")ok=await rpc("op_ordine",{p_art:a.id,p_fornitore:$("ff").value.trim(),p_rif:$("fr").value.trim(),p_q:qv,p_data:$("fd").value,p_nota:nota},"Ordine registrato");
+ else if(tipo==="ordine")ok=await rpc("op_ordine",{p_art:a.id,p_fornitore:$("ff").value.trim(),p_rif:$("fr").value.trim(),p_q:qv,p_data:$("fd").value,p_nota:nota,p_mag:document.querySelector('input[name=fmag]:checked')?.value||null},"Ordine registrato");
  else ok=await rpc("op_stock",{p_art:a.id,p_tipo:tipo,p_pos:p,p_q:qv,p_nota:nota},"Registrato: "+TIPI[tipo].toLowerCase());
  if(ok){detail();const f=$("fq");if(f)f.value=""}}
 
@@ -258,7 +262,7 @@ function impAction(id,kind){const a=ARTS.find(x=>x.id===sel);const it=IMPS.find(
 function ordAction(id,kind){const a=ARTS.find(x=>x.id===sel);const o=ORDS.find(i=>String(i.id)===id);if(!o)return;const u=esc(umL(a.um));
  if(kind==="ox"){const box=boxDopo(`[data-ox="${id}"]`,`Annullare l'ordine a <b>${esc(o.fornitore)}</b> di ${fmt(o.q)} ${u}? <div style="margin-top:8px"><button class="sm" id="okO">Sì, annulla</button> <button class="sm" id="noO">No</button></div>`);
   box.querySelector("#okO").onclick=async()=>{if(await rpc("op_annulla_ord",{p_id:+id},"Ordine annullato"))detail()};return}
- const box=boxDopo(`[data-oa="${id}"]`,`<b>Merce arrivata da ${esc(o.fornitore)}</b><div class="row2"><div><label for="oaP">Carica nella posizione</label><select id="oaP"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}">${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select></div><div><label for="oaQ">Quantità arrivata (${u})</label><input id="oaQ" inputmode="decimal" value="${esc(String(o.q).replace(".",","))}"></div></div><p class="note">Se arriva meno dell'ordinato, il resto rimane in arrivo.</p><div style="margin-top:8px"><button class="sm" id="okO">Carica</button> <button class="sm" id="noO">Annulla</button></div>`);
+ const box=boxDopo(`[data-oa="${id}"]`,`<b>Merce arrivata da ${esc(o.fornitore)}${o.magazzino?" a "+MAG[o.magazzino]:""}</b><div class="row2"><div><label for="oaP">Carica nella posizione</label><select id="oaP">${(()=>{const ps=POS.filter(([k])=>!o.magazzino||(o.magazzino==="TIVOLI")===isTiv(k));return (ps.length===1?"":`<option value="">— scegli —</option>`)+ps.map(([k,l])=>`<option value="${k}">${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")})()}</select></div><div><label for="oaQ">Quantità arrivata (${u})</label><input id="oaQ" inputmode="decimal" value="${esc(String(o.q).replace(".",","))}"></div></div><p class="note">Se arriva meno dell'ordinato, il resto rimane in arrivo.</p><div style="margin-top:8px"><button class="sm" id="okO">Carica</button> <button class="sm" id="noO">Annulla</button></div>`);
  box.querySelector("#okO").onclick=async()=>{const p=box.querySelector("#oaP").value,qs=box.querySelector("#oaQ").value.replace(/\s/g,"").replace(/\./g,"").replace(",","."),qv=+qs;
   if(!p){toast("Scegli la posizione");return}if(!qs||isNaN(qv)||qv<=0){toast("Quantità non valida");return}
   if(await rpc("op_arrivo",{p_id:+id,p_pos:p,p_q:qv},"Merce caricata"))detail()}}
@@ -266,7 +270,7 @@ function ordAction(id,kind){const a=ARTS.find(x=>x.id===sel);const o=ORDS.find(i
 /* ---------- arrivi ---------- */
 function ordini(){const oggi=isoOggi();const r=ORDS.map(o=>({o,a:ARTS.find(x=>x.id===o.art)})).filter(x=>x.a).sort((x,y)=>String(x.o.data_prevista).localeCompare(String(y.o.data_prevista)));
  $("cntO").textContent=r.length?`${r.length} ${r.length===1?"ordine aperto":"ordini aperti"} · ${r.filter(x=>x.o.data_prevista&&x.o.data_prevista<oggi).length} in ritardo`:"";
- $("ords").innerHTML=r.map(({a,o})=>`<tr class="cl" data-oo="${esc(a.id)}"><td class="${o.data_prevista&&o.data_prevista<oggi?"late":""}">${esc(dtL(o.data_prevista))}${o.data_prevista&&o.data_prevista<oggi?"<br>in ritardo":""}</td><td><b>${esc(a.n)}</b><br><span class="note">${esc([a.cod,a.mat].filter(Boolean).join(" · "))}</span></td><td>${P.staff()?esc(o.fornitore):"—"}</td><td>${P.staff()?esc(o.rif||""):"—"}</td><td class="num">${fmt(o.q)} ${esc(umL(a.um))}</td></tr>`).join("")||`<tr><td colspan="5" class="note">Nessun ordine ai fornitori in arrivo.</td></tr>`}
+ $("ords").innerHTML=r.map(({a,o})=>`<tr class="cl" data-oo="${esc(a.id)}"><td class="${o.data_prevista&&o.data_prevista<oggi?"late":""}">${esc(dtL(o.data_prevista))}${o.data_prevista&&o.data_prevista<oggi?"<br>in ritardo":""}</td><td><b>${esc(a.n)}</b><br><span class="note">${esc([a.cod,a.mat].filter(Boolean).join(" · "))}</span></td><td>${P.staff()?esc(o.fornitore):"—"}</td><td>${P.staff()?esc(o.rif||""):"—"}</td><td>${o.magazzino?MAG[o.magazzino]:'<span class="miss">da indicare</span>'}</td><td class="num">${fmt(o.q)} ${esc(umL(a.um))}</td></tr>`).join("")||`<tr><td colspan="6" class="note">Nessun ordine ai fornitori in arrivo.</td></tr>`}
 
 /* ---------- materiali ---------- */
 function mats(){const qq=$("qm").value.trim().toLowerCase();const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.mat]||0)+1});
@@ -438,7 +442,9 @@ $("colR").addEventListener("click",e=>{const t=e.target;
  const oa=t.closest("[data-oa]");if(oa){ordAction(oa.dataset.oa,"oa");return}
  const ox=t.closest("[data-ox]");if(ox){ordAction(ox.dataset.ox,"ox")}});
 $("colR").addEventListener("input",e=>{if(e.target.id==="fp")posSel=e.target.value;if(e.target.closest(".oa"))return;preview()});
-$("colR").addEventListener("change",e=>{const t=e.target;if(t.id==="fp"){posSel=t.value;preview()}
+$("colR").addEventListener("change",e=>{const t=e.target;
+ if(t.dataset.om){if(t.value)rpc("op_ord_mag",{p_id:+t.dataset.om,p_mag:t.value},"Magazzino di arrivo: "+MAG[t.value]).then(ok=>{if(ok)detail()});return}
+ if(t.name==="fmag"){preview();return}if(t.id==="fp"){posSel=t.value;preview()}
  if(t.id==="eM"){$("nm").hidden=t.value!=="__new";if(t.value==="__new")$("nmC").focus()}
  if(t.dataset.nuovo){const n=$(t.dataset.nuovo);n.hidden=t.value!=="__new";if(!n.hidden)n.focus()}
  if(t.matches("[data-up]")&&t.files?.[0])upFoto(t.files[0])});

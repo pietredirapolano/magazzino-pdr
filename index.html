@@ -99,6 +99,9 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 .back{display:none}@media(max-width:899px){.back{display:inline-flex;align-items:center;margin-bottom:10px}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
 
+.magseg{display:flex;gap:8px;margin:2px 0 6px}.magseg .segb{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;margin:0;min-height:40px;border:1px solid var(--line);border-radius:4px;cursor:pointer;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.magseg .segb:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:600}.magseg input{width:auto;min-height:0;margin:0}
+.magsel{min-height:32px;padding:2px 6px;font-size:13px;width:auto}
 .ordrow{display:flex;align-items:center;gap:8px;margin:6px 0 4px}.ordrow .note{margin:0;flex:1}
 .ordrow label{margin:0;font-size:11px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
 .ordrow select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
@@ -181,7 +184,7 @@ header{position:relative}
  <section class="card" id="zR"><h2 style="font-size:20px">Seleziona una zona</h2><p class="note">Tocca una zona per vedere gli articoli che ci sono fisicamente, con le quantità.</p></section>
 </main>
 <main id="vO" hidden><section class="card"><h2 style="font-size:22px">Merce in arrivo</h2><p class="note" id="cntO" style="margin:4px 0 10px"></p>
- <table class="stack"><thead><tr><th>Arrivo previsto</th><th>Articolo</th><th>Fornitore</th><th>Rif. ordine</th><th class="num">Quantità</th></tr></thead><tbody id="ords"></tbody></table></section></main>
+ <table class="stack"><thead><tr><th>Arrivo previsto</th><th>Articolo</th><th>Fornitore</th><th>Rif. ordine</th><th>Arriva a</th><th class="num">Quantità</th></tr></thead><tbody id="ords"></tbody></table></section></main>
 <main id="vM" hidden>
  <section class="card"><h2 style="font-size:22px;margin-bottom:8px">Ultimi movimenti</h2><table class="stack"><thead><tr><th>Quando</th><th>Operazione</th><th>Articolo</th><th>Posizione</th><th class="num">Quantità</th><th>Dettagli</th></tr></thead><tbody id="mov"></tbody></table></section>
  <section class="card"><h2 style="font-size:22px;margin-bottom:8px">Modifiche a schede, materiali e utenti</h2><table class="stack"><thead><tr><th>Quando</th><th>Chi</th><th>Cosa</th><th>Dettagli</th></tr></thead><tbody id="reg"></tbody></table></section>
