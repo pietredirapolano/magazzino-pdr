@@ -7,7 +7,7 @@ const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
-const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo"};
+const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",zonamod:"Zona modificata",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat("it-IT",{maximumFractionDigits:2});
@@ -430,7 +430,21 @@ async function nuovaZonaOk(){const nome=$("zN").value.trim().replace(/\s+/g," ")
  const b=$("zOk");b.disabled=true;
  try{const{error}=await sb.from("zone").insert({cod,nome,gruppo});if(error)throw error;toast(`Zona ${nome} creata`);$("zNew").innerHTML="";zSel=cod;await loadAll()}
  catch(e){E.textContent="Non creata: "+errMsg(e);b.disabled=false}}
-function eliminaZona(){if(!P.adm()||!zSel)return;const n=inZona(zSel).length;
+function modZona(){if(!P.adm()||!zSel)return;const z=ZONE.find(x=>x.cod===zSel)||{nome:PL[zSel],gruppo:""};const gr=[...new Set(ZONE.map(x=>x.gruppo))];$("zDelBox").innerHTML="";
+ $("zModBox").innerHTML=`<div class="prev" style="margin:8px 0 12px"><b style="font-size:16px;font-family:inherit">Modifica zona</b>
+ <label for="zmN">Nome</label><input id="zmN" value="${esc(z.nome)}" autocomplete="off">
+ ${selNew("zmG","Gruppo",gr,z.gruppo,"Nuovo gruppo").replace('<option value="">— nessuna —</option>','')}
+ <p class="note" style="margin:4px 0 0">La merce resta dov'è: cambia solo il nome mostrato, anche nello storico.</p>
+ <p class="err" id="zmE"></p><div class="btnrow"><button class="sm" id="zmOk">Salva</button><button class="sm" id="zmNo">Annulla</button></div></div>`;$("zmN").focus();$("zmN").select()}
+async function modZonaOk(){const z=ZONE.find(x=>x.cod===zSel);if(!z)return;const nome=$("zmN").value.trim().replace(/\s+/g," "),gruppo=leggiSel("zmG")||z.gruppo,E=$("zmE");
+ if(!nome){E.textContent="Scrivi il nome della zona.";return}
+ if(ZONE.some(x=>x.cod!==z.cod&&x.nome.toUpperCase()===nome.toUpperCase())){E.textContent="Esiste già una zona con questo nome.";return}
+ if(nome===z.nome&&gruppo===z.gruppo){$("zModBox").innerHTML="";return}
+ const b=$("zmOk");b.disabled=true;
+ try{const{data,error}=await sb.from("zone").update({nome,gruppo}).eq("cod",z.cod).select("cod");if(error)throw error;if(!data?.length)throw new Error("modifica non consentita");
+  toast(`Zona salvata: ${nome}`);await loadAll()}
+ catch(e){E.textContent="Non salvata: "+errMsg(e);b.disabled=false}}
+function eliminaZona(){if($("zModBox"))$("zModBox").innerHTML="";if(!P.adm()||!zSel)return;const n=inZona(zSel).length;
  $("zDelBox").innerHTML=n?`<div class="prev" style="border:1px solid var(--sca)"><b style="font-size:16px;font-family:inherit">La zona ${esc(PL[zSel])} non è vuota</b><p class="note" style="margin:6px 0">Ci sono ${n} ${n===1?"articolo":"articoli"} con giacenza qui. Scarica o sposta prima la merce in un'altra zona, poi potrai eliminarla.</p><button class="sm" id="zDelNo">Ok</button></div>`
  :`<div class="prev" style="border:1px solid var(--sca)"><b style="font-size:16px;font-family:inherit">Eliminare la zona ${esc(PL[zSel])}?</b><p class="note" style="margin:6px 0">Sparirà dall'elenco delle posizioni. I movimenti passati restano nello storico e nel registro resta chi l'ha eliminata.</p>
  <div class="btnrow"><button class="sm" id="zDelOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, elimina</button><button class="sm" id="zDelNo">Annulla</button></div></div>`}
@@ -445,7 +459,7 @@ function zones(){const qq=$("qz").value.trim().toLowerCase();$("zAdd").hidden=!P
  $("cntZ").textContent=`${POS.length} zone · ${POS.filter(([k])=>inZona(k).length).length} occupate`;zona()}
 function zona(){if(!zSel)return;const r=inZona(zSel).sort((x,y)=>String(x.a.n).localeCompare(String(y.a.n),"it"));
  const tot={};r.forEach(({a,q:qq})=>{const u=umL(a.um);tot[u]=(tot[u]||0)+qq});
- $("zR").innerHTML=`<button class="sm back" id="zbk">← Zone</button><h2 style="font-size:24px">${esc(PL[zSel])}</h2>${P.adm()?`<div class="btnrow" style="margin:6px 0"><button class="sm" id="zDel" style="border-color:var(--sca);color:var(--sca)">Elimina zona</button></div><div id="zDelBox"></div>`:""}
+ $("zR").innerHTML=`<button class="sm back" id="zbk">← Zone</button><h2 style="font-size:24px">${esc(PL[zSel])}</h2>${P.adm()?`<div class="btnrow" style="margin:6px 0"><button class="sm" id="zMod">Modifica</button><button class="sm" id="zDel" style="border-color:var(--sca);color:var(--sca)">Elimina zona</button></div><div id="zModBox"></div><div id="zDelBox"></div>`:""}
  <p class="note" style="margin:4px 0 12px">${r.length?`${r.length} ${r.length===1?"articolo":"articoli"} · ${Object.entries(tot).map(([u,qq])=>fmt(qq)+" "+esc(u)).join(" · ")}`:"Zona vuota: nessuna giacenza registrata qui."}</p>
  ${r.length?`<ul class="list">${r.map(({a,q:qq})=>`<li><button class="it${a.foto?" wf":""}" data-za="${esc(a.id)}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,form(a),a.fin].filter(Boolean).join(" · "))}</span></span><span class="q">${fmt(qq)} ${esc(umL(a.um))}<small>in questa zona</small></span></button></li>`).join("")}</ul>`:""}`}
 
@@ -597,7 +611,8 @@ $("zones").addEventListener("click",e=>{const b=e.target.closest("[data-z]");if(
 $("zAdd").addEventListener("click",nuovaZona);
 $("zNew").addEventListener("click",e=>{if(e.target.closest("#zOk"))nuovaZonaOk();if(e.target.closest("#zNo"))$("zNew").innerHTML=""});
 $("zNew").addEventListener("change",e=>{if(e.target.id==="zG")$("zGN").hidden=e.target.value!=="__new"});
-$("zR").addEventListener("click",e=>{if(e.target.closest("#zDel")){eliminaZona();return}if(e.target.closest("#zDelNo")){$("zDelBox").innerHTML="";return}if(e.target.closest("#zDelOk")){eliminaZonaOk();return}
+$("zR").addEventListener("change",e=>{if(e.target.id==="zmG")$("zmGN").hidden=e.target.value!=="__new"});
+$("zR").addEventListener("click",e=>{if(e.target.closest("#zMod")){modZona();return}if(e.target.closest("#zmOk")){modZonaOk();return}if(e.target.closest("#zmNo")){$("zModBox").innerHTML="";return}if(e.target.closest("#zDel")){eliminaZona();return}if(e.target.closest("#zDelNo")){$("zDelBox").innerHTML="";return}if(e.target.closest("#zDelOk")){eliminaZonaOk();return}
  if(e.target.closest("#zbk")){$("zL").hidden=false;zSel=null;zones();$("zR").innerHTML="";return}
  const b=e.target.closest("[data-za]");if(!b)return;posSel=zSel;tipo=P.staff()?"scarico":tipo;apri(b.dataset.za)});
 $("ords").addEventListener("click",e=>{const r=e.target.closest("[data-oo]");if(r){posSel="";apri(r.dataset.oo)}});

@@ -663,9 +663,12 @@ drop policy if exists zone_del on public.zone;
 create policy zone_sel on public.zone for select using (public.puo_vedere());
 create policy zone_ins on public.zone for insert with check (public.mio_ruolo() = 'admin');
 create policy zone_del on public.zone for delete using (public.mio_ruolo() = 'admin');
+drop policy if exists zone_upd on public.zone;
+create policy zone_upd on public.zone for update using (public.mio_ruolo() = 'admin') with check (public.mio_ruolo() = 'admin');
 revoke all on public.zone from anon;
 revoke update, truncate, references, trigger on public.zone from authenticated;
 grant select, insert, delete on public.zone to authenticated;
+grant update (nome, gruppo) on public.zone to authenticated;   -- rinomina (solo admin, vedi policy)
 
 create or replace function public.trg_zone() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -679,6 +682,18 @@ begin
     if auth.uid() is not null then perform public.scrivi_registro('zona', null, null, new.nome || ' (' || new.gruppo || ')'); end if;
     return new;
   end if;
+  if tg_op = 'UPDATE' then
+    new.cod := old.cod; new.ord := old.ord; new.creato_il := old.creato_il; new.creato_da := old.creato_da;
+    new.nome := btrim(new.nome); new.gruppo := coalesce(nullif(btrim(new.gruppo),''), old.gruppo);
+    if new.nome = '' then raise exception 'Il nome della zona è obbligatorio'; end if;
+    if exists (select 1 from public.zone where upper(nome) = upper(new.nome) and cod <> old.cod) then raise exception 'Esiste già una zona chiamata %', new.nome; end if;
+    if new.nome is distinct from old.nome or new.gruppo is distinct from old.gruppo then
+      perform public.scrivi_registro('zonamod', null, null, concat_ws('; ',
+        case when new.nome is distinct from old.nome then 'nome: ' || old.nome || ' → ' || new.nome end,
+        case when new.gruppo is distinct from old.gruppo then 'gruppo: ' || old.gruppo || ' → ' || new.gruppo end));
+    end if;
+    return new;
+  end if;
   select count(*) into n from public.articoli where coalesce((g ->> old.cod)::numeric, 0) <> 0;
   if n > 0 then raise exception 'La zona % non è vuota: % articoli hanno giacenza qui. Spostali prima di eliminarla.', old.nome, n; end if;
   update public.articoli set g = g - old.cod where g ? old.cod;
@@ -686,7 +701,7 @@ begin
   return old;
 end $$;
 drop trigger if exists zone_trg on public.zone;
-create trigger zone_trg before insert or delete on public.zone
+create trigger zone_trg before insert or update or delete on public.zone
   for each row execute function public.trg_zone();
 
 do $$ begin
