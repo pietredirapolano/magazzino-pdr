@@ -71,7 +71,7 @@ function loginForm(mode){const m=mode||"in";
    else{const{error}=await sb.auth.updateUser({password:pw});if(error)throw error;toast("Password aggiornata");start()}
   }catch(e){$("lErr").textContent=traduci(errMsg(e))}finally{b.disabled=false}};
 }
-const traduci=m=>/Invalid login/i.test(m)?"Email o password non corrette.":/Email not confirmed/i.test(m)?"Devi prima confermare l'email: apri il link che ti è arrivato.":/already registered/i.test(m)?"Questa email è già registrata: accedi o recupera la password.":/Password should be/i.test(m)?"La password deve avere almeno 8 caratteri.":m;
+const traduci=m=>/Invalid login/i.test(m)?"Email o password non corrette.":/Email not confirmed/i.test(m)?"Devi prima confermare l'email: apri il link che ti è arrivato.":/already registered/i.test(m)?"Questa email è già registrata: accedi o recupera la password.":/Password should be/i.test(m)?"La password deve avere almeno 8 caratteri.":/rate limit/i.test(m)?"Troppe email inviate nell'ultima ora: il servizio di invio è temporaneamente bloccato. Riprova più tardi o avvisa l'amministratore.":m;
 function mostraLogin(mode){views(null);$("nav").hidden=true;$("whoami").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;loginForm(mode)}
 $("lf").addEventListener("click",e=>{const b=e.target.closest("[data-lm]");if(b)loginForm(b.dataset.lm)});
 async function esci(){await sb.auth.signOut();location.reload()}
