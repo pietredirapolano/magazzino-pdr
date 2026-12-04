@@ -216,8 +216,8 @@ header{position:relative}
   <label class="sm fb" style="max-width:280px">Scegli il file ZIP<input type="file" accept=".zip" id="impF" hidden></label><p class="note" id="impN"></p></div></section>
 </main>
 <main id="vE" hidden><section class="card"><h2 style="font-size:22px">Esporta la situazione attuale</h2>
- <p>Scarica un file CSV con un articolo per riga e una colonna per ogni posizione, più totali, impegnato, disponibilità e ordinato. Si apre con LibreOffice o Excel.</p>
- <button class="go" id="exp" style="max-width:360px">Scarica CSV giacenze</button><button class="go alt" id="expM" style="max-width:360px" hidden>Scarica CSV movimenti</button><button class="go alt" id="expT" style="max-width:360px">Scarica CSV materiali</button><p class="note" id="expN"></p></section></main>
+ <p>File Excel già formattati: intestazione, colonne con il nome dell'articolo, righe alternate, filtri automatici su ogni colonna e prima riga bloccata. Il file giacenze contiene tre fogli: giacenze (totali, poi una colonna per ogni zona occupata), impegnative aperte e merce in arrivo.</p>
+ <button class="go" id="exp" style="max-width:360px">Scarica Excel giacenze</button><button class="go alt" id="expM" style="max-width:360px" hidden>Scarica Excel movimenti</button><button class="go alt" id="expT" style="max-width:360px">Scarica Excel materiali e fornitori</button><p class="note" id="expN"></p></section></main>
 <div id="lb" hidden><img alt=""></div>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>

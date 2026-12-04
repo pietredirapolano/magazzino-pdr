@@ -477,10 +477,58 @@ async function importa(file){if(!P.adm()||!file)return;const N=$("impN");N.textC
 /* ---------- esporta ---------- */
 const csvc=v=>{const s=typeof v==="number"?String(v).replace(".",","):String(v??"");return /[;"\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
 function dl(name,rows){const data="﻿"+rows.map(r=>r.map(csvc).join(";")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);$("expN").textContent="File pronto: "+name}
-$("exp").onclick=()=>{if(!P.staff()){dl("Disponibilita "+today().replace(/\//g,"-")+".csv",[["ID ARTICOLO","MATERIALE","NOME MATERIALE","NOME ARTICOLO","UM","FINITURA","TIPOLOGIA","L","H","SP","DISPONIBILE"],...ARTS.map(a=>[a.cod,a.mat,matOf(a.mat)?.nome||"",a.n,a.um,a.fin,a.tip,a.L,a.H,a.SP,r6(disp(a))])]);return}const h=["Riga foglio","ID ARTICOLO","MATERIALE","NOME MATERIALE","NOME ARTICOLO","UM","FINITURA","TIPOLOGIA","L","H","SP","FOTO",...POS.map(p=>p[1]),"TOT FISICO FIRENZE","TOT FISICO TIVOLI","TOTALE FISICO","IMPEGNATO","DISPONIBILITA","ORDINATO","PRIMO ARRIVO PREVISTO"];
- dl("Magazzino "+today().replace(/\//g,"-")+".csv",[h,...ARTS.map(a=>[a.riga||"",a.cod,a.mat,matOf(a.mat)?.nome||"",a.n,a.um,a.fin,a.tip,a.L,a.H,a.SP,a.foto?"sì":"",...POS.map(([k])=>+a.g?.[k]||""),r6(fisFI(a)),+a.g?.TIVOLI||0,r6(fis(a)),r6(impT(a)),r6(disp(a)),r6(ordT(a)),dtL(prossimo(a))])])};
-$("expM").onclick=()=>dl("Movimenti magazzino.csv",[["Data","Chi","Operazione","Articolo","Posizione","Quantità","UM","Prima","Dopo","Venditore / fornitore","Conferma / rif. ordine","Arrivo previsto","Nota"],...MOVS.map(m=>[new Date(m.ts).toLocaleString("it-IT"),m.chi||"",TIPI[m.t]||m.t,m.n,PL[m.p]||"",m.q,m.um,m.prima??"",m.dopo??"",m.v||"",m.c||"",dtL(m.dt),m.nota||""])]);
-$("expT").onclick=()=>dl("Materiali.csv",[["Codice","Nome","Note","Aggiunto da","Data"],...MATS.map(m=>[m.cod,m.nome,m.note,m.creato_chi||"Importazione",m.creato_il?new Date(m.creato_il).toLocaleDateString("it-IT"):""])]);
+/* ---------- esportazioni Excel (.xlsx) formattate ---------- */
+let XLP=null;
+const xlLib=()=>XLP||(XLP=new Promise((ok,ko)=>{if(window.ExcelJS)return ok(window.ExcelJS);const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";s.onload=()=>ok(window.ExcelJS);s.onerror=()=>{XLP=null;ko(new Error("libreria Excel non caricata: controlla la connessione"))};document.head.appendChild(s)}));
+const XC={hd:"FF1B1A19",tit:"FF1B1A19",zebra:"FFF4F3F1",line:"FFD9D6D0",tot:"FF24692F",pos:"FF55524D",imp:"FF8A5D10",ord:"FF6A4A9C",red:"FFD11916"};
+/* Excel non ha fusi orari: scrivo le date come "ora locale" vista in UTC */
+const isoD=s=>{if(!s)return null;const t=String(s);if(/^\d{4}-\d{2}-\d{2}$/.test(t)){const[y,m,d]=t.split("-").map(Number);return new Date(Date.UTC(y,m-1,d))}const d=t instanceof Date?t:new Date(t);return isNaN(d)?null:new Date(d.getTime()-d.getTimezoneOffset()*60000)};
+/* colonne: {h:intestazione, w:larghezza, t:"s"|"n"|"d"|"dt", c:colore intestazione, b:grassetto, neg:rosso se negativo} */
+function xlFoglio(wb,nome,titolo,cols,rows,fz=2){const ws=wb.addWorksheet(nome,{views:[{state:"frozen",xSplit:fz,ySplit:4}],pageSetup:{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9,printTitlesRow:"4:4"},headerFooter:{oddFooter:"&LPietre di Rapolano · "+nome+"&RPagina &P di &N"}});
+ const nc=cols.length;
+ ws.mergeCells(1,1,1,Math.max(nc,4));const t=ws.getCell(1,1);t.value="PIETRE DI RAPOLANO · "+titolo;t.font={name:"Calibri",size:16,bold:true,color:{argb:XC.tit}};ws.getRow(1).height=26;
+ ws.mergeCells(2,1,2,Math.max(nc,4));const s=ws.getCell(2,1);s.value=`Aggiornato al ${new Date().toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"})} · esportato da ${MYNAME||"—"} · ${rows.length} righe`;s.font={size:10,italic:true,color:{argb:"FF7C7C7C"}};
+ const hr=ws.getRow(4);cols.forEach((c,i)=>{const cell=hr.getCell(i+1);cell.value=c.h;cell.font={bold:true,color:{argb:"FFFFFFFF"},size:10};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:c.c||XC.hd}};cell.alignment={vertical:"middle",horizontal:c.t==="n"?"right":"left",wrapText:true};cell.border={bottom:{style:"medium",color:{argb:"FF000000"}}};ws.getColumn(i+1).width=c.w||12});
+ hr.height=34;
+ rows.forEach((r,ri)=>{const row=ws.getRow(5+ri);cols.forEach((c,i)=>{let v=r[i];if(v===""||v===undefined)v=null;
+   if(c.t==="n"&&v!=null){v=+v;if(isNaN(v))v=null}
+   if((c.t==="d"||c.t==="dt")&&v!=null)v=v instanceof Date?new Date(v.getTime()-v.getTimezoneOffset()*60000):isoD(v);
+   const cell=row.getCell(i+1);cell.value=v;
+   if(c.t==="n")cell.numFmt='#,##0.##;[Red]-#,##0.##;""';if(c.t==="d")cell.numFmt="dd/mm/yyyy";if(c.t==="dt")cell.numFmt="dd/mm/yyyy hh:mm";
+   cell.font={size:10,bold:!!c.b,color:c.neg&&v<0?{argb:XC.red}:undefined};cell.alignment={vertical:"top",wrapText:!!c.wrap};
+   cell.border={bottom:{style:"hair",color:{argb:XC.line}}};if(ri%2)cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:XC.zebra}}})});
+ ws.autoFilter={from:{row:4,column:1},to:{row:4+rows.length,column:nc}};
+ return ws}
+async function xlScarica(nomeFile,fogli){const b=document.activeElement;try{if(b?.tagName==="BUTTON")b.disabled=true;toast("Preparo il file Excel…");
+  const E=await xlLib(),wb=new E.Workbook();wb.creator="Magazzino PDR";wb.created=new Date();
+  for(const f of fogli)xlFoglio(wb,f.nome,f.titolo,f.cols,f.rows,f.fz);
+  const buf=await wb.xlsx.writeBuffer();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  a.download=nomeFile.replace(/[\/\\:*?"<>|]/g,"-")+".xlsx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast("File Excel scaricato")}
+ catch(e){toast("Esportazione non riuscita: "+errMsg(e))}finally{if(b?.tagName==="BUTTON")b.disabled=false}}
+const dataF=()=>new Date().toISOString().slice(0,10);
+const artCols=()=>[{h:"ID ARTICOLO",w:16,b:1},{h:"NOME ARTICOLO",w:34,b:1,wrap:1},{h:"MATERIALE",w:11},{h:"NOME MATERIALE",w:22,wrap:1},{h:"TIPOLOGIA",w:16},{h:"FINITURA",w:13},{h:"L",w:7,t:"n"},{h:"H",w:7,t:"n"},{h:"SP",w:6,t:"n"},{h:"UM",w:7}];
+const artVals=a=>[a.cod||a.id,a.n,a.mat,matOf(a.mat)?.nome||"",a.tip,a.fin,a.L,a.H,a.SP,umL(a.um)];
+const ordArts=()=>ARTS.slice().sort((x,y)=>String(x.tip||"").localeCompare(String(y.tip||""),"it")||String(x.n).localeCompare(String(y.n),"it",{numeric:true}));
+$("exp").onclick=()=>{
+ if(!P.staff()){xlScarica("Disponibilita PDR "+dataF(),[{nome:"Disponibilità",titolo:"Disponibilità articoli",cols:[...artCols(),{h:"DISPONIBILE",w:13,t:"n",b:1,c:XC.tot,neg:1}],rows:ordArts().map(a=>[...artVals(a),r6(disp(a))])}]);return}
+ const pos=POS.filter(([k])=>ARTS.some(a=>+a.g?.[k]));
+ const giac={nome:"Giacenze",titolo:"Giacenze di magazzino",cols:[...artCols(),{h:"FISICO TOTALE",w:11,t:"n",b:1,c:XC.tot},{h:"FIRENZE",w:10,t:"n",c:XC.tot},{h:"TIVOLI",w:9,t:"n",c:XC.tot},{h:"IMPEGNATO",w:11,t:"n",c:XC.imp},{h:"DISPONIBILE",w:12,t:"n",b:1,c:XC.tot,neg:1},{h:"ORDINATO",w:10,t:"n",c:XC.ord},{h:"PRIMO ARRIVO",w:12,t:"d",c:XC.ord},{h:"FORNITORI",w:20,wrap:1},...pos.map(([,l])=>({h:l,w:Math.max(8,Math.min(14,l.length+2)),t:"n",c:XC.pos}))],
+  rows:ordArts().map(a=>[...artVals(a),r6(fis(a)),r6(fisFI(a)),+a.g?.TIVOLI||0,r6(impT(a)),r6(disp(a)),r6(ordT(a)),prossimo(a)||null,fornDi("a",a.id).map(f=>f.nome).join(", "),...pos.map(([k])=>+a.g?.[k]||null)])};
+ const AR=id=>ARTS.find(a=>a.id===id)||{n:"(articolo eliminato)"};
+ const imp={nome:"Impegnative",titolo:"Impegnative aperte",fz:3,cols:[{h:"DATA",w:11,t:"d"},{h:"ID ARTICOLO",w:16,b:1},{h:"NOME ARTICOLO",w:34,b:1,wrap:1},{h:"MATERIALE",w:11},{h:"VENDITORE",w:18},{h:"CONFERMA",w:16},{h:"QUANTITÀ",w:11,t:"n",b:1,c:XC.imp},{h:"UM",w:7},{h:"INSERITA DA",w:16}],
+  rows:IMPS.slice().sort((x,y)=>String(x.data).localeCompare(String(y.data))).map(i=>{const a=AR(i.art);return[i.data,a.cod||a.id,a.n,a.mat,i.venditore,i.conferma,i.q,umL(a.um),i.creato_chi]})};
+ const arr={nome:"In arrivo",titolo:"Ordini ai fornitori in arrivo",fz:3,cols:[{h:"ARRIVO PREVISTO",w:12,t:"d",b:1},{h:"ID ARTICOLO",w:16,b:1},{h:"NOME ARTICOLO",w:34,b:1,wrap:1},{h:"MATERIALE",w:11},{h:"FORNITORE",w:18},{h:"RIF. ORDINE",w:14},{h:"ARRIVA A",w:10},{h:"QUANTITÀ",w:11,t:"n",b:1,c:XC.ord},{h:"UM",w:7},{h:"ORDINATO DA",w:16}],
+  rows:ORDS.slice().sort((x,y)=>String(x.data_prevista).localeCompare(String(y.data_prevista))).map(o=>{const a=AR(o.art);return[o.data_prevista,a.cod||a.id,a.n,a.mat,o.fornitore,o.rif,MAG[o.magazzino]||"",o.q,umL(a.um),o.creato_chi]})};
+ xlScarica("Magazzino PDR "+dataF(),[giac,imp,arr])};
+$("expM").onclick=async()=>{let mv=MOVS;try{mv=await q(sb.from("movimenti").select("*").order("ts",{ascending:false}).range(0,19999))}catch(e){}
+ xlScarica("Movimenti PDR "+dataF(),[{nome:"Movimenti",titolo:"Movimenti di magazzino",fz:1,cols:[{h:"DATA E ORA",w:16,t:"dt"},{h:"CHI",w:14},{h:"OPERAZIONE",w:18,b:1},{h:"ID ARTICOLO",w:16},{h:"NOME ARTICOLO",w:32,b:1,wrap:1},{h:"POSIZIONE",w:14},{h:"QUANTITÀ",w:10,t:"n",b:1},{h:"UM",w:7},{h:"PRIMA",w:9,t:"n"},{h:"DOPO",w:9,t:"n"},{h:"VENDITORE / FORNITORE",w:20},{h:"CONFERMA / RIF.",w:16},{h:"ARRIVO PREVISTO",w:12,t:"d"},{h:"NOTA",w:30,wrap:1}],
+  rows:mv.map(m=>[m.ts,m.chi,TIPI[m.t]||m.t,ARTS.find(a=>a.id===m.art)?.cod||"",m.n,PL[m.p]||m.p||"",m.q,umL(m.um),m.prima,m.dopo,m.v,m.c,m.dt,m.nota])}])};
+$("expT").onclick=()=>{const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.mat]||0)+1});
+ const fogli=[{nome:"Materiali",titolo:"Elenco materiali",fz:1,cols:[{h:"CODICE",w:12,b:1},{h:"NOME",w:28,b:1},{h:"ARTICOLI",w:10,t:"n"},...(P.staff()?[{h:"FORNITORI",w:26,wrap:1}]:[]),{h:"NOTE",w:30,wrap:1},{h:"LINK SITO",w:30},{h:"ALBUM FOTO",w:30},{h:"AGGIUNTO DA",w:16},{h:"DATA",w:11,t:"d"}],
+  rows:MATS.map(m=>[m.cod,m.nome,cnt[m.cod]||0,...(P.staff()?[fornDi("m",m.cod).map(f=>f.nome).join(", ")]:[]),m.note,m.link,m.album,m.creato_chi||"Importazione",m.creato_il])}];
+ if(P.staff()&&FORN.length)fogli.push({nome:"Fornitori",titolo:"Fornitori",fz:1,cols:[{h:"FORNITORE",w:22,b:1},{h:"REFERENTE",w:18},{h:"TELEFONO",w:15},{h:"EMAIL",w:24},{h:"MATERIALI FORNITI",w:34,wrap:1},{h:"ARTICOLI FORNITI",w:40,wrap:1},{h:"ORDINI APERTI",w:10,t:"n"},{h:"NOTE",w:28,wrap:1}],
+  rows:FORN.map(f=>[f.nome,f.contatto,f.telefono,f.email,FM.filter(x=>x.forn===f.id).map(x=>x.mat+(matOf(x.mat)?.nome?" "+matOf(x.mat).nome:"")).join(", "),FA.filter(x=>x.forn===f.id).map(x=>ARTS.find(a=>a.id===x.art)?.n).filter(Boolean).join(", "),ordForn(f).length,f.note])});
+ xlScarica("Materiali PDR "+dataF(),fogli)};
 
 /* ---------- navigazione ed eventi ---------- */
 const VIEWS=[["A","vA"],["T","vT"],["F","vF"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["U","vU"]];
@@ -569,7 +617,7 @@ async function start0(){
  if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
   $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Quando lo farà, ricarica questa pagina.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;return}
  $("nav").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("newA").hidden=!P.staff();
- $("tabE").hidden=!P.staff();if(!P.staff()){$("tabO").hidden=true;$("tabZ").hidden=true;$("exp").textContent="Scarica CSV disponibilità";$("exp").previousElementSibling.textContent="Scarica un file CSV con un articolo per riga: dati della scheda e disponibilità totale. Si apre con LibreOffice o Excel."}
+ $("tabE").hidden=!P.staff();if(!P.staff()){$("tabO").hidden=true;$("tabZ").hidden=true;$("exp").textContent="Scarica Excel disponibilità";$("exp").previousElementSibling.textContent="Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi."}
  tab("A");$("kp").innerHTML="<span>Caricamento…</span>";
  try{await loadAll()}catch(e){$("kp").innerHTML=`<span class="err">Errore di lettura: ${esc(errMsg(e))}</span>`;return}
  sb.channel("magazzino").on("postgres_changes",{event:"*",schema:"public"},ricarica).subscribe()}
