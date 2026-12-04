@@ -115,7 +115,7 @@ function scheda(a){const m=matOf(a.mat);
  const up=P.staff()?`<div class="btnrow"><label class="sm fb">Scatta foto<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="sm fb">Da file<input type="file" accept="image/*" hidden data-up></label>${a.foto&&P.adm()?`<button class="sm" id="fotoX" style="flex:1;border-color:var(--sca);color:var(--sca)">Rimuovi foto</button>`:""}</div><div id="fotoBox"></div>`:"";
  return `<div class="sch"><div><div class="ph" id="ph">${a.foto?`<img src="${esc(a.fotoU)}" alt="Foto di ${esc(a.n)}" id="phI">`:`<span>Nessuna foto</span>`}</div>${up}</div>
  <div><dl class="fl"><dt>ID</dt><dd>${a.cod?esc(a.cod):miss}</dd><dt>Dimensioni</dt><dd>${dimT(a)?esc(dimT(a)):miss}</dd>
- <dt>Materiale</dt><dd>${a.mat?esc(a.mat)+(m?.nome?` <span class="note">${esc(m.nome)}</span>`:""):miss}</dd><dt>Finitura</dt><dd>${a.fin?esc(a.fin):miss}</dd>
+ <dt>Materiale</dt><dd>${a.mat?`<button class="matlink" data-gomat="${esc(a.mat)}">${esc(a.mat)}${m?.nome?` <span>${esc(m.nome)}</span>`:""} →</button>`:miss}</dd><dt>Finitura</dt><dd>${a.fin?esc(a.fin):miss}</dd>
  ${a.sc&&P.staff()?`<dt>Scelta</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd></dl>
  ${P.staff()?`<div class="btnrow"><button class="sm" id="edB">Modifica scheda</button>${P.adm()?`<button class="sm" id="delB" style="border-color:var(--sca);color:var(--sca)">Elimina articolo</button>`:""}</div><div id="delBox"></div>`:""}
  ${P.staff()?`<p class="note" style="margin:8px 0 0">${a.mod_il?`Scheda modificata da ${esc(a.mod_chi||"—")} il ${when(a.mod_il)}`:a.creato_chi?`Creato da ${esc(a.creato_chi)} il ${when(a.creato_il)}`:"Dati dal foglio Magazzino"}${a.foto_il?` · foto di ${esc(a.foto_chi||"—")} del ${new Date(a.foto_il).toLocaleDateString("it-IT")}`:""}</p>`:""}</div></div>`}
@@ -266,8 +266,9 @@ function mats(){const qq=$("qm").value.trim().toLowerCase();const cnt={};ARTS.fo
 function matFoto(m){return `<div class="mph"><div><div class="ph">${m.foto?`<img src="${esc(fotoUrl(m.foto))}" alt="Foto di ${esc(m.cod)}" id="mphI">`:`<span>Nessuna foto</span>`}</div>
  ${P.staff()?`<div class="btnrow"><label class="sm fb">Scatta foto<input type="file" accept="image/*" capture="environment" hidden data-mup></label><label class="sm fb">Da file<input type="file" accept="image/*" hidden data-mup></label>${m.foto&&P.adm()?`<button class="sm" id="mfotoX" style="flex:1;border-color:var(--sca);color:var(--sca)">Rimuovi foto</button>`:""}</div>`:""}</div>
  <div><h2 style="font-size:26px">${esc(m.cod)}</h2><p style="margin:4px 0">${esc(m.nome||"")}</p>${m.note?`<p class="note">${esc(m.note)}</p>`:""}${m.foto_il&&P.staff()?`<p class="note">Foto di ${esc(m.foto_chi||"—")} del ${new Date(m.foto_il).toLocaleDateString("it-IT")}</p>`:""}</div></div>`}
-function matArts(m){const r=ARTS.filter(a=>a.mat===m.cod).sort((x,y)=>String(x.tip).localeCompare(String(y.tip),"it")||String(x.n).localeCompare(String(y.n),"it"));
- return `<h3 style="margin:16px 0 6px">Articoli con questo materiale (${r.length})</h3>${r.length?`<ul class="list">${r.map(a=>`<li><button class="it${a.foto?" wf":""}" data-ma="${esc(a.id)}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span></span><span class="q">${fmt(P.staff()?fis(a):disp(a))} ${esc(umL(a.um))}<small>${P.staff()?"disp. "+fmt(disp(a)):"disponibile"}</small></span></button></li>`).join("")}</ul>`:`<p class="note">Nessun articolo usa ancora questo materiale.</p>`}`}
+let matDisp=false;
+function matArts(m){const tutti=ARTS.filter(a=>a.mat===m.cod),r=tutti.filter(a=>!matDisp||disp(a)>0).sort((x,y)=>String(x.tip).localeCompare(String(y.tip),"it")||String(x.n).localeCompare(String(y.n),"it"));
+ return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 6px"><h3 style="margin:0">Articoli con questo materiale (${matDisp?r.length+" di "+tutti.length:tutti.length})</h3><div class="chips" style="padding:0"><button class="dchip" data-md="1" aria-pressed="${matDisp}">Disponibile</button></div></div>${r.length?`<ul class="list">${r.map(a=>`<li><button class="it${a.foto?" wf":""}" data-ma="${esc(a.id)}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span></span><span class="q">${fmt(P.staff()?fis(a):disp(a))} ${esc(umL(a.um))}<small>${P.staff()?"disp. "+fmt(disp(a)):"disponibile"}</small></span></button></li>`).join("")}</ul>`:`<p class="note">${matDisp&&tutti.length?"Nessun articolo disponibile con questo materiale.":"Nessun articolo usa ancora questo materiale."}</p>`}`}
 function matForm(){const m=MATS.find(x=>x.cod===matSel);
  if(!P.staff()){$("matF").innerHTML=m?matFoto(m)+matArts(m):`<h2 style="font-size:20px">Materiali</h2><p class="note">Tocca un materiale per vederne la foto e gli articoli.</p>`;return}
  const na=m?ARTS.filter(a=>a.mat===m.cod).length:0;
@@ -367,6 +368,7 @@ $("newA").onclick=()=>{sel="__new";edit=false;list();detail();openR();$("eN")?.f
 $("colR").addEventListener("click",e=>{const t=e.target;
  if(t.closest("#bk")){$("colL").hidden=false;sel=null;edit=false;list();$("colR").innerHTML="";return}
  if(t.closest("#phI")){const l=$("lb");l.querySelector("img").src=t.closest("#phI").src;l.hidden=false;return}
+ const gm=t.closest("[data-gomat]");if(gm){matSel=gm.dataset.gomat;matDisp=false;$("qm").value="";tab("T");if(innerWidth<900)$("matF").scrollIntoView();else document.querySelector(`[data-m="${CSS.escape(matSel)}"]`)?.scrollIntoView({block:"center"});return}
  if(t.closest("#edB")){edit=true;detail();return}
  if(t.closest("#delB")){eliminaArt();return}
  if(t.closest("#fotoX")){rimuoviFoto();return}
@@ -396,6 +398,7 @@ $("mats").addEventListener("click",e=>{const r=e.target.closest("[data-m]");if(!
 $("matF").addEventListener("click",e=>{const t=e.target;if(t.closest("#mOk"))saveMat();if(t.closest("#mNo")){matSel=null;matForm()}
  if(t.closest("#mphI")){const l=$("lb");l.querySelector("img").src=t.closest("#mphI").src;l.hidden=false}
  if(t.closest("#mfotoX"))rimuoviFotoMat();if(t.closest("#mfotoNo"))$("mBox").innerHTML="";if(t.closest("#mfotoOk"))rimuoviFotoMatOk();
+ if(t.closest("[data-md]")){matDisp=!matDisp;matForm();return}
  const a=t.closest("[data-ma]");if(a){posSel="";apri(a.dataset.ma)}});
 $("matF").addEventListener("change",e=>{if(e.target.matches("[data-mup]")&&e.target.files?.[0])upFotoMat(e.target.files[0])});
 $("zones").addEventListener("click",e=>{const b=e.target.closest("[data-z]");if(!b)return;zSel=b.dataset.z;zones();if(innerWidth<900){$("zL").hidden=true;scrollTo(0,0)}});
@@ -418,7 +421,7 @@ async function start0(){
  if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
   $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Quando lo farà, ricarica questa pagina.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;return}
  $("nav").hidden=false;$("tabM").hidden=!P.staff();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("newA").hidden=!P.staff();
- if(!P.staff()){$("tabO").hidden=true;$("tabZ").hidden=true;$("exp").textContent="Scarica CSV disponibilità";$("exp").previousElementSibling.textContent="Scarica un file CSV con un articolo per riga: dati della scheda e disponibilità totale. Si apre con LibreOffice o Excel."}
+ $("tabE").hidden=!P.staff();if(!P.staff()){$("tabO").hidden=true;$("tabZ").hidden=true;$("exp").textContent="Scarica CSV disponibilità";$("exp").previousElementSibling.textContent="Scarica un file CSV con un articolo per riga: dati della scheda e disponibilità totale. Si apre con LibreOffice o Excel."}
  tab("A");$("kp").innerHTML="<span>Caricamento…</span>";
  try{await loadAll()}catch(e){$("kp").innerHTML=`<span class="err">Errore di lettura: ${esc(errMsg(e))}</span>`;return}
  sb.channel("magazzino").on("postgres_changes",{event:"*",schema:"public"},ricarica).subscribe()}
