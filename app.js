@@ -7,7 +7,7 @@ const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
-const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato"};
+const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat("it-IT",{maximumFractionDigits:2});
@@ -279,7 +279,7 @@ function matForm(){const m=MATS.find(x=>x.cod===matSel);
  <label for="mN">Nome</label><input id="mN" value="${esc(m?.nome||"")}" placeholder="es. Travertino Silver">
  <label for="mO">Note</label><input id="mO" value="${esc(m?.note||"")}" placeholder="provenienza, fornitore…">
  <p class="err" id="mE"></p>
- <button class="go" id="mOk">${m?"Salva materiale":"Aggiungi materiale"}</button>${m?'<button class="go alt" id="mNo">Nuovo materiale</button>':""}${m?matArts(m):""}`;
+ <button class="go" id="mOk">${m?"Salva materiale":"Aggiungi materiale"}</button>${m?'<button class="go alt" id="mNo">Nuovo materiale</button>':""}${m&&P.adm()?'<button class="go alt" id="mDel" style="border-color:var(--sca);color:var(--sca)">Elimina materiale</button><div id="mDelBox"></div>':""}${m?matArts(m):""}`;
  if(m)$("matF").insertAdjacentHTML("afterbegin",`<div id="mBox"></div>`+matFoto(m))}
 async function saveMat(){if(!P.staff())return;const E=$("mE");E.textContent="";const m=MATS.find(x=>x.cod===matSel);
  const cod=$("mC").value.trim().toUpperCase(),nome=$("mN").value.trim(),note=$("mO").value.trim();
@@ -301,6 +301,16 @@ async function upFotoMat(file){if(!P.staff())return;const m=MATS.find(x=>x.cod==
   const{error}=await sb.storage.from("foto").upload(path,b,{contentType:"image/jpeg",upsert:false});if(error)throw error;
   const r=await sb.from("materiali").update({foto:path}).eq("cod",m.cod);if(r.error)throw r.error;toast("Foto salvata");await loadAll()}
  catch(e){toast("Foto non salvata: "+errMsg(e));matForm()}}
+function eliminaMat(){const m=MATS.find(x=>x.cod===matSel);if(!m||!P.adm())return;const n=ARTS.filter(a=>a.mat===m.cod).length;
+ $("mDelBox").innerHTML=`<div class="prev" style="border:1px solid var(--sca)"><b style="font-size:16px;font-family:inherit">Eliminare il materiale ${esc(m.cod)}${m.nome?" — "+esc(m.nome):""}?</b>
+ ${n?`<p class="err" style="margin:6px 0">Attenzione: ${n} articol${n===1?"o usa":"i usano"} questo materiale e ${n===1?"resterà":"resteranno"} senza materiale (giacenze e schede non cambiano).</p>`:""}
+ <p class="note" style="margin:6px 0">L'eliminazione non si può annullare; nel registro resta chi l'ha fatta.</p>
+ <div class="btnrow"><button class="sm" id="mDelOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, elimina</button><button class="sm" id="mDelNo">Annulla</button></div></div>`}
+async function eliminaMatOk(){const m=MATS.find(x=>x.cod===matSel);if(!m||!P.adm())return;const b=$("mDelOk");b.disabled=true;
+ try{const{data,error}=await sb.from("materiali").delete().eq("cod",m.cod).select("cod");if(error)throw error;if(!data?.length)throw new Error("eliminazione non consentita");
+  if(m.foto)await sb.storage.from("foto").remove([m.foto]).catch(()=>{});
+  toast(`Materiale ${m.cod} eliminato`);matSel=null;await loadAll();matForm()}
+ catch(e){toast("Non eliminato: "+errMsg(e));b.disabled=false}}
 function rimuoviFotoMat(){$("mBox").innerHTML=`<div class="prev" style="border:1px solid var(--sca);margin:0 0 8px"><b style="font-size:15px;font-family:inherit">Rimuovere la foto del materiale?</b><p class="note" style="margin:4px 0 8px">Non si può annullare; nel registro resta chi l'ha rimossa.</p><div class="btnrow"><button class="sm" id="mfotoOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, rimuovi</button><button class="sm" id="mfotoNo">Annulla</button></div></div>`}
 async function rimuoviFotoMatOk(){const m=MATS.find(x=>x.cod===matSel);if(!m||!P.adm())return;const path=m.foto;
  try{const{error}=await sb.from("materiali").update({foto:null}).eq("cod",m.cod);if(error)throw error;if(path)await sb.storage.from("foto").remove([path]).catch(()=>{});toast("Foto rimossa");await loadAll()}
@@ -399,6 +409,7 @@ $("matF").addEventListener("click",e=>{const t=e.target;if(t.closest("#mOk"))sav
  if(t.closest("#mphI")){const l=$("lb");l.querySelector("img").src=t.closest("#mphI").src;l.hidden=false}
  if(t.closest("#mfotoX"))rimuoviFotoMat();if(t.closest("#mfotoNo"))$("mBox").innerHTML="";if(t.closest("#mfotoOk"))rimuoviFotoMatOk();
  if(t.closest("[data-md]")){matDisp=!matDisp;matForm();return}
+ if(t.closest("#mDel")){eliminaMat();return}if(t.closest("#mDelNo")){$("mDelBox").innerHTML="";return}if(t.closest("#mDelOk")){eliminaMatOk();return}
  const a=t.closest("[data-ma]");if(a){posSel="";apri(a.dataset.ma)}});
 $("matF").addEventListener("change",e=>{if(e.target.matches("[data-mup]")&&e.target.files?.[0])upFotoMat(e.target.files[0])});
 $("zones").addEventListener("click",e=>{const b=e.target.closest("[data-z]");if(!b)return;zSel=b.dataset.z;zones();if(innerWidth<900){$("zL").hidden=true;scrollTo(0,0)}});

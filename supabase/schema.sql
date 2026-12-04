@@ -534,3 +534,16 @@ end $$;
 drop trigger if exists articoli_del_trg on public.articoli;
 create trigger articoli_del_trg after delete on public.articoli
   for each row execute function public.trg_articoli_del();
+
+-- eliminazione materiale (solo admin, per la policy mat_del): resta traccia nel registro
+create or replace function public.trg_materiali_del() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.scrivi_registro('matdel', null, null,
+    old.cod || coalesce(' — ' || nullif(old.nome, ''), '') || ' (articoli rimasti senza materiale: ' ||
+    (select count(*) from public.articoli where mat = old.cod) || ')');
+  return old;
+end $$;
+drop trigger if exists materiali_del_trg on public.materiali;
+create trigger materiali_del_trg before delete on public.materiali
+  for each row execute function public.trg_materiali_del();
