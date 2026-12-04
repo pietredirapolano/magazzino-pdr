@@ -124,7 +124,7 @@ const selNew=(id,label,vals,cur,nuovo)=>{const all=[...new Set([...vals,cur].fil
  return `<label for="${id}">${label}</label><select id="${id}" data-nuovo="${id}N"><option value="">— nessuna —</option>${all.map(v=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(v)}</option>`).join("")}<option value="__new">+ ${nuovo}…</option></select><input id="${id}N" hidden placeholder="Scrivi ${nuovo.toLowerCase()}" style="margin-top:6px">`};
 const leggiSel=id=>$(id).value==="__new"?$(id+"N").value.trim():$(id).value;
 const linkOk=u=>/^https:\/\/[^\s]+$/i.test(u||"");
-const linkBtn=u=>linkOk(u)?`<a class="sm sitebtn" href="${esc(u)}" target="_blank" rel="noopener">Vedi sul sito ↗</a>`:"";
+const linkBtn=(u,t)=>linkOk(u)?`<a class="sm sitebtn" href="${esc(u)}" target="_blank" rel="noopener">${t||"Vedi sul sito"} ↗</a>`:"";
 const normLink=v=>{v=(v||"").trim();if(!v)return null;if(!/^https?:\/\//i.test(v))v="https://"+v.replace(/^\/+/,"");return v.replace(/^http:/i,"https:")};
 const dl_=(id,vals)=>`<datalist id="${id}">${vals.map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
 function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String(x).replace(".",","));
@@ -271,7 +271,7 @@ function mats(){const qq=$("qm").value.trim().toLowerCase();const cnt={};ARTS.fo
  matForm()}
 function matFoto(m){return `<div class="mph"><div><div class="ph">${m.foto?`<img src="${esc(fotoUrl(m.foto))}" alt="Foto di ${esc(m.cod)}" id="mphI">`:`<span>Nessuna foto</span>`}</div>
  ${P.staff()?`<div class="btnrow"><label class="sm fb">Scatta foto<input type="file" accept="image/*" capture="environment" hidden data-mup></label><label class="sm fb">Da file<input type="file" accept="image/*" hidden data-mup></label>${m.foto&&P.adm()?`<button class="sm" id="mfotoX" style="flex:1;border-color:var(--sca);color:var(--sca)">Rimuovi foto</button>`:""}</div>`:""}</div>
- <div><h2 style="font-size:26px">${esc(m.cod)}</h2><p style="margin:4px 0">${esc(m.nome||"")}</p>${m.note?`<p class="note">${esc(m.note)}</p>`:""}${m.link?`<div class="btnrow">${linkBtn(m.link)}</div>`:""}${m.foto_il&&P.staff()?`<p class="note">Foto di ${esc(m.foto_chi||"—")} del ${new Date(m.foto_il).toLocaleDateString("it-IT")}</p>`:""}</div></div>`}
+ <div><h2 style="font-size:26px">${esc(m.cod)}</h2><p style="margin:4px 0">${esc(m.nome||"")}</p>${m.note?`<p class="note">${esc(m.note)}</p>`:""}${m.link||m.album?`<div class="btnrow">${linkBtn(m.link)}${linkBtn(m.album,"Album foto")}</div>`:""}${m.foto_il&&P.staff()?`<p class="note">Foto di ${esc(m.foto_chi||"—")} del ${new Date(m.foto_il).toLocaleDateString("it-IT")}</p>`:""}</div></div>`}
 let matDisp=false;
 function matArts(m){const tutti=ARTS.filter(a=>a.mat===m.cod),r=tutti.filter(a=>!matDisp||disp(a)>0).sort((x,y)=>String(x.tip).localeCompare(String(y.tip),"it")||String(x.n).localeCompare(String(y.n),"it"));
  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 6px"><h3 style="margin:0">Articoli con questo materiale (${matDisp?r.length+" di "+tutti.length:tutti.length})</h3><div class="chips" style="padding:0"><button class="dchip" data-md="1" aria-pressed="${matDisp}">Disponibile</button></div></div>${r.length?`<ul class="list">${r.map(a=>`<li><button class="it${a.foto?" wf":""}" data-ma="${esc(a.id)}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span></span><span class="q">${fmt(P.staff()?fis(a):disp(a))} ${esc(umL(a.um))}<small>${P.staff()?"disp. "+fmt(disp(a)):"disponibile"}</small></span></button></li>`).join("")}</ul>`:`<p class="note">${matDisp&&tutti.length?"Nessun articolo disponibile con questo materiale.":"Nessun articolo usa ancora questo materiale."}</p>`}`}
@@ -285,20 +285,23 @@ function matForm(){const m=MATS.find(x=>x.cod===matSel);
  <label for="mN">Nome</label><input id="mN" value="${esc(m?.nome||"")}" placeholder="es. Travertino Silver">
  <label for="mO">Note</label><input id="mO" value="${esc(m?.note||"")}" placeholder="provenienza, fornitore…">
  <label for="mL">Link al sito (facoltativo)</label><input id="mL" type="url" inputmode="url" value="${esc(m?.link||"")}" placeholder="https://www.pietredirapolano.com/…">
+ <label for="mA">Album Google Foto (facoltativo)</label><input id="mA" type="url" inputmode="url" value="${esc(m?.album||"")}" placeholder="https://photos.app.goo.gl/…">
+ <p class="note" style="margin:4px 0 0">In Google Foto: apri l'album → Condividi → Crea link, poi incollalo qui.</p>
  <p class="err" id="mE"></p>
  <button class="go" id="mOk">${m?"Salva materiale":"Aggiungi materiale"}</button>${m?'<button class="go alt" id="mNo">Nuovo materiale</button>':""}${m&&P.adm()?'<button class="go alt" id="mDel" style="border-color:var(--sca);color:var(--sca)">Elimina materiale</button><div id="mDelBox"></div>':""}${m?matArts(m):""}`;
  if(m)$("matF").insertAdjacentHTML("afterbegin",`<div id="mBox"></div>`+matFoto(m))}
 async function saveMat(){if(!P.staff())return;const E=$("mE");E.textContent="";const m=MATS.find(x=>x.cod===matSel);
- const cod=$("mC").value.trim().toUpperCase(),nome=$("mN").value.trim(),note=$("mO").value.trim(),link=normLink($("mL").value);
+ const cod=$("mC").value.trim().toUpperCase(),nome=$("mN").value.trim(),note=$("mO").value.trim(),link=normLink($("mL").value),album=normLink($("mA").value);
  if(!cod){E.textContent="Il codice è obbligatorio.";return}
  if(link&&!linkOk(link)){E.textContent="Il link al sito non è valido.";return}
+ if(album&&!linkOk(album)){E.textContent="Il link dell'album non è valido.";return}
  const b=$("mOk");b.disabled=true;
  try{if(!m){if(matOf(cod)){E.textContent="Questo codice esiste già.";return}
-   const{error}=await sb.from("materiali").insert({cod,nome,note,link});if(error)throw error;toast("Materiale "+cod+" aggiunto");matSel=null}
+   const{error}=await sb.from("materiali").insert({cod,nome,note,link,album});if(error)throw error;toast("Materiale "+cod+" aggiunto");matSel=null}
   else{if(cod!==m.cod&&!P.code()){E.textContent="Solo l'amministratore può cambiare il codice.";return}
    if(cod!==m.cod&&matOf(cod)){E.textContent="Questo codice è già usato da un altro materiale.";return}
-   if(cod===m.cod&&nome===(m.nome||"")&&note===(m.note||"")&&(link||null)===(m.link||null))return;
-   const{error}=await sb.from("materiali").update({cod,nome,note,link}).eq("cod",m.cod);if(error)throw error;
+   if(cod===m.cod&&nome===(m.nome||"")&&note===(m.note||"")&&(link||null)===(m.link||null)&&(album||null)===(m.album||null))return;
+   const{error}=await sb.from("materiali").update({cod,nome,note,link,album}).eq("cod",m.cod);if(error)throw error;
    toast(cod!==m.cod?`Codice cambiato in ${cod}`:"Materiale salvato");matSel=cod}
   await loadAll()}
  catch(e){E.textContent="Non salvato: "+errMsg(e)}finally{if($("mOk"))$("mOk").disabled=false}}

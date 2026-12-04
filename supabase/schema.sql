@@ -90,6 +90,7 @@ create table if not exists public.materiali (
 alter table public.materiali enable row level security;
 alter table public.materiali add column if not exists foto text;
 alter table public.materiali add column if not exists link text;
+alter table public.materiali add column if not exists album text;   -- album Google Foto
 alter table public.materiali add column if not exists foto_chi text;
 alter table public.materiali add column if not exists foto_il timestamptz;
 drop policy if exists mat_sel on public.materiali;
@@ -126,6 +127,7 @@ begin
   if new.nome is distinct from old.nome then d := d || 'nome: ' || coalesce(nullif(old.nome,''),'—') || ' → ' || coalesce(nullif(new.nome,''),'—') || '; '; new.da_verificare := false; end if;
   if new.note is distinct from old.note then d := d || 'note aggiornate; '; end if;
   if new.link is distinct from old.link then d := d || 'link al sito: ' || coalesce(new.link,'tolto') || '; '; end if;
+  if new.album is distinct from old.album then d := d || 'album foto: ' || coalesce(new.album,'tolto') || '; '; end if;
   if new.foto is distinct from old.foto then
     if new.foto is null and public.mio_ruolo() <> 'admin' then
       raise exception 'Solo l''amministratore può rimuovere la foto';
