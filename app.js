@@ -7,7 +7,7 @@ const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
-const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore"};
+const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat("it-IT",{maximumFractionDigits:2});
@@ -20,7 +20,7 @@ const errMsg=e=>(e&&(e.message||e.error_description||e.msg))||String(e||"errore"
 
 /* ---------- stato ---------- */
 let sb=null,me=null,MYNAME="",ROLE="attesa",PROF=[],ARTS=[],MATS=[],IMPS=[],ORDS=[],MOVS=[],REG=[];
-let FORN=[],FM=[],fSel=null;
+let FORN=[],FM=[],FA=[],fSel=null;
 let sel=null,filt="",tipo="carico",posSel="",edit=false,matSel=null,zSel=null,busy=false;
 const P={ops:()=>({admin:["carico","scarico","impegnativa","ordine","conta"],pdr:["carico","scarico","impegnativa","ordine","conta"],agente:["impegnativa"]}[ROLE]||[]),
  staff:()=>ROLE==="admin"||ROLE==="pdr",code:()=>ROLE==="admin",imp:()=>["admin","pdr","agente"].includes(ROLE),adm:()=>ROLE==="admin"};
@@ -84,7 +84,7 @@ async function loadAll(){
  IMPS=P.imp()?await q(sb.from("impegnative").select("*").order("creato_il")):[];
  ORDS=P.staff()?await q(sb.from("ordini").select("*")):await q(sb.from("v_arrivi").select("*"));
  if(P.staff()){[MOVS,REG]=await Promise.all([q(sb.from("movimenti").select("*").order("ts",{ascending:false}).limit(300)),q(sb.from("registro").select("*").order("ts",{ascending:false}).limit(300))])}
- if(P.staff()){[FORN,FM]=await Promise.all([q(sb.from("fornitori").select("*")).catch(()=>[]),q(sb.from("fornitore_materiali").select("*")).catch(()=>[])]);FORN.sort((x,y)=>x.nome.localeCompare(y.nome,"it",{numeric:true}))}
+ if(P.staff()){[FORN,FM,FA]=await Promise.all([q(sb.from("fornitori").select("*")).catch(()=>[]),q(sb.from("fornitore_materiali").select("*")).catch(()=>[]),q(sb.from("fornitore_articoli").select("*")).catch(()=>[])]);FORN.sort((x,y)=>x.nome.localeCompare(y.nome,"it",{numeric:true}))}
  if(P.adm())PROF=await q(sb.from("profili").select("*").order("creato_il"));
  render()}
 let rt=null;const ricarica=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().catch(e=>console.error(e)),400)};
@@ -129,6 +129,7 @@ function scheda(a){const m=matOf(a.mat);
  ${a.sc&&P.staff()?`<dt>Scelta</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd></dl>
  ${a.link?`<div class="btnrow">${linkBtn(a.link)}</div>`:""}
  ${P.staff()?`<div class="btnrow"><button class="sm" id="edB">Modifica scheda</button>${P.adm()?`<button class="sm" id="delB" style="border-color:var(--sca);color:var(--sca)">Elimina articolo</button>`:""}</div><div id="delBox"></div>`:""}
+ ${fornLinks("a",a.id,"Fornitori")}
  ${P.staff()?`<p class="note" style="margin:8px 0 0">${a.mod_il?`Scheda modificata da ${esc(a.mod_chi||"—")} il ${when(a.mod_il)}`:a.creato_chi?`Creato da ${esc(a.creato_chi)} il ${when(a.creato_il)}`:"Dati dal foglio Magazzino"}${a.foto_il?` · foto di ${esc(a.foto_chi||"—")} del ${new Date(a.foto_il).toLocaleDateString("it-IT")}`:""}</p>`:""}</div></div>`}
 const selNew=(id,label,vals,cur,nuovo)=>{const all=[...new Set([...vals,cur].filter(Boolean))].sort((x,y)=>x.localeCompare(y,"it"));
  return `<label for="${id}">${label}</label><select id="${id}" data-nuovo="${id}N"><option value="">— nessuna —</option>${all.map(v=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(v)}</option>`).join("")}<option value="__new">+ ${nuovo}…</option></select><input id="${id}N" hidden placeholder="Scrivi ${nuovo.toLowerCase()}" style="margin-top:6px">`};
@@ -224,7 +225,9 @@ function detail(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("co
  <form id="op">
   ${needPos?`<label for="fp">Posizione</label><select id="fp"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}" ${k===posSel?"selected":""}>${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select>`:""}
  ${tipo==="impegnativa"?`<div class="row2"><div><label for="fv">Venditore / agente</label><input id="fv" list="dlV" autocomplete="off" value="${esc(ROLE==="agente"?MYNAME:"")}">${dl_("dlV",[...new Set([...VEND,MYNAME].filter(Boolean))])}</div><div><label for="fc">Conferma d'ordine</label><input id="fc" placeholder="es. CO 245/26"></div></div>`:""}
- ${tipo==="ordine"?`<div class="row2"><div><label for="ff">Fornitore</label>${FORN.length?`<select id="ff"><option value="">— scegli —</option>${(()=>{const mf=new Set(FM.filter(x=>x.mat===a.mat).map(x=>x.forn));const s=FORN.filter(f=>mf.has(f.id)),o=FORN.filter(f=>!mf.has(f.id));return (s.length?`<optgroup label="Forniscono ${esc(a.mat)}">${s.map(f=>`<option>${esc(f.nome)}</option>`).join("")}</optgroup><optgroup label="Altri fornitori">`:"")+o.map(f=>`<option>${esc(f.nome)}</option>`).join("")+(s.length?"</optgroup>":"")})()}</select>${P.adm()?"":`<p class="note" style="margin:4px 0 0">Manca un fornitore? Chiedi all'amministratore di aggiungerlo.</p>`}`:`<input id="ff" autocomplete="off" placeholder="es. CEMAR">`}</div><div><label for="fr">Rif. ordine (facoltativo)</label><input id="fr" placeholder="es. OF 112/26"></div></div><label>Arriva al magazzino di</label><div class="magseg" id="fmag" role="radiogroup">${Object.entries(MAG).map(([k,l])=>`<label class="segb"><input type="radio" name="fmag" value="${k}"> ${l}</label>`).join("")}</div><label for="fd">Data presunta di merce disponibile</label><input id="fd" type="date" min="${isoOggi()}">`:""}
+ ${tipo==="ordine"?`<div class="row2"><div><label for="ff">Fornitore</label>${FORN.length?`<select id="ff"><option value="">— scegli —</option>${(()=>{const fa=new Set(fornDi("a",a.id).map(f=>f.id)),fm=new Set(a.mat?fornDi("m",a.mat).map(f=>f.id):[]);const g1=FORN.filter(f=>fa.has(f.id)),g2=FORN.filter(f=>!fa.has(f.id)&&fm.has(f.id)),g3=FORN.filter(f=>!fa.has(f.id)&&!fm.has(f.id));
+  const op=l=>l.map(f=>`<option>${esc(f.nome)}</option>`).join("");if(!g1.length&&!g2.length)return op(g3);
+  return (g1.length?`<optgroup label="Fornitori di questo articolo">${op(g1)}</optgroup>`:"")+(g2.length?`<optgroup label="Forniscono il materiale ${esc(a.mat)}">${op(g2)}</optgroup>`:"")+(g3.length?`<optgroup label="Altri fornitori">${op(g3)}</optgroup>`:"")})()}</select>${P.adm()?"":`<p class="note" style="margin:4px 0 0">Manca un fornitore? Chiedi all'amministratore di aggiungerlo.</p>`}`:`<input id="ff" autocomplete="off" placeholder="es. CEMAR">`}</div><div><label for="fr">Rif. ordine (facoltativo)</label><input id="fr" placeholder="es. OF 112/26"></div></div><label>Arriva al magazzino di</label><div class="magseg" id="fmag" role="radiogroup">${Object.entries(MAG).map(([k,l])=>`<label class="segb"><input type="radio" name="fmag" value="${k}"> ${l}</label>`).join("")}</div><label for="fd">Data presunta di merce disponibile</label><input id="fd" type="date" min="${isoOggi()}">`:""}
  <label for="fq">${tipo==="conta"?"Quantità contata":"Quantità"} (${u||"unità"})</label><input id="fq" inputmode="decimal" autocomplete="off" placeholder="0">
  <label for="fn">Nota (facoltativa)</label><input id="fn" placeholder="${tipo==="carico"?"es. DDT fornitore":tipo==="scarico"?"es. cliente / DDT":tipo==="ordine"?"es. container, conferma fornitore":""}">
  <div class="prev" id="pv"></div>
@@ -284,14 +287,28 @@ function matFoto(m){return `<div class="mph"><div><div class="ph">${m.foto?`<img
  ${P.staff()?`<div class="btnrow"><label class="sm fb">Scatta foto<input type="file" accept="image/*" capture="environment" hidden data-mup></label><label class="sm fb">Da file<input type="file" accept="image/*" hidden data-mup></label>${m.foto&&P.adm()?`<button class="sm" id="mfotoX" style="flex:1;border-color:var(--sca);color:var(--sca)">Rimuovi foto</button>`:""}</div>`:""}</div>
  <div><h2 style="font-size:26px">${esc(m.cod)}</h2><p style="margin:4px 0">${esc(m.nome||"")}</p>${m.note?`<p class="note">${esc(m.note)}</p>`:""}${m.link||m.album?`<div class="btnrow">${linkBtn(m.link)}${linkBtn(m.album,"Album foto")}</div>`:""}${m.foto_il&&P.staff()?`<p class="note">Foto di ${esc(m.foto_chi||"—")} del ${new Date(m.foto_il).toLocaleDateString("it-IT")}</p>`:""}</div></div>`}
 let matDisp=false;
-const matForn=m=>{const fs=FM.filter(x=>x.mat===m.cod).map(x=>FORN.find(f=>f.id===x.forn)).filter(Boolean);return `<h3 style="margin:16px 0 6px">Fornitori</h3>${fs.length?`<div class="btnrow" style="flex-wrap:wrap">${fs.map(f=>`<button class="sm" data-gof="${f.id}">${esc(f.nome)}</button>`).join("")}</div>`:`<p class="note">Nessun fornitore collegato. Collegalo dalla scheda del fornitore (linguetta Fornitori).</p>`}`};
+/* fornitori collegati a un articolo (k="a") o a un materiale (k="m"): nessuno, uno o più */
+const LNK={a:{t:"fornitore_articoli",c:"art",L:()=>FA},m:{t:"fornitore_materiali",c:"mat",L:()=>FM}};
+const fornDi=(k,key)=>LNK[k].L().filter(x=>x[LNK[k].c]===key).map(x=>FORN.find(f=>f.id===x.forn)).filter(Boolean).sort((x,y)=>x.nome.localeCompare(y.nome,"it"));
+function fornLinks(k,key,titolo){if(!P.staff())return"";const fs=fornDi(k,key),ids=new Set(fs.map(f=>f.id)),altri=FORN.filter(f=>!ids.has(f.id));
+ return `<h3 style="margin:16px 0 6px">${titolo} (${fs.length})</h3>${fs.length?`<div class="fchips">${fs.map(f=>`<span class="fchip"><button data-gof="${f.id}">${esc(f.nome)}</button><button class="x" data-fx="${k}|${esc(key)}|${f.id}" aria-label="Togli ${esc(f.nome)}" title="Togli">×</button></span>`).join("")}</div>`:`<p class="note" style="margin:0 0 6px">Nessun fornitore collegato (non è obbligatorio).</p>`}
+ ${FORN.length?(altri.length?`<div class="fadd"><select id="fl_${k}" aria-label="Fornitore da collegare"><option value="">+ collega un fornitore…</option>${altri.map(f=>`<option value="${f.id}">${esc(f.nome)}</option>`).join("")}</select><button class="sm" data-fadd="${k}|${esc(key)}">Collega</button></div>`:""):`<p class="note">Nessun fornitore in elenco: ${P.adm()?"aggiungili":"l'amministratore li aggiunge"} dalla linguetta Fornitori.</p>`}`}
+async function linkForn(k,key,forn,add){const L=LNK[k];if(!forn||!key)return;const f=FORN.find(x=>x.id===+forn);
+ try{const{error}=add?await sb.from(L.t).insert({forn:+forn,[L.c]:key}):await sb.from(L.t).delete().eq("forn",+forn).eq(L.c,key);if(error)throw error;
+  toast(add?`${f?.nome||"Fornitore"} collegato`:`${f?.nome||"Fornitore"} tolto`);await loadAll()}
+ catch(e){toast("Non salvato: "+errMsg(e))}}
+document.addEventListener("click",e=>{const t=e.target;
+ const x=t.closest("[data-fx]");if(x){const[k,key,id]=x.dataset.fx.split("|");linkForn(k,key,id,false);return}
+ const ad=t.closest("[data-fadd]");if(ad){const[k,key]=ad.dataset.fadd.split("|");const v=$("fl_"+k)?.value;if(!v){toast("Scegli prima il fornitore");return}linkForn(k,key,v,true);return}
+ const gf=t.closest("[data-gof]");if(gf){fSel=+gf.dataset.gof;$("qf").value="";tab("F");if(innerWidth<900)$("fF").scrollIntoView();return}
+ const fd=t.closest("[data-fdel]");if(fd){fSel=+fd.dataset.fdel;forns();eliminaForn();$("fDelBox")?.scrollIntoView({block:"center",behavior:"smooth"})}});
 
 /* ---------- fornitori ---------- */
 const ordForn=f=>ORDS.filter(o=>String(o.fornitore||"").trim().toUpperCase()===f.nome.toUpperCase());
 function forns(){const qq=$("qf").value.trim().toLowerCase();$("newF").hidden=!P.adm();
  const r=FORN.filter(f=>!qq||[f.nome,f.contatto,f.email,f.note,...FM.filter(x=>x.forn===f.id).map(x=>x.mat+" "+(matOf(x.mat)?.nome||""))].join(" ").toLowerCase().includes(qq));
  $("cntF").textContent=`${FORN.length} fornitori`;
- $("forns").innerHTML=r.map(f=>{const nm=FM.filter(x=>x.forn===f.id).length,no=ordForn(f).length;return `<tr class="cl" data-fo="${f.id}" aria-current="${f.id===fSel}"><td><b>${esc(f.nome)}</b>${f.contatto?`<br><span class="note">${esc(f.contatto)}</span>`:""}</td><td class="num">${nm}</td><td class="num">${no||""}</td></tr>`}).join("")||`<tr><td colspan="3" class="note">${FORN.length?"Nessun fornitore trovato.":"Nessun fornitore ancora."}</td></tr>`;
+ $("forns").innerHTML=r.map(f=>{const nm=FM.filter(x=>x.forn===f.id).length,no=ordForn(f).length;return `<tr class="cl" data-fo="${f.id}" aria-current="${f.id===fSel}"><td><b>${esc(f.nome)}</b>${f.contatto?`<br><span class="note">${esc(f.contatto)}</span>`:""}</td><td class="num">${nm}</td><td class="num">${FA.filter(x=>x.forn===f.id).length}</td><td class="num">${no||""}</td>${P.adm()?`<td style="text-align:right"><button class="sm" data-fdel="${f.id}" style="border-color:var(--sca);color:var(--sca)">Elimina</button></td>`:""}</tr>`}).join("")||`<tr><td colspan="5" class="note">${FORN.length?"Nessun fornitore trovato.":"Nessun fornitore ancora."}</td></tr>`;
  fornForm()}
 function fornForm(){const el=$("fF"),f=FORN.find(x=>x.id===fSel);
  if(fSel==="__new"&&P.adm()){el.innerHTML=`<h2 style="font-size:20px">Nuovo fornitore</h2><p class="note" style="margin:4px 0 0">Resterà registrato chi lo ha aggiunto e quando.</p>${fornCampi({})}<p class="err" id="fE"></p><button class="go" id="fOk">Aggiungi fornitore</button><button class="go alt" id="fNo">Annulla</button>`;$("fN").focus();return}
@@ -306,6 +323,8 @@ function fornForm(){const el=$("fF"),f=FORN.find(x=>x.id===fSel);
  ${mats_.length?`<table class="stack mt"><tbody>${mats_.map(m=>`<tr><td>${m.foto?`<img class="mth" src="${esc(fotoUrl(m.foto))}" alt="" loading="lazy">`:`<span class="mth no"></span>`}</td><td><button class="matlink" data-gomat="${esc(m.cod)}"><b>${esc(m.cod)}</b></button></td><td>${esc(m.nome||"")}</td><td class="num">${ARTS.filter(a=>a.mat===m.cod).length} art.</td><td style="text-align:right"><button class="sm" data-fmx="${esc(m.cod)}" aria-label="Scollega ${esc(m.cod)}">Togli</button></td></tr>`).join("")}</tbody></table>`:`<p class="note">Nessun materiale collegato.</p>`}
  ${sugg.length?`<p class="note" style="margin:8px 0 4px">Dagli ordini in arrivo risultano anche:</p><div class="btnrow" style="flex-wrap:wrap">${sugg.map(c=>`<button class="sm" data-fma="${esc(c)}">+ ${esc(c)}${matOf(c)?.nome?" — "+esc(matOf(c).nome):""}</button>`).join("")}</div>`:""}
  <div class="row2" style="margin-top:8px;align-items:end"><div><label for="fmS">Collega un materiale</label><select id="fmS"><option value="">— scegli —</option>${MATS.filter(m=>!gia.has(m.cod)).map(m=>`<option value="${esc(m.cod)}">${esc(m.cod)}${m.nome?" — "+esc(m.nome):""}</option>`).join("")}</select></div><div><button class="sm" id="fmAdd" style="min-height:44px;width:100%">Collega materiale</button></div></div>
+ ${(()=>{const as=FA.filter(x=>x.forn===f.id).map(x=>ARTS.find(a=>a.id===x.art)).filter(Boolean).sort((x,y)=>String(x.n).localeCompare(String(y.n),"it"));
+  return `<h3 style="margin:18px 0 6px">Articoli che ci fornisce (${as.length})</h3>${as.length?`<table class="stack mt"><tbody>${as.map(a=>`<tr><td><button class="matlink" data-fart="${esc(a.id)}"><b>${esc(a.n)}</b></button><br><span class="note">${esc([a.cod,a.mat,form(a)].filter(Boolean).join(" · "))}</span></td><td style="text-align:right"><button class="sm" data-fx="a|${esc(a.id)}|${f.id}">Togli</button></td></tr>`).join("")}</tbody></table>`:""}<p class="note" style="margin:4px 0 0">Per collegare un articolo: aprilo e usa «collega un fornitore» nella scheda.</p>`})()}
  <h3 style="margin:18px 0 6px">Ordini in arrivo (${ords.length})</h3>
  ${ords.length?`<table class="stack"><thead><tr><th>Arrivo previsto</th><th>Articolo</th><th>Arriva a</th><th class="num">Quantità</th></tr></thead><tbody>${ords.sort((x,y)=>String(x.data_prevista).localeCompare(String(y.data_prevista))).map(o=>{const a=ARTS.find(x=>x.id===o.art);return a?`<tr class="cl" data-fart="${esc(a.id)}"><td class="${o.data_prevista&&o.data_prevista<oggi?"late":""}">${esc(dtL(o.data_prevista))}</td><td><b>${esc(a.n)}</b><br><span class="note">${esc([a.cod,a.mat,o.rif].filter(Boolean).join(" · "))}</span></td><td>${o.magazzino?MAG[o.magazzino]:"—"}</td><td class="num">${fmt(o.q)} ${esc(umL(a.um))}</td></tr>`:""}).join("")}</tbody></table>`:`<p class="note">Nessun ordine aperto con questo fornitore.</p>`}
  <h3 style="margin:18px 0 0">Dati del fornitore</h3>${fornCampi(f)}<p class="err" id="fE"></p>
@@ -352,7 +371,7 @@ function matForm(){const m=MATS.find(x=>x.cod===matSel);
  <label for="mA">Album Google Foto (facoltativo)</label><input id="mA" type="url" inputmode="url" value="${esc(m?.album||"")}" placeholder="https://photos.app.goo.gl/…">
  <p class="note" style="margin:4px 0 0">In Google Foto: apri l'album → Condividi → Crea link, poi incollalo qui.</p>
  <p class="err" id="mE"></p>
- <button class="go" id="mOk">${m?"Salva materiale":"Aggiungi materiale"}</button>${m?'<button class="go alt" id="mNo">Nuovo materiale</button>':""}${m&&P.adm()?'<button class="go alt" id="mDel" style="border-color:var(--sca);color:var(--sca)">Elimina materiale</button><div id="mDelBox"></div>':""}${m?matForn(m)+matArts(m):""}`;
+ <button class="go" id="mOk">${m?"Salva materiale":"Aggiungi materiale"}</button>${m?'<button class="go alt" id="mNo">Nuovo materiale</button>':""}${m&&P.adm()?'<button class="go alt" id="mDel" style="border-color:var(--sca);color:var(--sca)">Elimina materiale</button><div id="mDelBox"></div>':""}${m?fornLinks("m",m.cod,"Fornitori del materiale")+matArts(m):""}`;
  if(m)$("matF").insertAdjacentHTML("afterbegin",`<div id="mBox"></div>`+matFoto(m))}
 async function saveMat(){if(!P.staff())return;const E=$("mE");E.textContent="";const m=MATS.find(x=>x.cod===matSel);
  const cod=$("mC").value.trim().toUpperCase(),nome=$("mN").value.trim(),note=$("mO").value.trim(),link=normLink($("mL").value),album=normLink($("mA").value);
@@ -509,8 +528,8 @@ $("lb").onclick=()=>{$("lb").hidden=true};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").hidden=true});
 $("qf").addEventListener("input",forns);
 $("newF").onclick=()=>{fSel="__new";forns();if(innerWidth<900)$("fF").scrollIntoView({behavior:"smooth"})};
-$("forns").addEventListener("click",e=>{const r=e.target.closest("[data-fo]");if(!r)return;fSel=+r.dataset.fo;forns();if(innerWidth<900)$("fF").scrollIntoView({behavior:"smooth"})});
-$("fF").addEventListener("click",e=>{const t=e.target;
+$("forns").addEventListener("click",e=>{if(e.target.closest("[data-fdel]"))return;const r=e.target.closest("[data-fo]");if(!r)return;fSel=+r.dataset.fo;forns();if(innerWidth<900)$("fF").scrollIntoView({behavior:"smooth"})});
+$("fF").addEventListener("click",e=>{const t=e.target;if(t.closest("[data-fx],[data-gof]"))return;
  if(t.closest("#fOk")){saveForn();return}if(t.closest("#fNo")){fSel=null;forns();return}
  if(t.closest("#fDel")){eliminaForn();return}if(t.closest("#fDelNo")){$("fDelBox").innerHTML="";return}if(t.closest("#fDelOk")){eliminaFornOk();return}
  if(t.closest("#fmAdd")){fornMat($("fmS").value,true);return}
@@ -519,7 +538,7 @@ $("fF").addEventListener("click",e=>{const t=e.target;
  const gm=t.closest("[data-gomat]");if(gm){matSel=gm.dataset.gomat;matDisp=false;$("qm").value="";tab("T");if(innerWidth<900)$("matF").scrollIntoView();return}
  const ar=t.closest("[data-fart]");if(ar){posSel="";apri(ar.dataset.fart)}});
 $("mats").addEventListener("click",e=>{const r=e.target.closest("[data-m]");if(!r)return;matSel=r.dataset.m;matForm();if(innerWidth<900)$("matF").scrollIntoView({behavior:"smooth"})});
-$("matF").addEventListener("click",e=>{const t=e.target;const gf=t.closest("[data-gof]");if(gf){fSel=+gf.dataset.gof;$("qf").value="";tab("F");return}if(t.closest("#mOk"))saveMat();if(t.closest("#mNo")){matSel=null;matForm()}
+$("matF").addEventListener("click",e=>{const t=e.target;if(t.closest("[data-gof],[data-fx],[data-fadd]"))return;if(t.closest("#mOk"))saveMat();if(t.closest("#mNo")){matSel=null;matForm()}
  if(t.closest("#mphI")){const l=$("lb");l.querySelector("img").src=t.closest("#mphI").src;l.hidden=false}
  if(t.closest("#mfotoX"))rimuoviFotoMat();if(t.closest("#mfotoNo"))$("mBox").innerHTML="";if(t.closest("#mfotoOk"))rimuoviFotoMatOk();
  if(t.closest("[data-md]")){matDisp=!matDisp;matForm();return}

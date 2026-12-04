@@ -770,6 +770,8 @@ begin
   end if;
   perform public.scrivi_registro('forndel', null, null, old.nome ||
     ' (materiali collegati: ' || (select count(*) from public.fornitore_materiali where forn = old.id) ||
+    case when to_regclass('public.fornitore_articoli') is not null then
+      ', articoli collegati: ' || (select count(*) from public.fornitore_articoli where forn = old.id) else '' end ||
     ', ordini aperti: ' || (select count(*) from public.ordini where upper(btrim(fornitore)) = upper(old.nome)) || ')');
   return old;
 end $$;
@@ -801,4 +803,48 @@ create trigger forn_mat_trg before insert or delete on public.fornitore_material
 do $$ begin
   begin alter publication supabase_realtime add table public.fornitori; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.fornitore_materiali; exception when duplicate_object then null; end;
+end $$;
+
+-- ---------- fornitori degli articoli (un articolo può avere più fornitori, o nessuno) ----------
+create table if not exists public.fornitore_articoli (
+  forn bigint not null references public.fornitori(id) on delete cascade,
+  art text not null references public.articoli(id) on update cascade on delete cascade,
+  creato_il timestamptz not null default now(), creato_chi text,
+  primary key (forn, art)
+);
+alter table public.fornitore_articoli enable row level security;
+drop policy if exists fa_sel on public.fornitore_articoli;
+drop policy if exists fa_ins on public.fornitore_articoli;
+drop policy if exists fa_del on public.fornitore_articoli;
+create policy fa_sel on public.fornitore_articoli for select using (public.is_staff());
+create policy fa_ins on public.fornitore_articoli for insert with check (public.is_staff());
+create policy fa_del on public.fornitore_articoli for delete using (public.is_staff());
+revoke all on public.fornitore_articoli from anon;
+revoke update, truncate, references, trigger on public.fornitore_articoli from authenticated;
+grant select, insert, delete on public.fornitore_articoli to authenticated;
+
+create or replace function public.trg_forn_art() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare f text; a public.articoli;
+begin
+  if tg_op = 'INSERT' then
+    new.creato_il := now(); new.creato_chi := public.mio_nome();
+    select nome into f from public.fornitori where id = new.forn;
+    select * into a from public.articoli where id = new.art;
+    perform public.scrivi_registro('fornart', a.id, a.n, 'fornitore aggiunto: ' || f);
+    return new;
+  end if;
+  select nome into f from public.fornitori where id = old.forn;
+  select * into a from public.articoli where id = old.art;
+  if f is not null and a.id is not null then
+    perform public.scrivi_registro('fornart', a.id, a.n, 'fornitore tolto: ' || f);
+  end if;
+  return old;
+end $$;
+drop trigger if exists forn_art_trg on public.fornitore_articoli;
+create trigger forn_art_trg before insert or delete on public.fornitore_articoli
+  for each row execute function public.trg_forn_art();
+
+do $$ begin
+  begin alter publication supabase_realtime add table public.fornitore_articoli; exception when duplicate_object then null; end;
 end $$;
