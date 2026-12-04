@@ -863,3 +863,19 @@ create trigger forn_art_trg before insert or delete on public.fornitore_articoli
 do $$ begin
   begin alter publication supabase_realtime add table public.fornitore_articoli; exception when duplicate_object then null; end;
 end $$;
+
+-- ---------- l'amministratore imposta una password temporanea (le email di Supabase arrivano solo al team) ----------
+create or replace function public.admin_set_password(p_uid uuid, p_pw text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare e text;
+begin
+  if public.mio_ruolo() <> 'admin' then raise exception 'Solo l''amministratore può reimpostare le password'; end if;
+  if coalesce(length(p_pw),0) < 8 then raise exception 'La password deve avere almeno 8 caratteri'; end if;
+  select email into e from auth.users where id = p_uid;
+  if e is null then raise exception 'Utente non trovato'; end if;
+  update auth.users set encrypted_password = extensions.crypt(p_pw, extensions.gen_salt('bf')),
+    email_confirmed_at = coalesce(email_confirmed_at, now()), updated_at = now() where id = p_uid;
+  perform public.scrivi_registro('password', null, null, 'password temporanea impostata per ' || e);
+end $$;
+revoke execute on function public.admin_set_password(uuid,text) from public, anon;
+grant execute on function public.admin_set_password(uuid,text) to authenticated;

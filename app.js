@@ -7,7 +7,7 @@ const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
-const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",zonamod:"Zona modificata",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo"};
+const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",zonamod:"Zona modificata",password:"Password reimpostata",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat("it-IT",{maximumFractionDigits:2});
@@ -55,19 +55,20 @@ function loginForm(mode){const m=mode||"in";
  $("lf").innerHTML=`<h2 style="font-size:28px">${t}</h2>
  ${m==="in"?`<p class="note" style="margin:6px 0 4px">Entra con l'email e la password con cui ti sei registrato.</p>`:""}
  ${m==="up"?`<p class="note" style="margin:6px 0 4px">Dopo la registrazione entri subito; vedrai i dati quando l'amministratore ti avrà assegnato il ruolo.</p>`:""}
- ${m==="rec"?`<p class="note" style="margin:6px 0 4px">Ti mandiamo un'email con il link per impostare una nuova password.</p>`:""}
+ ${m==="rec"?`<p class="note" style="margin:6px 0 4px">Ti mandiamo un'email con il link per impostare una nuova password. Se non arriva, chiedi all'amministratore una password temporanea.</p>`:""}
+ ${m==="nuova"?`<p class="note" style="margin:6px 0 4px">Scegli la tua nuova password personale.</p>`:""}
  <form id="lform">
  ${m==="up"?`<label for="lN">Nome e cognome</label><input id="lN" autocomplete="name" required>`:""}
  ${m!=="nuova"?`<label for="lE">Email</label><input id="lE" type="email" autocomplete="email" required>`:""}
  ${m!=="rec"?`<label for="lP">Password${m==="up"||m==="nuova"?" (almeno 8 caratteri)":""}</label><input id="lP" type="password" autocomplete="${m==="in"?"current-password":"new-password"}" required minlength="${m==="in"?1:8}">`:""}
  <p class="err" id="lErr"></p><p class="note" id="lOk"></p>
  <button class="go" type="submit">${t}</button></form>
- <div class="btnrow" style="margin-top:14px">${m!=="in"?`<button class="sm" data-lm="in">Ho già un account</button>`:`<button class="sm" data-lm="up">Registrati</button><button class="sm" data-lm="rec">Password dimenticata</button>`}</div>`;
+ <div class="btnrow" style="margin-top:14px">${m==="nuova"?`<button class="sm" onclick="location.reload()">Annulla</button>`:m!=="in"?`<button class="sm" data-lm="in">Ho già un account</button>`:`<button class="sm" data-lm="up">Registrati</button><button class="sm" data-lm="rec">Password dimenticata</button>`}</div>`;
  $("lform").onsubmit=async ev=>{ev.preventDefault();$("lErr").textContent="";$("lOk").textContent="";const b=ev.submitter||$("lform").querySelector("button");b.disabled=true;
   try{const email=$("lE")?.value.trim(),pw=$("lP")?.value;
    if(m==="in"){const{error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
    else if(m==="up"){const{data,error}=await sb.auth.signUp({email,password:pw,options:{data:{nome:$("lN").value.trim()},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data?.session){location.reload();return}$("lOk").textContent="Fatto. Controlla la tua email e apri il link di conferma, poi accedi.";}
-   else if(m==="rec"){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;$("lOk").textContent="Se l'email è registrata, è in arrivo il link per la nuova password.";}
+   else if(m==="rec"){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;$("lOk").textContent="Se l'email è registrata e il servizio di invio lo permette, arriverà un link. Se non arriva entro qualche minuto, chiedi all'amministratore: può impostarti una password temporanea.";}
    else{const{error}=await sb.auth.updateUser({password:pw});if(error)throw error;toast("Password aggiornata");start()}
   }catch(e){$("lErr").textContent=traduci(errMsg(e))}finally{b.disabled=false}};
 }
@@ -472,8 +473,18 @@ function movs(){
 const rSel=(p)=>`<select data-ru="${esc(p.id)}" style="min-width:150px" ${p.id===me?"disabled":""}>${["attesa","pdr","agente","rivenditore","admin"].map(r=>`<option value="${r}" ${r===p.ruolo?"selected":""}>${RUOLI[r]}</option>`).join("")}</select>`;
 function utenti(){if(!P.adm())return;$("uurl").textContent=location.origin+location.pathname;$("imp").hidden=false;
  const att=PROF.filter(p=>p.ruolo==="attesa");
- $("ureq").innerHTML=att.length?`<h3 style="margin:0 0 6px">In attesa di ruolo</h3><ul class="list" style="margin-bottom:16px">${att.map(p=>`<li class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span><b>${esc(p.nome||p.email)}</b><br><span class="note">${esc(p.email)} · registrato il ${when(p.creato_il)}</span></span>${rSel(p)}</li>`).join("")}</ul>`:"";
- $("ulist").innerHTML=PROF.filter(p=>p.ruolo!=="attesa").sort((a,b)=>String(a.nome).localeCompare(String(b.nome))).map(p=>`<tr><td>${esc(p.nome||"—")}${p.id===me?' <span class="note">(tu)</span>':""}</td><td>${esc(p.email)}</td><td>${rSel(p)}</td></tr>`).join("")||`<tr><td colspan="3" class="note">Nessuno ancora.</td></tr>`}
+ $("ureq").innerHTML=att.length?`<h3 style="margin:0 0 6px">In attesa di ruolo</h3><ul class="list" style="margin-bottom:16px">${att.map(p=>`<li class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span><b>${esc(p.nome||p.email)}</b><br><span class="note">${esc(p.email)} · registrato il ${when(p.creato_il)}</span></span><span class="btnrow" style="margin:0">${rSel(p)}${pwBtn(p)}</span></li>`).join("")}</ul>`:"";
+ $("ulist").innerHTML=PROF.filter(p=>p.ruolo!=="attesa").sort((a,b)=>String(a.nome).localeCompare(String(b.nome))).map(p=>`<tr><td>${esc(p.nome||"—")}${p.id===me?' <span class="note">(tu)</span>':""}</td><td>${esc(p.email)}</td><td>${rSel(p)}</td><td>${pwBtn(p)}</td></tr><tr hidden data-pwrow="${esc(p.id)}"><td colspan="4"></td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessuno ancora.</td></tr>`}
+const pwBtn=p=>p.id===me?"":`<button class="sm" data-pw="${esc(p.id)}">Password</button>`;
+const pwGen=()=>{const c="abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789",a=new Uint32Array(10);crypto.getRandomValues(a);return [...a].map(x=>c[x%c.length]).join("")};
+function pwForm(uid){const p=PROF.find(x=>x.id===uid);if(!p)return;let box=document.querySelector(`[data-pwrow="${CSS.escape(uid)}"]`);
+ if(!box){$("ureq").querySelectorAll(".pwbox").forEach(x=>x.remove());const li=document.querySelector(`[data-pw="${CSS.escape(uid)}"]`).closest("li");li.insertAdjacentHTML("beforeend",'<div class="pwbox" style="flex-basis:100%"></div>');box=li.querySelector(".pwbox")}else{document.querySelectorAll("[data-pwrow]").forEach(r=>{if(r!==box)r.hidden=true});box.hidden=false;box=box.firstElementChild}
+ box.innerHTML=`<div class="prev" style="margin:6px 0"><b style="font-size:15px;font-family:inherit">Nuova password per ${esc(p.nome||p.email)}</b>
+ <div class="row2" style="align-items:end"><div><label for="pwI">Password temporanea (almeno 8 caratteri)</label><input id="pwI" value="${pwGen()}" autocomplete="off" spellcheck="false" style="font-family:monospace"></div><div class="btnrow" style="margin:0"><button class="sm" id="pwOk" data-uid="${esc(uid)}">Imposta</button><button class="sm" id="pwNo">Annulla</button></div></div>
+ <p class="note" style="margin:6px 0 0">Comunicala al collega a voce o in chat: entra con questa e poi la cambia da «Cambia password» in alto.</p><p class="err" id="pwE"></p></div>`}
+async function pwOk(uid){const v=$("pwI").value.trim(),E=$("pwE");if(v.length<8){E.textContent="Almeno 8 caratteri.";return}
+ const b=$("pwOk");b.disabled=true;let ok=false;try{const{error}=await sb.rpc("admin_set_password",{p_uid:uid,p_pw:v});if(error)throw error;ok=true;toast("Password impostata")}catch(e){E.textContent="Non impostata: "+errMsg(e)}
+ if(ok){b.closest(".prev").innerHTML=`<b style="font-family:inherit">Password impostata.</b> <span class="note">Comunica al collega: <code style="font-size:15px;user-select:all">${esc(v)}</code> — poi chiudi questo riquadro.</span> <button class="sm" id="pwNo">Chiudi</button>`}else b.disabled=false}
 async function setRole(uid,r){await rpc("set_ruolo",{p_uid:uid,p_ruolo:r},"Ruolo salvato")}
 
 /* ---------- importazione dal vecchio magazzino ---------- */
@@ -616,8 +627,11 @@ $("zR").addEventListener("click",e=>{if(e.target.closest("#zMod")){modZona();ret
  if(e.target.closest("#zbk")){$("zL").hidden=false;zSel=null;zones();$("zR").innerHTML="";return}
  const b=e.target.closest("[data-za]");if(!b)return;posSel=zSel;tipo=P.staff()?"scarico":tipo;apri(b.dataset.za)});
 $("ords").addEventListener("click",e=>{const r=e.target.closest("[data-oo]");if(r){posSel="";apri(r.dataset.oo)}});
+$("vU").addEventListener("click",e=>{const t=e.target;const b=t.closest("[data-pw]");if(b){pwForm(b.dataset.pw);return}
+ if(t.closest("#pwOk")){pwOk(t.closest("#pwOk").dataset.uid);return}
+ if(t.closest("#pwNo")){const r=t.closest("[data-pwrow]");if(r)r.hidden=true;t.closest(".pwbox,.prev")?.remove()}});
 $("vU").addEventListener("change",e=>{const s=e.target.closest("[data-ru]");if(s)setRole(s.dataset.ru,s.value);if(e.target.id==="impF"&&e.target.files?.[0])importa(e.target.files[0])});
-$("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci()});
+$("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci();if(e.target.closest("#cambiaPw"))mostraLogin("nuova")});
 
 /* ---------- avvio ---------- */
 let starting=false;
@@ -628,7 +642,7 @@ async function start0(){
  me=session.user.id;
  const{data:pr}=await sb.from("profili").select("*").eq("id",me).maybeSingle();
  ROLE=pr?.ruolo||"attesa";MYNAME=pr?.nome||session.user.email;
- const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>`;
+ const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="cambiaPw" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Cambia password</button><button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>`;
  if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
   $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Quando lo farà, ricarica questa pagina.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;return}
  $("nav").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("newA").hidden=!P.staff();
