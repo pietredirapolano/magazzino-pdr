@@ -7,7 +7,7 @@ const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
-const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",zonamod:"Zona modificata",password:"Password reimpostata",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo"};
+const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",zonamod:"Zona modificata",password:"Password reimpostata",tipologia:"Tipologia",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat("it-IT",{maximumFractionDigits:2});
@@ -91,7 +91,7 @@ async function loadAll(){
 let rt=null;const ricarica=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().catch(e=>console.error(e)),400)};
 function render(){kpis();ordSel();chips();sub();list();
  if(sel&&!busy&&!edit&&sel!=="__new"&&ARTS.some(x=>x.id===sel)){const keep=["fp","fv","fc","fq","fn","ff","fr","fd"].map(i=>[i,$(i)?.value]),km=document.querySelector("input[name=fmag]:checked")?.value;detail();keep.forEach(([i,v])=>{if($(i)&&v!=null)$(i).value=v});if(km){const r=document.querySelector(`input[name=fmag][value="${km}"]`);if(r)r.checked=true}preview()}
- if(!$("vT").hidden)mats();if(!$("vF").hidden)forns();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti()}
+ if(!$("vT").hidden)mats();if(!$("vF").hidden)forns();if(!$("vY").hidden)tipi();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti()}
 
 function kpis(){if(!P.staff()){$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>disp(a)>0).length}</b>disponibili</span>`;return}$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>fis(a)>0).length}</b>con giacenza</span><span><b>${ARTS.filter(a=>a.foto).length}</b>con foto</span><span><b>${ARTS.filter(a=>impT(a)>0).length}</b>con impegnative</span><span><b>${ARTS.filter(a=>ordT(a)>0).length}</b>in arrivo</span>`}
 function chips(){const t=[...new Set(ARTS.map(a=>a.tip).filter(Boolean))].sort();
@@ -308,6 +308,43 @@ document.addEventListener("click",e=>{const t=e.target;
  const gf=t.closest("[data-gof]");if(gf){fSel=+gf.dataset.gof;$("qf").value="";tab("F");if(innerWidth<900)$("fF").scrollIntoView();return}
  const fd=t.closest("[data-fdel]");if(fd){fSel=+fd.dataset.fdel;forns();eliminaForn();$("fDelBox")?.scrollIntoView({block:"center",behavior:"smooth"})}});
 
+/* ---------- tipologie (solo amministratore) ---------- */
+let ySel=null;
+const tipList=()=>{const m=new Map();ARTS.forEach(a=>{if(!a.tip)return;if(!m.has(a.tip))m.set(a.tip,{n:0,mats:new Set(),disp:0});const o=m.get(a.tip);o.n++;if(a.mat)o.mats.add(a.mat)});return [...m.entries()].sort((x,y)=>x[0].localeCompare(y[0],"it"))};
+function tipi(){if(!P.adm())return;const qq=$("qy").value.trim().toLowerCase(),L=tipList();if(ySel&&!L.some(([t])=>t===ySel))ySel=null;
+ const senza=ARTS.filter(a=>!a.tip).length;
+ $("cntY").textContent=`${L.length} tipologie`+(senza?` · ${senza} articoli senza tipologia`:"");
+ $("tipi").innerHTML=L.filter(([t])=>!qq||t.toLowerCase().includes(qq)).map(([t,o])=>`<tr class="cl" data-y="${esc(t)}" aria-current="${t===ySel}"><td><b>${esc(t)}</b></td><td class="num">${o.n}</td><td class="num">${o.mats.size}</td></tr>`).join("")||`<tr><td colspan="3" class="note">Nessuna tipologia trovata.</td></tr>`;
+ tipForm()}
+function tipForm(){const el=$("yF"),L=tipList(),o=L.find(([t])=>t===ySel)?.[1];
+ if(!o){el.innerHTML=`<h2 style="font-size:20px">Tipologie</h2><p class="note">Tocca una tipologia per rinominarla, unirla a un'altra o eliminarla. Le tipologie nuove si creano dalla scheda articolo con «+ Nuova…».</p>`;return}
+ const altre=L.map(([t])=>t).filter(t=>t!==ySel);
+ el.innerHTML=`<h2 style="font-size:26px">${esc(ySel)}</h2><p class="note" style="margin:4px 0 0">${o.n} articoli · ${o.mats.size} materiali</p>
+ <div class="btnrow" style="margin:10px 0;flex-wrap:wrap">${[...o.mats].sort().map(c=>`<button class="sm" data-gomat="${esc(c)}">${esc(c)}${matOf(c)?.nome?" · "+esc(matOf(c).nome):""}</button>`).join("")}</div>
+ <h3 style="margin:16px 0 0">Rinomina</h3>
+ <label for="yN">Nuovo nome</label><input id="yN" value="${esc(ySel)}" autocomplete="off">
+ <p class="note" id="yW" style="margin:4px 0 0"></p><p class="err" id="yE"></p>
+ <button class="go" id="yOk">Rinomina</button>
+ <h3 style="margin:22px 0 0;color:var(--sca)">Elimina tipologia</h3>
+ <label for="yD">I suoi ${o.n} articoli passano a</label><select id="yD"><option value="">— nessuna tipologia —</option>${altre.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select>
+ <button class="go alt" id="yDel" style="border-color:var(--sca);color:var(--sca)">Elimina «${esc(ySel)}»</button><div id="yDelBox"></div>
+ <p class="note" style="margin-top:10px">Ogni operazione resta nel registro con chi l'ha fatta e quanti articoli ha cambiato.</p>`}
+function yWarn(){const v=$("yN").value.trim().replace(/\s+/g," "),ex=tipList().find(([t])=>t!==ySel&&t.toLowerCase()===v.toLowerCase());
+ $("yW").textContent=ex?`Esiste già «${ex[0]}»: le due tipologie verranno unite (${ex[1].n} + ${tipList().find(([t])=>t===ySel)[1].n} articoli).`:"";$("yOk").textContent=ex?"Unisci":"Rinomina"}
+async function yRinomina(){let v=$("yN").value.trim().replace(/\s+/g," ");const E=$("yE");E.textContent="";if(!v){E.textContent="Scrivi il nuovo nome.";return}
+ const ex=tipList().find(([t])=>t!==ySel&&t.toLowerCase()===v.toLowerCase());if(ex)v=ex[0];if(v===ySel)return;
+ const b=$("yOk");b.disabled=true;
+ try{const{data,error}=await sb.rpc("op_tip_rinomina",{p_old:ySel,p_new:v});if(error)throw error;toast(`${ex?"Unita a":"Rinominata in"} ${v}: ${data} articoli`);
+  if(filt===ySel)filt=v;if(mTip===ySel)mTip=v;ySel=v;await loadAll()}
+ catch(e){E.textContent="Non salvata: "+errMsg(e);b.disabled=false}}
+function yElimina(){const d=$("yD").value,n=tipList().find(([t])=>t===ySel)?.[1].n||0;
+ $("yDelBox").innerHTML=`<div class="prev" style="border:1px solid var(--sca)"><b style="font-size:16px;font-family:inherit">Eliminare «${esc(ySel)}»?</b><p class="note" style="margin:6px 0">${n} articoli ${d?`passeranno a «${esc(d)}»`:"resteranno senza tipologia"}. Gli articoli non vengono cancellati.</p>
+ <div class="btnrow"><button class="sm" id="yDelOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, elimina</button><button class="sm" id="yDelNo">Annulla</button></div></div>`}
+async function yEliminaOk(){const d=$("yD").value||null,old=ySel;$("yDelOk").disabled=true;
+ try{const{data,error}=await sb.rpc("op_tip_elimina",{p_old:old,p_dest:d});if(error)throw error;toast(`Tipologia ${old} eliminata (${data} articoli)`);
+  if(filt===old)filt=d||"";if(mTip===old)mTip="";ySel=d;await loadAll()}
+ catch(e){toast("Non eliminata: "+errMsg(e));$("yDelOk").disabled=false}}
+
 /* ---------- fornitori ---------- */
 const ordForn=f=>ORDS.filter(o=>String(o.fornitore||"").trim().toUpperCase()===f.nome.toUpperCase());
 function forns(){const qq=$("qf").value.trim().toLowerCase();$("newF").hidden=!P.adm();
@@ -361,8 +398,10 @@ async function eliminaFornOk(){const f=FORN.find(x=>x.id===fSel);if(!f||!P.adm()
  try{const{data,error}=await sb.from("fornitori").delete().eq("id",f.id).select("id");if(error)throw error;if(!data?.length)throw new Error("eliminazione non consentita");
   toast(`Fornitore ${f.nome} eliminato`);fSel=null;await loadAll()}
  catch(e){toast("Non eliminato: "+errMsg(e));$("fDelOk").disabled=false}}
-function matArts(m){const tutti=ARTS.filter(a=>a.mat===m.cod),r=tutti.filter(a=>(!matDisp||disp(a)>0)&&(!mTip||a.tip===mTip)).sort((x,y)=>String(x.tip).localeCompare(String(y.tip),"it")||String(x.n).localeCompare(String(y.n),"it"));
- return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 6px"><h3 style="margin:0">Articoli con questo materiale (${matDisp||mTip?r.length+" di "+tutti.length:tutti.length})${mTip?` · solo ${esc(mTip)} <button class="sm" data-mt="" style="min-height:26px;padding:0 10px;font-size:10px;margin-left:4px">mostra tutti</button>`:""}</h3><div class="chips" style="padding:0"><button class="dchip" data-md="1" aria-pressed="${matDisp}">Disponibile</button></div></div>${r.length?`<ul class="list">${r.map(a=>`<li><button class="it${a.foto?" wf":""}" data-ma="${esc(a.id)}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span></span><span class="q">${fmt(P.staff()?fis(a):disp(a))} ${esc(umL(a.um))}<small>${P.staff()?"disp. "+fmt(disp(a)):"disponibile"}</small></span></button></li>`).join("")}</ul>`:`<p class="note">${matDisp&&tutti.length?"Nessun articolo disponibile con questo materiale.":"Nessun articolo usa ancora questo materiale."}</p>`}`}
+let mcTip=null,mcFor=null;
+function matArts(m){if(mcFor!==m.cod){mcFor=m.cod;mcTip=null}const tip=mcTip??mTip;const tutti=ARTS.filter(a=>a.mat===m.cod),r=tutti.filter(a=>(!matDisp||disp(a)>0)&&(!tip||(tip==="!"?!a.tip:a.tip===tip))).sort((x,y)=>String(x.tip).localeCompare(String(y.tip),"it")||String(x.n).localeCompare(String(y.n),"it"));
+ return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 6px"><h3 style="margin:0">Articoli con questo materiale (${matDisp||tip?r.length+" di "+tutti.length:tutti.length})</h3><div class="chips" style="padding:0"><button class="dchip" data-md="1" aria-pressed="${matDisp}">Disponibile</button></div></div>${(()=>{const c=new Map();tutti.filter(a=>!matDisp||disp(a)>0).forEach(a=>{const k=a.tip||"!";c.set(k,(c.get(k)||0)+1)});if(c.size<2&&!tip)return"";const ks=[...c.keys()].sort((x,y)=>x==="!"?1:y==="!"?-1:x.localeCompare(y,"it"));
+  return `<div class="chips mctip" style="padding:0 0 8px;flex-wrap:wrap;overflow:visible">${[["",[...c.values()].reduce((x,y)=>x+y,0)],...ks.map(k=>[k,c.get(k)])].map(([k,n])=>`<button aria-pressed="${(tip||"")===k}" data-mct="${esc(k)}">${k===""?"Tutte":k==="!"?"Senza tipologia":esc(k)} <span class="note">${n}</span></button>`).join("")}</div>`})()}${r.length?`<ul class="list">${(()=>{let prev;return r.map(a=>{const h=!tip&&a.tip!==prev?`<li class="grp">${esc(a.tip||"Senza tipologia")} <span class="note">${r.filter(x=>x.tip===a.tip).length}</span></li>`:"";prev=a.tip;return h+`<li><button class="it${a.foto?" wf":""}" data-ma="${esc(a.id)}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span></span><span class="q">${fmt(P.staff()?fis(a):disp(a))} ${esc(umL(a.um))}<small>${P.staff()?"disp. "+fmt(disp(a)):"disponibile"}</small></span></button></li>`}).join("")})()}</ul>`:`<p class="note">${matDisp&&tutti.length?"Nessun articolo disponibile con questo materiale.":"Nessun articolo usa ancora questo materiale."}</p>`}`}
 function matForm(){const m=MATS.find(x=>x.cod===matSel);
  if(!P.staff()){$("matF").innerHTML=m?matFoto(m)+matArts(m):`<h2 style="font-size:20px">Materiali</h2><p class="note">Tocca un materiale per vederne la foto e gli articoli.</p>`;return}
  const na=m?ARTS.filter(a=>a.mat===m.cod).length:0;
@@ -560,9 +599,9 @@ $("expT").onclick=()=>{const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.
  xlScarica("Materiali PDR "+dataF(),fogli)};
 
 /* ---------- navigazione ed eventi ---------- */
-const VIEWS=[["A","vA"],["T","vT"],["F","vF"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["U","vU"]];
+const VIEWS=[["A","vA"],["T","vT"],["F","vF"],["Y","vY"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["U","vU"]];
 function views(w){$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
-const tab=w=>{views(w);({T:mats,F:forns,Z:zones,O:ordini,M:movs,U:utenti})[w]?.()};
+const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,Z:zones,O:ordini,M:movs,U:utenti})[w]?.()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("q").addEventListener("input",list);$("ord").addEventListener("change",e=>{ORD=e.target.value;list()});$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
 $("chips").addEventListener("click",e=>{if(e.target.closest("[data-d]")){soloDisp=!soloDisp;chips();sub();list();return}const b=e.target.closest("[data-f]");if(!b)return;if(filt!==b.dataset.f)SUB={};filt=b.dataset.f;chips();sub();list()});
@@ -604,6 +643,12 @@ $("colR").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("#
 $("lb").onclick=()=>{$("lb").hidden=true};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").hidden=true});
 $("qf").addEventListener("input",forns);
+$("qy").addEventListener("input",tipi);
+$("tipi").addEventListener("click",e=>{const r=e.target.closest("[data-y]");if(!r)return;ySel=r.dataset.y;tipi();if(innerWidth<900)$("yF").scrollIntoView({behavior:"smooth"})});
+$("yF").addEventListener("input",e=>{if(e.target.id==="yN")yWarn()});
+$("yF").addEventListener("change",e=>{if(e.target.id==="yD")$("yDelBox").innerHTML=""});
+$("yF").addEventListener("click",e=>{const t=e.target;if(t.closest("#yOk")){yRinomina();return}if(t.closest("#yDel")){yElimina();return}if(t.closest("#yDelNo")){$("yDelBox").innerHTML="";return}if(t.closest("#yDelOk")){yEliminaOk();return}
+ const gm=t.closest("[data-gomat]");if(gm){matSel=gm.dataset.gomat;mcFor=matSel;mcTip=ySel;matDisp=false;$("qm").value="";tab("T")}});
 $("newF").onclick=()=>{fSel="__new";forns();if(innerWidth<900)$("fF").scrollIntoView({behavior:"smooth"})};
 $("forns").addEventListener("click",e=>{if(e.target.closest("[data-fdel]"))return;const r=e.target.closest("[data-fo]");if(!r)return;fSel=+r.dataset.fo;forns();if(innerWidth<900)$("fF").scrollIntoView({behavior:"smooth"})});
 $("fF").addEventListener("click",e=>{const t=e.target;if(t.closest("[data-fx],[data-gof]"))return;
@@ -615,7 +660,7 @@ $("fF").addEventListener("click",e=>{const t=e.target;if(t.closest("[data-fx],[d
  const gm=t.closest("[data-gomat]");if(gm){matSel=gm.dataset.gomat;matDisp=false;$("qm").value="";tab("T");if(innerWidth<900)$("matF").scrollIntoView();return}
  const ar=t.closest("[data-fart]");if(ar){posSel="";apri(ar.dataset.fart)}});
 $("mchips").addEventListener("click",e=>{const b=e.target.closest("[data-mt]");if(!b)return;mTip=b.dataset.mt;mats()});
-$("matF").addEventListener("click",e=>{const b=e.target.closest("[data-mt]");if(!b)return;mTip=b.dataset.mt;mats()});
+$("matF").addEventListener("click",e=>{const c=e.target.closest("[data-mct]");if(c){mcTip=c.dataset.mct;matForm();return}const b=e.target.closest("[data-mt]");if(!b)return;mTip=b.dataset.mt;mats()});
 $("mats").addEventListener("click",e=>{const r=e.target.closest("[data-m]");if(!r)return;matSel=r.dataset.m;matForm();if(innerWidth<900)$("matF").scrollIntoView({behavior:"smooth"})});
 $("matF").addEventListener("click",e=>{const t=e.target;if(t.closest("[data-gof],[data-fx],[data-fadd]"))return;if(t.closest("#mOk"))saveMat();if(t.closest("#mNo")){matSel=null;matForm()}
  if(t.closest("#mphI")){const l=$("lb");l.querySelector("img").src=t.closest("#mphI").src;l.hidden=false}
@@ -651,7 +696,7 @@ async function start0(){
  const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="cambiaPw" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Cambia password</button><button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>`;
  if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
   $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Quando lo farà, ricarica questa pagina.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;return}
- $("nav").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("newA").hidden=!P.staff();
+ $("nav").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("newA").hidden=!P.staff();
  $("tabE").hidden=!P.staff();if(!P.staff()){$("tabO").hidden=true;$("tabZ").hidden=true;$("exp").textContent="Scarica Excel disponibilità";$("exp").previousElementSibling.textContent="Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi."}
  tab("A");$("kp").innerHTML="<span>Caricamento…</span>";
  try{await loadAll()}catch(e){$("kp").innerHTML=`<span class="err">Errore di lettura: ${esc(errMsg(e))}</span>`;return}

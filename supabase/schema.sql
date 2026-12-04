@@ -190,6 +190,8 @@ begin
     end if;
     return new;
   end if;
+  -- operazioni massive (rinomina/elimina tipologia): un'unica riga di registro scritta dalla funzione
+  if current_setting('pdr.massivo', true) = '1' then new.agg := now(); return new; end if;
   if new.foto is distinct from old.foto then
     if new.foto is null and public.mio_ruolo() <> 'admin' then
       raise exception 'Solo l''amministratore può rimuovere la foto';
@@ -879,3 +881,42 @@ begin
 end $$;
 revoke execute on function public.admin_set_password(uuid,text) from public, anon;
 grant execute on function public.admin_set_password(uuid,text) to authenticated;
+
+
+-- ---------- tipologie: l'amministratore le rinomina, le unisce o le elimina ----------
+create or replace function public.op_tip_rinomina(p_old text, p_new text)
+returns int language plpgsql security definer set search_path = public as $$
+declare n int; esiste boolean;
+begin
+  if public.mio_ruolo() <> 'admin' then raise exception 'Solo l''amministratore può modificare le tipologie'; end if;
+  p_new := nullif(regexp_replace(btrim(coalesce(p_new,'')), '\s+', ' ', 'g'), '');
+  if p_new is null then raise exception 'Scrivi il nuovo nome'; end if;
+  if p_old is null then raise exception 'Tipologia non indicata'; end if;
+  if p_new = p_old then return 0; end if;
+  select exists (select 1 from public.articoli where tip = p_new) into esiste;
+  perform set_config('pdr.massivo', '1', true);
+  update public.articoli set tip = p_new where tip = p_old;
+  get diagnostics n = row_count;
+  perform set_config('pdr.massivo', '0', true);
+  perform public.scrivi_registro('tipologia', null, null,
+    case when esiste then 'unita: ' || p_old || ' → ' || p_new else 'rinominata: ' || p_old || ' → ' || p_new end || ' (' || n || ' articoli)');
+  return n;
+end $$;
+create or replace function public.op_tip_elimina(p_old text, p_dest text default null)
+returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if public.mio_ruolo() <> 'admin' then raise exception 'Solo l''amministratore può eliminare le tipologie'; end if;
+  if p_old is null then raise exception 'Tipologia non indicata'; end if;
+  p_dest := nullif(btrim(coalesce(p_dest,'')), '');
+  if p_dest = p_old then raise exception 'Scegli una tipologia diversa'; end if;
+  perform set_config('pdr.massivo', '1', true);
+  update public.articoli set tip = p_dest where tip = p_old;
+  get diagnostics n = row_count;
+  perform set_config('pdr.massivo', '0', true);
+  perform public.scrivi_registro('tipologia', null, null, 'eliminata: ' || p_old || ' (' || n || ' articoli ' ||
+    case when p_dest is null then 'ora senza tipologia' else 'spostati in ' || p_dest end || ')');
+  return n;
+end $$;
+revoke execute on function public.op_tip_rinomina(text,text), public.op_tip_elimina(text,text) from public, anon;
+grant execute on function public.op_tip_rinomina(text,text), public.op_tip_elimina(text,text) to authenticated;
