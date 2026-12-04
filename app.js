@@ -1,13 +1,13 @@
 /* Magazzino PDR — app (GitHub Pages + Supabase) */
 {
-const POS=[["MOSTRA","MOSTRA"],["H01","H01"],["H02","H02"],["H03","H03"],["H04","H04"],["H05","H05"],["H06","H06"],["H06UP","H06UP"],["H07","H07"],["H07UP","H07UP"],["H08","H08"],["H08UP","H08UP"],["H09","H09"],["H09UP","H09UP"],["H10","H10"],["H10UP","H10UP"],["H11","H11"],["H11UP","H11UP"],["H12","H12"],["H13","H13"],["H13UP","H13UP"],["H14","H14"],["H15","H15"],["H15UP","H15UP"],["H16","H16"],["H17","H17"],["H17UP","H17UP"],["H18","H18"],["H_A","H-A"],["H_B","H-B"],["HANGAR_CASSA_20","HANGAR CASSA 20"],["HANGAR_CASSA_21","HANGAR CASSA 21"],["HANGAR_CASSA_22","HANGAR CASSA 22"],["HANGAR_CASSA_23","HANGAR CASSA 23"],["HANGAR_CASSA_24","HANGAR CASSA 24"],["HANGAR_CASSA_25","HANGAR CASSA 25"],["CAPANNO_ATTREZZI","CAPANNO ATTREZZI"],["LOGGIA_1","LOGGIA#1"],["LOGGIA_2","LOGGIA#2"],["LOGGIA_3","LOGGIA#3"],["LOGGIA_4","LOGGIA#4"],["LOGGIA_5","LOGGIA#5"],["LOGGIA_6","LOGGIA#6"],["LOGGIA_7","LOGGIA#7"],["LOGGIA_8","LOGGIA#8"],["LOGGIA_9","LOGGIA#9"],["LOGGIA_10","LOGGIA#10"],["LOGGIA_11","LOGGIA#11"],["LOGGIA_12","LOGGIA#12"],["PIAZZALE","PIAZZALE"],["A","A"],["TIVOLI","TIVOLI (sede)"]];
-const PL=Object.fromEntries(POS);
+let POS=[["MOSTRA","MOSTRA"],["H01","H01"],["H02","H02"],["H03","H03"],["H04","H04"],["H05","H05"],["H06","H06"],["H06UP","H06UP"],["H07","H07"],["H07UP","H07UP"],["H08","H08"],["H08UP","H08UP"],["H09","H09"],["H09UP","H09UP"],["H10","H10"],["H10UP","H10UP"],["H11","H11"],["H11UP","H11UP"],["H12","H12"],["H13","H13"],["H13UP","H13UP"],["H14","H14"],["H15","H15"],["H15UP","H15UP"],["H16","H16"],["H17","H17"],["H17UP","H17UP"],["H18","H18"],["H_A","H-A"],["H_B","H-B"],["HANGAR_CASSA_20","HANGAR CASSA 20"],["HANGAR_CASSA_21","HANGAR CASSA 21"],["HANGAR_CASSA_22","HANGAR CASSA 22"],["HANGAR_CASSA_23","HANGAR CASSA 23"],["HANGAR_CASSA_24","HANGAR CASSA 24"],["HANGAR_CASSA_25","HANGAR CASSA 25"],["CAPANNO_ATTREZZI","CAPANNO ATTREZZI"],["LOGGIA_1","LOGGIA#1"],["LOGGIA_2","LOGGIA#2"],["LOGGIA_3","LOGGIA#3"],["LOGGIA_4","LOGGIA#4"],["LOGGIA_5","LOGGIA#5"],["LOGGIA_6","LOGGIA#6"],["LOGGIA_7","LOGGIA#7"],["LOGGIA_8","LOGGIA#8"],["LOGGIA_9","LOGGIA#9"],["LOGGIA_10","LOGGIA#10"],["LOGGIA_11","LOGGIA#11"],["LOGGIA_12","LOGGIA#12"],["PIAZZALE","PIAZZALE"],["A","A"],["TIVOLI","TIVOLI (sede)"]];
+let PL=Object.fromEntries(POS),ZONE=[];
 const VEND=["Neri","Roberto","Lorenzo","Claudio","Federico","Michela","Paola","Caterina","Angelo","Teresa"];
 const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore:"Rivenditore",attesa:"In attesa"};
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
-const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato"};
+const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat("it-IT",{maximumFractionDigits:2});
@@ -76,7 +76,7 @@ async function esci(){await sb.auth.signOut();location.reload()}
 async function q(p){const{data,error}=await p;if(error)throw error;return data||[]}
 async function loadAll(){
  const [arts,mats]=await Promise.all([q(sb.from("v_articoli").select("*").order("riga",{ascending:true,nullsFirst:false})),q(sb.from("materiali").select("*"))]);
- ARTS=arts.map(mapArt);MATS=mats.sort((x,y)=>String(x.cod).localeCompare(String(y.cod),"it",{numeric:true}));
+ setZone(await q(sb.from("zone").select("*")).catch(()=>[]));ARTS=arts.map(mapArt);MATS=mats.sort((x,y)=>String(x.cod).localeCompare(String(y.cod),"it",{numeric:true}));
  IMPS=P.imp()?await q(sb.from("impegnative").select("*").order("creato_il")):[];
  ORDS=P.staff()?await q(sb.from("ordini").select("*")):await q(sb.from("v_arrivi").select("*"));
  if(P.staff()){[MOVS,REG]=await Promise.all([q(sb.from("movimenti").select("*").order("ts",{ascending:false}).limit(300)),q(sb.from("registro").select("*").order("ts",{ascending:false}).limit(300))])}
@@ -333,15 +333,41 @@ async function rimuoviFotoMatOk(){const m=MATS.find(x=>x.cod===matSel);if(!m||!P
  catch(e){toast("Non rimossa: "+errMsg(e))}}
 
 /* ---------- zone ---------- */
-const GRUPPI=[["Mostra",k=>k==="MOSTRA"],["Scaffalature H",k=>/^H(\d|_)/.test(k)],["Hangar casse",k=>k.startsWith("HANGAR")],["Logge",k=>k.startsWith("LOGGIA")],["Esterno e altro",k=>["CAPANNO_ATTREZZI","PIAZZALE"].includes(k)],["Altre zone",k=>k==="A"],["Sede Tivoli",k=>k==="TIVOLI"]];
+let GRUPPI=[["Mostra",k=>k==="MOSTRA"],["Scaffalature H",k=>/^H(\d|_)/.test(k)],["Hangar casse",k=>k.startsWith("HANGAR")],["Logge",k=>k.startsWith("LOGGIA")],["Esterno e altro",k=>["CAPANNO_ATTREZZI","PIAZZALE"].includes(k)],["Altre zone",k=>k==="A"],["Sede Tivoli",k=>k==="TIVOLI"]];
+/* zone dal database (tabella zone): ordine per gruppo, poi ord */
+function setZone(z){if(!z?.length)return;ZONE=z;const go=new Map();z.forEach(x=>{if(!go.has(x.gruppo)||x.ord<go.get(x.gruppo))go.set(x.gruppo,x.ord)});
+ const s=z.slice().sort((x,y)=>go.get(x.gruppo)-go.get(y.gruppo)||x.ord-y.ord||x.nome.localeCompare(y.nome,"it",{numeric:true}));
+ POS=s.map(x=>[x.cod,x.nome]);PL=Object.fromEntries(POS);const gk=Object.fromEntries(s.map(x=>[x.cod,x.gruppo]));
+ GRUPPI=[...go.keys()].sort((x,y)=>go.get(x)-go.get(y)).map(g=>[g,k=>gk[k]===g]);
+ if(zSel&&!PL[zSel])zSel=null}
+const codZona=n=>n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+function nuovaZona(){if(!P.adm())return;const gr=[...new Set(ZONE.map(z=>z.gruppo))];
+ $("zNew").innerHTML=`<div class="prev" style="margin:8px 0 12px"><b style="font-size:16px;font-family:inherit">Nuova zona di stoccaggio</b>
+ <label for="zN">Nome</label><input id="zN" placeholder="es. H19, LOGGIA#13, CASSONE 4" autocomplete="off">
+ ${selNew("zG","Gruppo",gr,ZONE.find(z=>z.cod===zSel)?.gruppo||"","Nuovo gruppo").replace('<option value="">— nessuna —</option>','')}
+ <p class="err" id="zE"></p><div class="btnrow"><button class="sm" id="zOk">Crea zona</button><button class="sm" id="zNo">Annulla</button></div></div>`;$("zN").focus()}
+async function nuovaZonaOk(){const nome=$("zN").value.trim().replace(/\s+/g," "),gruppo=leggiSel("zG")||"Altre zone",cod=codZona(nome),E=$("zE");
+ if(!nome||!cod){E.textContent="Scrivi il nome della zona.";return}
+ if(POS.some(([k,l])=>k===cod||l.toUpperCase()===nome.toUpperCase())){E.textContent="Esiste già una zona con questo nome.";return}
+ const b=$("zOk");b.disabled=true;
+ try{const{error}=await sb.from("zone").insert({cod,nome,gruppo});if(error)throw error;toast(`Zona ${nome} creata`);$("zNew").innerHTML="";zSel=cod;await loadAll()}
+ catch(e){E.textContent="Non creata: "+errMsg(e);b.disabled=false}}
+function eliminaZona(){if(!P.adm()||!zSel)return;const n=inZona(zSel).length;
+ $("zDelBox").innerHTML=n?`<div class="prev" style="border:1px solid var(--sca)"><b style="font-size:16px;font-family:inherit">La zona ${esc(PL[zSel])} non è vuota</b><p class="note" style="margin:6px 0">Ci sono ${n} ${n===1?"articolo":"articoli"} con giacenza qui. Scarica o sposta prima la merce in un'altra zona, poi potrai eliminarla.</p><button class="sm" id="zDelNo">Ok</button></div>`
+ :`<div class="prev" style="border:1px solid var(--sca)"><b style="font-size:16px;font-family:inherit">Eliminare la zona ${esc(PL[zSel])}?</b><p class="note" style="margin:6px 0">Sparirà dall'elenco delle posizioni. I movimenti passati restano nello storico e nel registro resta chi l'ha eliminata.</p>
+ <div class="btnrow"><button class="sm" id="zDelOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, elimina</button><button class="sm" id="zDelNo">Annulla</button></div></div>`}
+async function eliminaZonaOk(){if(!P.adm()||!zSel)return;const k=zSel,l=PL[k],b=$("zDelOk");b.disabled=true;
+ try{const{data,error}=await sb.from("zone").delete().eq("cod",k).select("cod");if(error)throw error;if(!data?.length)throw new Error("eliminazione non consentita");
+  toast(`Zona ${l} eliminata`);zSel=null;$("zR").innerHTML=`<h2 style="font-size:20px">Seleziona una zona</h2>`;if(innerWidth<900)$("zL").hidden=false;await loadAll()}
+ catch(e){toast("Non eliminata: "+errMsg(e));b.disabled=false}}
 const inZona=k=>ARTS.filter(a=>+a.g?.[k]).map(a=>({a,q:+a.g[k]}));
-function zones(){const qq=$("qz").value.trim().toLowerCase();
+function zones(){const qq=$("qz").value.trim().toLowerCase();$("zAdd").hidden=!P.adm();
  $("zones").innerHTML=GRUPPI.map(([t,f])=>{const zs=POS.filter(([k,l])=>f(k)&&(!qq||l.toLowerCase().includes(qq)));if(!zs.length)return"";
   return `<h3 class="zg">${esc(t)}</h3><div class="zs">${zs.map(([k,l])=>{const n=inZona(k).length;return `<button data-z="${k}" aria-pressed="${k===zSel}" class="${n?"":"vuota"}">${esc(l)}<small>${n?n+(n===1?" articolo":" articoli"):"vuota"}</small></button>`}).join("")}</div>`}).join("")||'<p class="note">Nessuna zona trovata.</p>';
  $("cntZ").textContent=`${POS.length} zone · ${POS.filter(([k])=>inZona(k).length).length} occupate`;zona()}
 function zona(){if(!zSel)return;const r=inZona(zSel).sort((x,y)=>String(x.a.n).localeCompare(String(y.a.n),"it"));
  const tot={};r.forEach(({a,q:qq})=>{const u=umL(a.um);tot[u]=(tot[u]||0)+qq});
- $("zR").innerHTML=`<button class="sm back" id="zbk">← Zone</button><h2 style="font-size:24px">${esc(PL[zSel])}</h2>
+ $("zR").innerHTML=`<button class="sm back" id="zbk">← Zone</button><h2 style="font-size:24px">${esc(PL[zSel])}</h2>${P.adm()?`<div class="btnrow" style="margin:6px 0"><button class="sm" id="zDel" style="border-color:var(--sca);color:var(--sca)">Elimina zona</button></div><div id="zDelBox"></div>`:""}
  <p class="note" style="margin:4px 0 12px">${r.length?`${r.length} ${r.length===1?"articolo":"articoli"} · ${Object.entries(tot).map(([u,qq])=>fmt(qq)+" "+esc(u)).join(" · ")}`:"Zona vuota: nessuna giacenza registrata qui."}</p>
  ${r.length?`<ul class="list">${r.map(({a,q:qq})=>`<li><button class="it${a.foto?" wf":""}" data-za="${esc(a.id)}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,form(a),a.fin].filter(Boolean).join(" · "))}</span></span><span class="q">${fmt(qq)} ${esc(umL(a.um))}<small>in questa zona</small></span></button></li>`).join("")}</ul>`:""}`}
 
@@ -429,7 +455,11 @@ $("matF").addEventListener("click",e=>{const t=e.target;if(t.closest("#mOk"))sav
  const a=t.closest("[data-ma]");if(a){posSel="";apri(a.dataset.ma)}});
 $("matF").addEventListener("change",e=>{if(e.target.matches("[data-mup]")&&e.target.files?.[0])upFotoMat(e.target.files[0])});
 $("zones").addEventListener("click",e=>{const b=e.target.closest("[data-z]");if(!b)return;zSel=b.dataset.z;zones();if(innerWidth<900){$("zL").hidden=true;scrollTo(0,0)}});
-$("zR").addEventListener("click",e=>{if(e.target.closest("#zbk")){$("zL").hidden=false;zSel=null;zones();$("zR").innerHTML="";return}
+$("zAdd").addEventListener("click",nuovaZona);
+$("zNew").addEventListener("click",e=>{if(e.target.closest("#zOk"))nuovaZonaOk();if(e.target.closest("#zNo"))$("zNew").innerHTML=""});
+$("zNew").addEventListener("change",e=>{if(e.target.id==="zG")$("zGN").hidden=e.target.value!=="__new"});
+$("zR").addEventListener("click",e=>{if(e.target.closest("#zDel")){eliminaZona();return}if(e.target.closest("#zDelNo")){$("zDelBox").innerHTML="";return}if(e.target.closest("#zDelOk")){eliminaZonaOk();return}
+ if(e.target.closest("#zbk")){$("zL").hidden=false;zSel=null;zones();$("zR").innerHTML="";return}
  const b=e.target.closest("[data-za]");if(!b)return;posSel=zSel;tipo=P.staff()?"scarico":tipo;apri(b.dataset.za)});
 $("ords").addEventListener("click",e=>{const r=e.target.closest("[data-oo]");if(r){posSel="";apri(r.dataset.oo)}});
 $("vU").addEventListener("change",e=>{const s=e.target.closest("[data-ru]");if(s)setRole(s.dataset.ru,s.value);if(e.target.id==="impF"&&e.target.files?.[0])importa(e.target.files[0])});

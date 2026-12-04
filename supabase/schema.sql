@@ -330,6 +330,7 @@ begin
   if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
   if p_tipo not in ('carico','scarico','conta') then raise exception 'Tipo non valido'; end if;
   if coalesce(p_pos,'') = '' then raise exception 'Scegli la posizione'; end if;
+  if to_regclass('public.zone') is not null and not exists (select 1 from public.zone where cod = p_pos) then raise exception 'Zona inesistente: %', p_pos; end if;
   if p_q is null or p_q < 0 or (p_tipo <> 'conta' and p_q = 0) then raise exception 'Quantità non valida'; end if;
   select * into a from public.articoli where id = p_art for update;
   if not found then raise exception 'Articolo non trovato'; end if;
@@ -410,6 +411,7 @@ declare o public.ordini; a public.articoli; cur numeric; resto numeric;
 begin
   if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
   if coalesce(p_pos,'') = '' then raise exception 'Scegli la posizione'; end if;
+  if to_regclass('public.zone') is not null and not exists (select 1 from public.zone where cod = p_pos) then raise exception 'Zona inesistente: %', p_pos; end if;
   if p_q is null or p_q <= 0 then raise exception 'Quantità non valida'; end if;
   select * into o from public.ordini where id = p_id for update;
   if not found then raise exception 'Ordine non trovato'; end if;
@@ -553,3 +555,109 @@ end $$;
 drop trigger if exists materiali_del_trg on public.materiali;
 create trigger materiali_del_trg before delete on public.materiali
   for each row execute function public.trg_materiali_del();
+
+
+-- ---------- zone di stoccaggio (create ed eliminate solo dall'amministratore) ----------
+create table if not exists public.zone (
+  cod text primary key check (cod ~ '^[A-Z0-9_]+$'),
+  nome text not null check (btrim(nome) <> ''),
+  gruppo text not null default 'Altre zone',
+  ord int not null default 0,
+  creato_il timestamptz not null default now(),
+  creato_da text
+);
+insert into public.zone (cod, nome, gruppo, ord) values
+  ('MOSTRA','MOSTRA','Mostra',10),
+  ('H01','H01','Scaffalature H',20),
+  ('H02','H02','Scaffalature H',30),
+  ('H03','H03','Scaffalature H',40),
+  ('H04','H04','Scaffalature H',50),
+  ('H05','H05','Scaffalature H',60),
+  ('H06','H06','Scaffalature H',70),
+  ('H06UP','H06UP','Scaffalature H',80),
+  ('H07','H07','Scaffalature H',90),
+  ('H07UP','H07UP','Scaffalature H',100),
+  ('H08','H08','Scaffalature H',110),
+  ('H08UP','H08UP','Scaffalature H',120),
+  ('H09','H09','Scaffalature H',130),
+  ('H09UP','H09UP','Scaffalature H',140),
+  ('H10','H10','Scaffalature H',150),
+  ('H10UP','H10UP','Scaffalature H',160),
+  ('H11','H11','Scaffalature H',170),
+  ('H11UP','H11UP','Scaffalature H',180),
+  ('H12','H12','Scaffalature H',190),
+  ('H13','H13','Scaffalature H',200),
+  ('H13UP','H13UP','Scaffalature H',210),
+  ('H14','H14','Scaffalature H',220),
+  ('H15','H15','Scaffalature H',230),
+  ('H15UP','H15UP','Scaffalature H',240),
+  ('H16','H16','Scaffalature H',250),
+  ('H17','H17','Scaffalature H',260),
+  ('H17UP','H17UP','Scaffalature H',270),
+  ('H18','H18','Scaffalature H',280),
+  ('H_A','H-A','Scaffalature H',290),
+  ('H_B','H-B','Scaffalature H',300),
+  ('HANGAR_CASSA_20','HANGAR CASSA 20','Hangar casse',310),
+  ('HANGAR_CASSA_21','HANGAR CASSA 21','Hangar casse',320),
+  ('HANGAR_CASSA_22','HANGAR CASSA 22','Hangar casse',330),
+  ('HANGAR_CASSA_23','HANGAR CASSA 23','Hangar casse',340),
+  ('HANGAR_CASSA_24','HANGAR CASSA 24','Hangar casse',350),
+  ('HANGAR_CASSA_25','HANGAR CASSA 25','Hangar casse',360),
+  ('CAPANNO_ATTREZZI','CAPANNO ATTREZZI','Esterno e altro',370),
+  ('LOGGIA_1','LOGGIA#1','Logge',380),
+  ('LOGGIA_2','LOGGIA#2','Logge',390),
+  ('LOGGIA_3','LOGGIA#3','Logge',400),
+  ('LOGGIA_4','LOGGIA#4','Logge',410),
+  ('LOGGIA_5','LOGGIA#5','Logge',420),
+  ('LOGGIA_6','LOGGIA#6','Logge',430),
+  ('LOGGIA_7','LOGGIA#7','Logge',440),
+  ('LOGGIA_8','LOGGIA#8','Logge',450),
+  ('LOGGIA_9','LOGGIA#9','Logge',460),
+  ('LOGGIA_10','LOGGIA#10','Logge',470),
+  ('LOGGIA_11','LOGGIA#11','Logge',480),
+  ('LOGGIA_12','LOGGIA#12','Logge',490),
+  ('PIAZZALE','PIAZZALE','Esterno e altro',500),
+  ('A','A','Altre zone',510),
+  ('TIVOLI','TIVOLI (sede)','Sede Tivoli',520)
+on conflict (cod) do nothing;
+-- zone già usate nelle giacenze ma non in elenco (sicurezza)
+insert into public.zone (cod, nome, gruppo, ord)
+select distinct k, replace(k,'_',' '), 'Altre zone', 9000 from public.articoli, jsonb_object_keys(g) k
+where k ~ '^[A-Z0-9_]+$' on conflict (cod) do nothing;
+
+alter table public.zone enable row level security;
+drop policy if exists zone_sel on public.zone;
+drop policy if exists zone_ins on public.zone;
+drop policy if exists zone_del on public.zone;
+create policy zone_sel on public.zone for select using (public.puo_vedere());
+create policy zone_ins on public.zone for insert with check (public.mio_ruolo() = 'admin');
+create policy zone_del on public.zone for delete using (public.mio_ruolo() = 'admin');
+revoke all on public.zone from anon;
+revoke update, truncate, references, trigger on public.zone from authenticated;
+grant select, insert, delete on public.zone to authenticated;
+
+create or replace function public.trg_zone() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if tg_op = 'INSERT' then
+    new.nome := btrim(new.nome); new.gruppo := coalesce(nullif(btrim(new.gruppo),''),'Altre zone');
+    new.creato_da := public.mio_nome(); new.creato_il := now();
+    if new.ord = 0 then select coalesce(max(ord),0) + 10 into new.ord from public.zone; end if;
+    if exists (select 1 from public.zone where upper(nome) = upper(new.nome)) then raise exception 'Esiste già una zona chiamata %', new.nome; end if;
+    perform public.scrivi_registro('zona', null, null, new.nome || ' (' || new.gruppo || ')');
+    return new;
+  end if;
+  select count(*) into n from public.articoli where coalesce((g ->> old.cod)::numeric, 0) <> 0;
+  if n > 0 then raise exception 'La zona % non è vuota: % articoli hanno giacenza qui. Spostali prima di eliminarla.', old.nome, n; end if;
+  update public.articoli set g = g - old.cod where g ? old.cod;
+  perform public.scrivi_registro('zonadel', null, null, old.nome || ' (' || old.gruppo || ')');
+  return old;
+end $$;
+drop trigger if exists zone_trg on public.zone;
+create trigger zone_trg before insert or delete on public.zone
+  for each row execute function public.trg_zone();
+
+do $$ begin
+  begin alter publication supabase_realtime add table public.zone; exception when duplicate_object then null; end;
+end $$;
