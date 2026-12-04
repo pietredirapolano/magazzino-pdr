@@ -54,7 +54,7 @@ function loginForm(mode){const m=mode||"in";
  const t={in:"Accedi",up:"Registrati",rec:"Recupera la password",nuova:"Nuova password"}[m];
  $("lf").innerHTML=`<h2 style="font-size:28px">${t}</h2>
  ${m==="in"?`<p class="note" style="margin:6px 0 4px">Entra con l'email e la password con cui ti sei registrato.</p>`:""}
- ${m==="up"?`<p class="note" style="margin:6px 0 4px">Dopo la registrazione ricevi un'email di conferma. Poi l'amministratore ti assegna il ruolo.</p>`:""}
+ ${m==="up"?`<p class="note" style="margin:6px 0 4px">Dopo la registrazione entri subito; vedrai i dati quando l'amministratore ti avrà assegnato il ruolo.</p>`:""}
  ${m==="rec"?`<p class="note" style="margin:6px 0 4px">Ti mandiamo un'email con il link per impostare una nuova password.</p>`:""}
  <form id="lform">
  ${m==="up"?`<label for="lN">Nome e cognome</label><input id="lN" autocomplete="name" required>`:""}
@@ -66,7 +66,7 @@ function loginForm(mode){const m=mode||"in";
  $("lform").onsubmit=async ev=>{ev.preventDefault();$("lErr").textContent="";$("lOk").textContent="";const b=ev.submitter||$("lform").querySelector("button");b.disabled=true;
   try{const email=$("lE")?.value.trim(),pw=$("lP")?.value;
    if(m==="in"){const{error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
-   else if(m==="up"){const{error}=await sb.auth.signUp({email,password:pw,options:{data:{nome:$("lN").value.trim()},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;$("lOk").textContent="Fatto. Controlla la tua email e apri il link di conferma, poi accedi.";}
+   else if(m==="up"){const{data,error}=await sb.auth.signUp({email,password:pw,options:{data:{nome:$("lN").value.trim()},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data?.session){location.reload();return}$("lOk").textContent="Fatto. Controlla la tua email e apri il link di conferma, poi accedi.";}
    else if(m==="rec"){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;$("lOk").textContent="Se l'email è registrata, è in arrivo il link per la nuova password.";}
    else{const{error}=await sb.auth.updateUser({password:pw});if(error)throw error;toast("Password aggiornata");start()}
   }catch(e){$("lErr").textContent=traduci(errMsg(e))}finally{b.disabled=false}};
