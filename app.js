@@ -7,7 +7,7 @@ const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
-const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",ordmag:"Magazzino d'arrivo cambiato"};
+const COSA={ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat("it-IT",{maximumFractionDigits:2});
@@ -20,6 +20,7 @@ const errMsg=e=>(e&&(e.message||e.error_description||e.msg))||String(e||"errore"
 
 /* ---------- stato ---------- */
 let sb=null,me=null,MYNAME="",ROLE="attesa",PROF=[],ARTS=[],MATS=[],IMPS=[],ORDS=[],MOVS=[],REG=[];
+let FORN=[],FM=[],fSel=null;
 let sel=null,filt="",tipo="carico",posSel="",edit=false,matSel=null,zSel=null,busy=false;
 const P={ops:()=>({admin:["carico","scarico","impegnativa","ordine","conta"],pdr:["carico","scarico","impegnativa","ordine","conta"],agente:["impegnativa"]}[ROLE]||[]),
  staff:()=>ROLE==="admin"||ROLE==="pdr",code:()=>ROLE==="admin",imp:()=>["admin","pdr","agente"].includes(ROLE),adm:()=>ROLE==="admin"};
@@ -83,12 +84,13 @@ async function loadAll(){
  IMPS=P.imp()?await q(sb.from("impegnative").select("*").order("creato_il")):[];
  ORDS=P.staff()?await q(sb.from("ordini").select("*")):await q(sb.from("v_arrivi").select("*"));
  if(P.staff()){[MOVS,REG]=await Promise.all([q(sb.from("movimenti").select("*").order("ts",{ascending:false}).limit(300)),q(sb.from("registro").select("*").order("ts",{ascending:false}).limit(300))])}
+ if(P.staff()){[FORN,FM]=await Promise.all([q(sb.from("fornitori").select("*")).catch(()=>[]),q(sb.from("fornitore_materiali").select("*")).catch(()=>[])]);FORN.sort((x,y)=>x.nome.localeCompare(y.nome,"it",{numeric:true}))}
  if(P.adm())PROF=await q(sb.from("profili").select("*").order("creato_il"));
  render()}
 let rt=null;const ricarica=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().catch(e=>console.error(e)),400)};
 function render(){kpis();ordSel();chips();sub();list();
  if(sel&&!busy&&!edit&&sel!=="__new"&&ARTS.some(x=>x.id===sel)){const keep=["fp","fv","fc","fq","fn","ff","fr","fd"].map(i=>[i,$(i)?.value]),km=document.querySelector("input[name=fmag]:checked")?.value;detail();keep.forEach(([i,v])=>{if($(i)&&v!=null)$(i).value=v});if(km){const r=document.querySelector(`input[name=fmag][value="${km}"]`);if(r)r.checked=true}preview()}
- if(!$("vT").hidden)mats();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti()}
+ if(!$("vT").hidden)mats();if(!$("vF").hidden)forns();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti()}
 
 function kpis(){if(!P.staff()){$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>disp(a)>0).length}</b>disponibili</span>`;return}$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>fis(a)>0).length}</b>con giacenza</span><span><b>${ARTS.filter(a=>a.foto).length}</b>con foto</span><span><b>${ARTS.filter(a=>impT(a)>0).length}</b>con impegnative</span><span><b>${ARTS.filter(a=>ordT(a)>0).length}</b>in arrivo</span>`}
 function chips(){const t=[...new Set(ARTS.map(a=>a.tip).filter(Boolean))].sort();
@@ -222,7 +224,7 @@ function detail(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("co
  <form id="op">
   ${needPos?`<label for="fp">Posizione</label><select id="fp"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}" ${k===posSel?"selected":""}>${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select>`:""}
  ${tipo==="impegnativa"?`<div class="row2"><div><label for="fv">Venditore / agente</label><input id="fv" list="dlV" autocomplete="off" value="${esc(ROLE==="agente"?MYNAME:"")}">${dl_("dlV",[...new Set([...VEND,MYNAME].filter(Boolean))])}</div><div><label for="fc">Conferma d'ordine</label><input id="fc" placeholder="es. CO 245/26"></div></div>`:""}
- ${tipo==="ordine"?`<div class="row2"><div><label for="ff">Fornitore</label><input id="ff" list="dlFo" autocomplete="off" placeholder="es. CEMAR">${dl_("dlFo",[...new Set([...ARTS.map(x=>x.sc),...ORDS.map(o=>o.fornitore)].filter(v=>v&&!["SECONDA","Battiscopa","CHIARO"].includes(v)))].sort())}</div><div><label for="fr">Rif. ordine (facoltativo)</label><input id="fr" placeholder="es. OF 112/26"></div></div><label>Arriva al magazzino di</label><div class="magseg" id="fmag" role="radiogroup">${Object.entries(MAG).map(([k,l])=>`<label class="segb"><input type="radio" name="fmag" value="${k}"> ${l}</label>`).join("")}</div><label for="fd">Data presunta di merce disponibile</label><input id="fd" type="date" min="${isoOggi()}">`:""}
+ ${tipo==="ordine"?`<div class="row2"><div><label for="ff">Fornitore</label>${FORN.length?`<select id="ff"><option value="">— scegli —</option>${(()=>{const mf=new Set(FM.filter(x=>x.mat===a.mat).map(x=>x.forn));const s=FORN.filter(f=>mf.has(f.id)),o=FORN.filter(f=>!mf.has(f.id));return (s.length?`<optgroup label="Forniscono ${esc(a.mat)}">${s.map(f=>`<option>${esc(f.nome)}</option>`).join("")}</optgroup><optgroup label="Altri fornitori">`:"")+o.map(f=>`<option>${esc(f.nome)}</option>`).join("")+(s.length?"</optgroup>":"")})()}</select>${P.adm()?"":`<p class="note" style="margin:4px 0 0">Manca un fornitore? Chiedi all'amministratore di aggiungerlo.</p>`}`:`<input id="ff" autocomplete="off" placeholder="es. CEMAR">`}</div><div><label for="fr">Rif. ordine (facoltativo)</label><input id="fr" placeholder="es. OF 112/26"></div></div><label>Arriva al magazzino di</label><div class="magseg" id="fmag" role="radiogroup">${Object.entries(MAG).map(([k,l])=>`<label class="segb"><input type="radio" name="fmag" value="${k}"> ${l}</label>`).join("")}</div><label for="fd">Data presunta di merce disponibile</label><input id="fd" type="date" min="${isoOggi()}">`:""}
  <label for="fq">${tipo==="conta"?"Quantità contata":"Quantità"} (${u||"unità"})</label><input id="fq" inputmode="decimal" autocomplete="off" placeholder="0">
  <label for="fn">Nota (facoltativa)</label><input id="fn" placeholder="${tipo==="carico"?"es. DDT fornitore":tipo==="scarico"?"es. cliente / DDT":tipo==="ordine"?"es. container, conferma fornitore":""}">
  <div class="prev" id="pv"></div>
@@ -282,6 +284,59 @@ function matFoto(m){return `<div class="mph"><div><div class="ph">${m.foto?`<img
  ${P.staff()?`<div class="btnrow"><label class="sm fb">Scatta foto<input type="file" accept="image/*" capture="environment" hidden data-mup></label><label class="sm fb">Da file<input type="file" accept="image/*" hidden data-mup></label>${m.foto&&P.adm()?`<button class="sm" id="mfotoX" style="flex:1;border-color:var(--sca);color:var(--sca)">Rimuovi foto</button>`:""}</div>`:""}</div>
  <div><h2 style="font-size:26px">${esc(m.cod)}</h2><p style="margin:4px 0">${esc(m.nome||"")}</p>${m.note?`<p class="note">${esc(m.note)}</p>`:""}${m.link||m.album?`<div class="btnrow">${linkBtn(m.link)}${linkBtn(m.album,"Album foto")}</div>`:""}${m.foto_il&&P.staff()?`<p class="note">Foto di ${esc(m.foto_chi||"—")} del ${new Date(m.foto_il).toLocaleDateString("it-IT")}</p>`:""}</div></div>`}
 let matDisp=false;
+const matForn=m=>{const fs=FM.filter(x=>x.mat===m.cod).map(x=>FORN.find(f=>f.id===x.forn)).filter(Boolean);return `<h3 style="margin:16px 0 6px">Fornitori</h3>${fs.length?`<div class="btnrow" style="flex-wrap:wrap">${fs.map(f=>`<button class="sm" data-gof="${f.id}">${esc(f.nome)}</button>`).join("")}</div>`:`<p class="note">Nessun fornitore collegato. Collegalo dalla scheda del fornitore (linguetta Fornitori).</p>`}`};
+
+/* ---------- fornitori ---------- */
+const ordForn=f=>ORDS.filter(o=>String(o.fornitore||"").trim().toUpperCase()===f.nome.toUpperCase());
+function forns(){const qq=$("qf").value.trim().toLowerCase();$("newF").hidden=!P.adm();
+ const r=FORN.filter(f=>!qq||[f.nome,f.contatto,f.email,f.note,...FM.filter(x=>x.forn===f.id).map(x=>x.mat+" "+(matOf(x.mat)?.nome||""))].join(" ").toLowerCase().includes(qq));
+ $("cntF").textContent=`${FORN.length} fornitori`;
+ $("forns").innerHTML=r.map(f=>{const nm=FM.filter(x=>x.forn===f.id).length,no=ordForn(f).length;return `<tr class="cl" data-fo="${f.id}" aria-current="${f.id===fSel}"><td><b>${esc(f.nome)}</b>${f.contatto?`<br><span class="note">${esc(f.contatto)}</span>`:""}</td><td class="num">${nm}</td><td class="num">${no||""}</td></tr>`}).join("")||`<tr><td colspan="3" class="note">${FORN.length?"Nessun fornitore trovato.":"Nessun fornitore ancora."}</td></tr>`;
+ fornForm()}
+function fornForm(){const el=$("fF"),f=FORN.find(x=>x.id===fSel);
+ if(fSel==="__new"&&P.adm()){el.innerHTML=`<h2 style="font-size:20px">Nuovo fornitore</h2><p class="note" style="margin:4px 0 0">Resterà registrato chi lo ha aggiunto e quando.</p>${fornCampi({})}<p class="err" id="fE"></p><button class="go" id="fOk">Aggiungi fornitore</button><button class="go alt" id="fNo">Annulla</button>`;$("fN").focus();return}
+ if(!f){el.innerHTML=`<h2 style="font-size:20px">Fornitori</h2><p class="note">Tocca un fornitore per vedere i materiali che ci fornisce e gli ordini in arrivo.${P.adm()?" Con «+ Fornitore» ne aggiungi uno nuovo.":""}</p>`;return}
+ const mats_=FM.filter(x=>x.forn===f.id).map(x=>matOf(x.mat)||{cod:x.mat}).sort((x,y)=>String(x.cod).localeCompare(String(y.cod),"it",{numeric:true}));
+ const gia=new Set(mats_.map(m=>m.cod)),ords=ordForn(f);
+ const sugg=[...new Set(ords.map(o=>ARTS.find(a=>a.id===o.art)?.mat).filter(c=>c&&!gia.has(c)))];
+ const oggi=isoOggi();
+ el.innerHTML=`<h2 style="font-size:26px">${esc(f.nome)}</h2>
+ <p class="note" style="margin:4px 0 0">Aggiunto da ${esc(f.creato_chi||"—")}${f.creato_il?" il "+when(f.creato_il):""}${f.mod_il?` · modificato da ${esc(f.mod_chi||"—")} il ${when(f.mod_il)}`:""}</p>
+ <h3 style="margin:16px 0 6px">Materiali che ci fornisce (${mats_.length})</h3>
+ ${mats_.length?`<table class="stack mt"><tbody>${mats_.map(m=>`<tr><td>${m.foto?`<img class="mth" src="${esc(fotoUrl(m.foto))}" alt="" loading="lazy">`:`<span class="mth no"></span>`}</td><td><button class="matlink" data-gomat="${esc(m.cod)}"><b>${esc(m.cod)}</b></button></td><td>${esc(m.nome||"")}</td><td class="num">${ARTS.filter(a=>a.mat===m.cod).length} art.</td><td style="text-align:right"><button class="sm" data-fmx="${esc(m.cod)}" aria-label="Scollega ${esc(m.cod)}">Togli</button></td></tr>`).join("")}</tbody></table>`:`<p class="note">Nessun materiale collegato.</p>`}
+ ${sugg.length?`<p class="note" style="margin:8px 0 4px">Dagli ordini in arrivo risultano anche:</p><div class="btnrow" style="flex-wrap:wrap">${sugg.map(c=>`<button class="sm" data-fma="${esc(c)}">+ ${esc(c)}${matOf(c)?.nome?" — "+esc(matOf(c).nome):""}</button>`).join("")}</div>`:""}
+ <div class="row2" style="margin-top:8px;align-items:end"><div><label for="fmS">Collega un materiale</label><select id="fmS"><option value="">— scegli —</option>${MATS.filter(m=>!gia.has(m.cod)).map(m=>`<option value="${esc(m.cod)}">${esc(m.cod)}${m.nome?" — "+esc(m.nome):""}</option>`).join("")}</select></div><div><button class="sm" id="fmAdd" style="min-height:44px;width:100%">Collega materiale</button></div></div>
+ <h3 style="margin:18px 0 6px">Ordini in arrivo (${ords.length})</h3>
+ ${ords.length?`<table class="stack"><thead><tr><th>Arrivo previsto</th><th>Articolo</th><th>Arriva a</th><th class="num">Quantità</th></tr></thead><tbody>${ords.sort((x,y)=>String(x.data_prevista).localeCompare(String(y.data_prevista))).map(o=>{const a=ARTS.find(x=>x.id===o.art);return a?`<tr class="cl" data-fart="${esc(a.id)}"><td class="${o.data_prevista&&o.data_prevista<oggi?"late":""}">${esc(dtL(o.data_prevista))}</td><td><b>${esc(a.n)}</b><br><span class="note">${esc([a.cod,a.mat,o.rif].filter(Boolean).join(" · "))}</span></td><td>${o.magazzino?MAG[o.magazzino]:"—"}</td><td class="num">${fmt(o.q)} ${esc(umL(a.um))}</td></tr>`:""}).join("")}</tbody></table>`:`<p class="note">Nessun ordine aperto con questo fornitore.</p>`}
+ <h3 style="margin:18px 0 0">Dati del fornitore</h3>${fornCampi(f)}<p class="err" id="fE"></p>
+ <button class="go" id="fOk">Salva dati</button>${P.adm()?'<button class="go alt" id="fDel" style="border-color:var(--sca);color:var(--sca)">Elimina fornitore</button><div id="fDelBox"></div>':""}`}
+const fornCampi=f=>`<label for="fN">Nome</label><input id="fN" value="${esc(f.nome||"")}" placeholder="es. CEMAR" ${f.id&&!P.adm()?"readonly":""}>${f.id&&!P.adm()?'<p class="note" style="margin:4px 0 0">Solo l\'amministratore può cambiare il nome.</p>':""}
+ <div class="row2"><div><label for="fCo">Referente</label><input id="fCo" value="${esc(f.contatto||"")}" placeholder="es. Mario Bianchi"></div><div><label for="fTe">Telefono</label><input id="fTe" type="tel" value="${esc(f.telefono||"")}"></div></div>
+ <label for="fEm">Email</label><input id="fEm" type="email" value="${esc(f.email||"")}">
+ <label for="fNt">Note</label><input id="fNt" value="${esc(f.note||"")}" placeholder="condizioni, tempi di consegna…">`;
+async function saveForn(){const E=$("fE");E.textContent="";const f=FORN.find(x=>x.id===fSel);
+ const v={nome:$("fN").value.trim().replace(/\s+/g," "),contatto:$("fCo").value.trim()||null,telefono:$("fTe").value.trim()||null,email:$("fEm").value.trim()||null,note:$("fNt").value.trim()||null};
+ if(!v.nome){E.textContent="Il nome è obbligatorio.";return}
+ if(FORN.some(x=>x.id!==f?.id&&x.nome.toUpperCase()===v.nome.toUpperCase())){E.textContent="Esiste già un fornitore con questo nome.";return}
+ const b=$("fOk");b.disabled=true;
+ try{if(!f){const{data,error}=await sb.from("fornitori").insert(v).select("id");if(error)throw error;fSel=data?.[0]?.id??null;toast(`Fornitore ${v.nome} aggiunto`)}
+  else{if(!P.adm())delete v.nome;if(Object.keys(v).every(k=>(v[k]??null)===(f[k]??null))){b.disabled=false;return}
+   const{error}=await sb.from("fornitori").update(v).eq("id",f.id);if(error)throw error;toast("Dati salvati")}
+  await loadAll()}
+ catch(e){E.textContent="Non salvato: "+errMsg(e);b.disabled=false}}
+async function fornMat(cod,add){const f=FORN.find(x=>x.id===fSel);if(!f||!cod)return;
+ try{const{error}=add?await sb.from("fornitore_materiali").insert({forn:f.id,mat:cod}):await sb.from("fornitore_materiali").delete().eq("forn",f.id).eq("mat",cod);if(error)throw error;
+  toast(add?`${cod} collegato a ${f.nome}`:`${cod} tolto da ${f.nome}`);await loadAll()}
+ catch(e){toast("Non salvato: "+errMsg(e))}}
+function eliminaForn(){const f=FORN.find(x=>x.id===fSel);if(!f||!P.adm())return;const no=ordForn(f).length,nm=FM.filter(x=>x.forn===f.id).length;
+ $("fDelBox").innerHTML=`<div class="prev" style="border:1px solid var(--sca)"><b style="font-size:16px;font-family:inherit">Eliminare il fornitore ${esc(f.nome)}?</b>
+ ${nm?`<p class="note" style="margin:6px 0">Verranno scollegati ${nm} materiali.</p>`:""}${no?`<p class="err" style="margin:6px 0">Ha ${no} ${no===1?"ordine aperto":"ordini aperti"}: restano in arrivo con il suo nome, ma non potrai fare nuovi ordini a questo fornitore.</p>`:""}
+ <p class="note" style="margin:6px 0">L'eliminazione non si può annullare; nel registro resta chi l'ha fatta.</p>
+ <div class="btnrow"><button class="sm" id="fDelOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, elimina</button><button class="sm" id="fDelNo">Annulla</button></div></div>`}
+async function eliminaFornOk(){const f=FORN.find(x=>x.id===fSel);if(!f||!P.adm())return;$("fDelOk").disabled=true;
+ try{const{data,error}=await sb.from("fornitori").delete().eq("id",f.id).select("id");if(error)throw error;if(!data?.length)throw new Error("eliminazione non consentita");
+  toast(`Fornitore ${f.nome} eliminato`);fSel=null;await loadAll()}
+ catch(e){toast("Non eliminato: "+errMsg(e));$("fDelOk").disabled=false}}
 function matArts(m){const tutti=ARTS.filter(a=>a.mat===m.cod),r=tutti.filter(a=>!matDisp||disp(a)>0).sort((x,y)=>String(x.tip).localeCompare(String(y.tip),"it")||String(x.n).localeCompare(String(y.n),"it"));
  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 6px"><h3 style="margin:0">Articoli con questo materiale (${matDisp?r.length+" di "+tutti.length:tutti.length})</h3><div class="chips" style="padding:0"><button class="dchip" data-md="1" aria-pressed="${matDisp}">Disponibile</button></div></div>${r.length?`<ul class="list">${r.map(a=>`<li><button class="it${a.foto?" wf":""}" data-ma="${esc(a.id)}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span></span><span class="q">${fmt(P.staff()?fis(a):disp(a))} ${esc(umL(a.um))}<small>${P.staff()?"disp. "+fmt(disp(a)):"disponibile"}</small></span></button></li>`).join("")}</ul>`:`<p class="note">${matDisp&&tutti.length?"Nessun articolo disponibile con questo materiale.":"Nessun articolo usa ancora questo materiale."}</p>`}`}
 function matForm(){const m=MATS.find(x=>x.cod===matSel);
@@ -297,7 +352,7 @@ function matForm(){const m=MATS.find(x=>x.cod===matSel);
  <label for="mA">Album Google Foto (facoltativo)</label><input id="mA" type="url" inputmode="url" value="${esc(m?.album||"")}" placeholder="https://photos.app.goo.gl/…">
  <p class="note" style="margin:4px 0 0">In Google Foto: apri l'album → Condividi → Crea link, poi incollalo qui.</p>
  <p class="err" id="mE"></p>
- <button class="go" id="mOk">${m?"Salva materiale":"Aggiungi materiale"}</button>${m?'<button class="go alt" id="mNo">Nuovo materiale</button>':""}${m&&P.adm()?'<button class="go alt" id="mDel" style="border-color:var(--sca);color:var(--sca)">Elimina materiale</button><div id="mDelBox"></div>':""}${m?matArts(m):""}`;
+ <button class="go" id="mOk">${m?"Salva materiale":"Aggiungi materiale"}</button>${m?'<button class="go alt" id="mNo">Nuovo materiale</button>':""}${m&&P.adm()?'<button class="go alt" id="mDel" style="border-color:var(--sca);color:var(--sca)">Elimina materiale</button><div id="mDelBox"></div>':""}${m?matForn(m)+matArts(m):""}`;
  if(m)$("matF").insertAdjacentHTML("afterbegin",`<div id="mBox"></div>`+matFoto(m))}
 async function saveMat(){if(!P.staff())return;const E=$("mE");E.textContent="";const m=MATS.find(x=>x.cod===matSel);
  const cod=$("mC").value.trim().toUpperCase(),nome=$("mN").value.trim(),note=$("mO").value.trim(),link=normLink($("mL").value),album=normLink($("mA").value);
@@ -409,9 +464,9 @@ $("expM").onclick=()=>dl("Movimenti magazzino.csv",[["Data","Chi","Operazione","
 $("expT").onclick=()=>dl("Materiali.csv",[["Codice","Nome","Note","Aggiunto da","Data"],...MATS.map(m=>[m.cod,m.nome,m.note,m.creato_chi||"Importazione",m.creato_il?new Date(m.creato_il).toLocaleDateString("it-IT"):""])]);
 
 /* ---------- navigazione ed eventi ---------- */
-const VIEWS=[["A","vA"],["T","vT"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["U","vU"]];
+const VIEWS=[["A","vA"],["T","vT"],["F","vF"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["U","vU"]];
 function views(w){$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
-const tab=w=>{views(w);({T:mats,Z:zones,O:ordini,M:movs,U:utenti})[w]?.()};
+const tab=w=>{views(w);({T:mats,F:forns,Z:zones,O:ordini,M:movs,U:utenti})[w]?.()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("q").addEventListener("input",list);$("ord").addEventListener("change",e=>{ORD=e.target.value;list()});$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
 $("chips").addEventListener("click",e=>{if(e.target.closest("[data-d]")){soloDisp=!soloDisp;chips();sub();list();return}const b=e.target.closest("[data-f]");if(!b)return;if(filt!==b.dataset.f)SUB={};filt=b.dataset.f;chips();sub();list()});
@@ -452,8 +507,19 @@ $("colR").addEventListener("submit",e=>e.preventDefault());
 $("colR").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("#op input")){e.preventDefault();if(!$("gob").disabled)submit()}});
 $("lb").onclick=()=>{$("lb").hidden=true};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").hidden=true});
+$("qf").addEventListener("input",forns);
+$("newF").onclick=()=>{fSel="__new";forns();if(innerWidth<900)$("fF").scrollIntoView({behavior:"smooth"})};
+$("forns").addEventListener("click",e=>{const r=e.target.closest("[data-fo]");if(!r)return;fSel=+r.dataset.fo;forns();if(innerWidth<900)$("fF").scrollIntoView({behavior:"smooth"})});
+$("fF").addEventListener("click",e=>{const t=e.target;
+ if(t.closest("#fOk")){saveForn();return}if(t.closest("#fNo")){fSel=null;forns();return}
+ if(t.closest("#fDel")){eliminaForn();return}if(t.closest("#fDelNo")){$("fDelBox").innerHTML="";return}if(t.closest("#fDelOk")){eliminaFornOk();return}
+ if(t.closest("#fmAdd")){fornMat($("fmS").value,true);return}
+ const x=t.closest("[data-fmx]");if(x){fornMat(x.dataset.fmx,false);return}
+ const s=t.closest("[data-fma]");if(s){fornMat(s.dataset.fma,true);return}
+ const gm=t.closest("[data-gomat]");if(gm){matSel=gm.dataset.gomat;matDisp=false;$("qm").value="";tab("T");if(innerWidth<900)$("matF").scrollIntoView();return}
+ const ar=t.closest("[data-fart]");if(ar){posSel="";apri(ar.dataset.fart)}});
 $("mats").addEventListener("click",e=>{const r=e.target.closest("[data-m]");if(!r)return;matSel=r.dataset.m;matForm();if(innerWidth<900)$("matF").scrollIntoView({behavior:"smooth"})});
-$("matF").addEventListener("click",e=>{const t=e.target;if(t.closest("#mOk"))saveMat();if(t.closest("#mNo")){matSel=null;matForm()}
+$("matF").addEventListener("click",e=>{const t=e.target;const gf=t.closest("[data-gof]");if(gf){fSel=+gf.dataset.gof;$("qf").value="";tab("F");return}if(t.closest("#mOk"))saveMat();if(t.closest("#mNo")){matSel=null;matForm()}
  if(t.closest("#mphI")){const l=$("lb");l.querySelector("img").src=t.closest("#mphI").src;l.hidden=false}
  if(t.closest("#mfotoX"))rimuoviFotoMat();if(t.closest("#mfotoNo"))$("mBox").innerHTML="";if(t.closest("#mfotoOk"))rimuoviFotoMatOk();
  if(t.closest("[data-md]")){matDisp=!matDisp;matForm();return}
@@ -483,7 +549,7 @@ async function start0(){
  const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>`;
  if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
   $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Quando lo farà, ricarica questa pagina.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;return}
- $("nav").hidden=false;$("tabM").hidden=!P.staff();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("newA").hidden=!P.staff();
+ $("nav").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("newA").hidden=!P.staff();
  $("tabE").hidden=!P.staff();if(!P.staff()){$("tabO").hidden=true;$("tabZ").hidden=true;$("exp").textContent="Scarica CSV disponibilità";$("exp").previousElementSibling.textContent="Scarica un file CSV con un articolo per riga: dati della scheda e disponibilità totale. Si apre con LibreOffice o Excel."}
  tab("A");$("kp").innerHTML="<span>Caricamento…</span>";
  try{await loadAll()}catch(e){$("kp").innerHTML=`<span class="err">Errore di lettura: ${esc(errMsg(e))}</span>`;return}

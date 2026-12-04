@@ -401,6 +401,10 @@ begin
   if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
   if p_q is null or p_q <= 0 then raise exception 'Quantità non valida'; end if;
   if coalesce(trim(p_fornitore),'') = '' then raise exception 'Indica il fornitore'; end if;
+  if to_regclass('public.fornitori') is not null and exists (select 1 from public.fornitori) then
+    select nome into p_fornitore from public.fornitori where upper(btrim(nome)) = upper(btrim(p_fornitore));
+    if not found then raise exception 'Fornitore non in elenco: chiedi all''amministratore di aggiungerlo'; end if;
+  end if;
   if p_data is null then raise exception 'Indica la data presunta'; end if;
   select * into a from public.articoli where id = p_art;
   if not found then raise exception 'Articolo non trovato'; end if;
@@ -691,3 +695,110 @@ end $$;
 
 -- pulizia: righe "Nuova zona" scritte dalla prima installazione (senza utente)
 delete from public.registro where cosa = 'zona' and uid is null;
+
+-- ---------- fornitori (aggiunti ed eliminati solo dall'amministratore) e materiali che forniscono ----------
+create table if not exists public.fornitori (
+  id bigint generated always as identity primary key,
+  nome text not null check (btrim(nome) <> ''),
+  contatto text, telefono text, email text, note text,
+  creato_il timestamptz not null default now(), creato_chi text,
+  mod_il timestamptz, mod_chi text
+);
+create unique index if not exists fornitori_nome_uq on public.fornitori (upper(btrim(nome)));
+create table if not exists public.fornitore_materiali (
+  forn bigint not null references public.fornitori(id) on delete cascade,
+  mat text not null references public.materiali(cod) on update cascade on delete cascade,
+  creato_il timestamptz not null default now(), creato_chi text,
+  primary key (forn, mat)
+);
+alter table public.fornitori enable row level security;
+alter table public.fornitore_materiali enable row level security;
+drop policy if exists forn_sel on public.fornitori;
+drop policy if exists forn_ins on public.fornitori;
+drop policy if exists forn_upd on public.fornitori;
+drop policy if exists forn_del on public.fornitori;
+create policy forn_sel on public.fornitori for select using (public.is_staff());
+create policy forn_ins on public.fornitori for insert with check (public.mio_ruolo() = 'admin');
+create policy forn_upd on public.fornitori for update using (public.is_staff()) with check (public.is_staff());
+create policy forn_del on public.fornitori for delete using (public.mio_ruolo() = 'admin');
+drop policy if exists fm_sel on public.fornitore_materiali;
+drop policy if exists fm_ins on public.fornitore_materiali;
+drop policy if exists fm_del on public.fornitore_materiali;
+create policy fm_sel on public.fornitore_materiali for select using (public.is_staff());
+create policy fm_ins on public.fornitore_materiali for insert with check (public.is_staff());
+create policy fm_del on public.fornitore_materiali for delete using (public.is_staff());
+revoke all on public.fornitori, public.fornitore_materiali from anon;
+revoke truncate, references, trigger on public.fornitori, public.fornitore_materiali from authenticated;
+revoke update on public.fornitore_materiali from authenticated;
+grant select, insert, update, delete on public.fornitori to authenticated;
+grant select, insert, delete on public.fornitore_materiali to authenticated;
+
+-- fornitori già presenti negli ordini e nei movimenti
+insert into public.fornitori (nome, creato_chi)
+select min(n), 'Importazione' from (
+  select btrim(fornitore) n from public.ordini
+  union all select btrim(v) from public.movimenti where t in ('ordine','arrivo','ordann')
+) s where coalesce(n,'') <> '' and not exists (select 1 from public.fornitori f where upper(btrim(f.nome)) = upper(s.n))
+group by upper(n);
+
+create or replace function public.trg_fornitori() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare d text := '';
+begin
+  if tg_op = 'INSERT' then
+    new.nome := btrim(new.nome); new.creato_il := now();
+    if auth.uid() is not null then
+      new.creato_chi := public.mio_nome();
+      perform public.scrivi_registro('fornitore', null, null, new.nome);
+    end if;
+    return new;
+  elsif tg_op = 'UPDATE' then
+    new.nome := btrim(new.nome); new.id := old.id; new.creato_il := old.creato_il; new.creato_chi := old.creato_chi;
+    if new.nome is distinct from old.nome then
+      if public.mio_ruolo() <> 'admin' then raise exception 'Solo l''amministratore può cambiare il nome del fornitore'; end if;
+      update public.ordini set fornitore = new.nome where upper(btrim(fornitore)) = upper(old.nome);
+      d := d || 'nome: ' || old.nome || ' → ' || new.nome || '; ';
+    end if;
+    if new.contatto is distinct from old.contatto then d := d || 'contatto: ' || coalesce(new.contatto,'tolto') || '; '; end if;
+    if new.telefono is distinct from old.telefono then d := d || 'telefono: ' || coalesce(new.telefono,'tolto') || '; '; end if;
+    if new.email is distinct from old.email then d := d || 'email: ' || coalesce(new.email,'tolta') || '; '; end if;
+    if new.note is distinct from old.note then d := d || 'note: ' || coalesce(new.note,'tolte') || '; '; end if;
+    if d = '' then return new; end if;
+    new.mod_il := now(); new.mod_chi := public.mio_nome();
+    perform public.scrivi_registro('fornmod', null, null, new.nome || ': ' || rtrim(d, '; '));
+    return new;
+  end if;
+  perform public.scrivi_registro('forndel', null, null, old.nome ||
+    ' (materiali collegati: ' || (select count(*) from public.fornitore_materiali where forn = old.id) ||
+    ', ordini aperti: ' || (select count(*) from public.ordini where upper(btrim(fornitore)) = upper(old.nome)) || ')');
+  return old;
+end $$;
+drop trigger if exists fornitori_trg on public.fornitori;
+create trigger fornitori_trg before insert or update or delete on public.fornitori
+  for each row execute function public.trg_fornitori();
+
+create or replace function public.trg_forn_mat() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare f text; m text;
+begin
+  if tg_op = 'INSERT' then
+    new.creato_il := now(); new.creato_chi := public.mio_nome();
+    select nome into f from public.fornitori where id = new.forn;
+    select coalesce(nullif(nome,''), '') into m from public.materiali where cod = new.mat;
+    perform public.scrivi_registro('fornmat', null, null, f || ': fornisce ' || new.mat || coalesce(' — ' || nullif(m,''), ''));
+    return new;
+  end if;
+  select nome into f from public.fornitori where id = old.forn;
+  if f is not null and exists (select 1 from public.materiali where cod = old.mat) then
+    perform public.scrivi_registro('fornmat', null, null, f || ': non fornisce più ' || old.mat);
+  end if;
+  return old;
+end $$;
+drop trigger if exists forn_mat_trg on public.fornitore_materiali;
+create trigger forn_mat_trg before insert or delete on public.fornitore_materiali
+  for each row execute function public.trg_forn_mat();
+
+do $$ begin
+  begin alter publication supabase_realtime add table public.fornitori; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.fornitore_materiali; exception when duplicate_object then null; end;
+end $$;
