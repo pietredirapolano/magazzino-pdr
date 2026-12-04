@@ -99,6 +99,9 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 .back{display:none}@media(max-width:899px){.back{display:inline-flex;align-items:center;margin-bottom:10px}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
 
+.ordrow{display:flex;align-items:center;gap:8px;margin:6px 0 4px}.ordrow .note{margin:0;flex:1}
+.ordrow label{margin:0;font-size:11px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
+.ordrow select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 .sub{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0 2px;align-items:end}
 .sub label{margin:0 0 3px;font-size:11px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
 .sub select{min-height:40px;padding:6px 8px;font-size:14px}
@@ -161,7 +164,7 @@ header{position:relative}
   <div class="top"><input id="q" type="search" placeholder="Cerca nome, ID, materiale, formato o posizione (H03)…" aria-label="Cerca articolo"><button class="sm" id="newA" hidden>+ Articolo</button></div>
   <div class="chips" id="chips"></div>
   <div class="sub" id="sub" hidden></div>
-  <p class="note" id="cnt"></p>
+  <div class="ordrow"><p class="note" id="cnt"></p><label for="ord">Ordina</label><select id="ord" aria-label="Ordina articoli"></select></div>
   <ul class="list" id="list"></ul>
  </section>
  <section id="colR"><div class="card"><h2 style="font-size:20px">Seleziona un articolo</h2><p class="note">Tocca un articolo per vedere la scheda (foto, dimensioni, materiale, finitura), le giacenze per posizione e le operazioni.</p></div></section>

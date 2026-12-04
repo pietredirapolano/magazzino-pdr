@@ -83,7 +83,7 @@ async function loadAll(){
  if(P.adm())PROF=await q(sb.from("profili").select("*").order("creato_il"));
  render()}
 let rt=null;const ricarica=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().catch(e=>console.error(e)),400)};
-function render(){kpis();chips();sub();list();
+function render(){kpis();ordSel();chips();sub();list();
  if(sel&&!busy&&!edit&&sel!=="__new"&&ARTS.some(x=>x.id===sel)){const keep=["fp","fv","fc","fq","fn","ff","fr","fd"].map(i=>[i,$(i)?.value]);detail();keep.forEach(([i,v])=>{if($(i)&&v!=null)$(i).value=v});preview()}
  if(!$("vT").hidden)mats();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti()}
 
@@ -92,7 +92,11 @@ function chips(){const t=[...new Set(ARTS.map(a=>a.tip).filter(Boolean))].sort()
  $("chips").innerHTML=`<button aria-pressed="${soloDisp}" data-d="1" class="dchip">Disponibile</button>`+["Tutti",...(P.staff()?["In arrivo","Senza foto"]:[]),...t].map(x=>{const v=x==="Tutti"?"":x==="Senza foto"?"!foto":x==="In arrivo"?"!ord":x;return `<button aria-pressed="${v===filt}" data-f="${esc(v)}">${esc(x)}</button>`}).join("")}
 /* sotto-filtri per tipologia: materiale, finitura, L, H, SP */
 const SUBF=[["mat","Materiale",a=>a.mat],["fin","Finitura",a=>a.fin],["L","L",a=>a.L],["H","H",a=>a.H],["SP","SP",a=>a.SP]];
-let SUB={},soloDisp=false;
+let SUB={},soloDisp=false,ORD="";
+/* ordinamento lista articoli */
+const ORDA=()=>[["","Predefinito"],["d-","Disponibile: più alta"],["d+","Disponibile: più bassa"],...(P.staff()?[["f-","Fisico: più alta"],["f+","Fisico: più bassa"]]:[])];
+function ordSel(){const el=$("ord");if(!ORDA().some(o=>o[0]===ORD))ORD="";el.innerHTML=ORDA().map(([v,t])=>`<option value="${v}" ${v===ORD?"selected":""}>${t}</option>`).join("")}
+const ordina=r=>{if(!ORD)return r;const g=ORD[0]==="f"?fis:disp,s=ORD[1]==="-"?-1:1;return r.slice().sort((a,b)=>s*((g(a)||0)-(g(b)||0))||String(a.n).localeCompare(String(b.n),"it",{numeric:true}))};
 const isTip=()=>filt&&!filt.startsWith("!");
 const passSub=(a,skip)=>SUBF.every(([k,,g])=>k===skip||SUB[k]==null||String(g(a)??"")===SUB[k]);
 const baseTip=a=>(!soloDisp||disp(a)>0)&&(!filt||(filt==="!foto"?!a.foto:filt==="!ord"?ordT(a)>0:a.tip===filt));
@@ -106,8 +110,9 @@ function sub(){const el=$("sub");if(!isTip()){el.hidden=true;el.innerHTML="";ret
   +(Object.values(SUB).some(v=>v!=null)?`<button class="sm rs" id="sfR">Azzera filtri</button>`:"")}
 function list(){const qq=$("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
  const r=ARTS.filter(a=>baseTip(a)&&(!isTip()||passSub(a))&&qq.every(w=>[a.n,a.mat,matOf(a.mat)?.nome,a.cod,a.sc,a.fin,a.tip,form(a),...dove(a).map(x=>x[0])].join(" ").toLowerCase().includes(w)));
+ const r2=ordina(r);
  $("cnt").textContent=r.length+" articoli";
- $("list").innerHTML=r.map(a=>`<li><button class="it${a.foto?" wf":""}" data-id="${esc(a.id)}" aria-current="${a.id===sel}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span>${P.staff()?`<span class="w">${doveH(a)}</span>`:""}</span>${P.staff()?`<span class="q">${fmt(fis(a))} ${esc(umL(a.um))}<small>disp. ${fmt(disp(a))}</small>${ordT(a)?`<small class="o">+${fmt(ordT(a))} dal ${esc(dtL(prossimo(a)))}</small>`:""}</span>`:`<span class="q">${fmt(disp(a))} ${esc(umL(a.um))}<small>disponibile</small></span>`}</button></li>`).join("")||`<li class="note">Nessun articolo trovato.</li>`}
+ $("list").innerHTML=r2.map(a=>`<li><button class="it${a.foto?" wf":""}" data-id="${esc(a.id)}" aria-current="${a.id===sel}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span>${P.staff()?`<span class="w">${doveH(a)}</span>`:""}</span>${P.staff()?`<span class="q">${fmt(fis(a))} ${esc(umL(a.um))}<small>disp. ${fmt(disp(a))}</small>${ordT(a)?`<small class="o">+${fmt(ordT(a))} dal ${esc(dtL(prossimo(a)))}</small>`:""}</span>`:`<span class="q">${fmt(disp(a))} ${esc(umL(a.um))}<small>disponibile</small></span>`}</button></li>`).join("")||`<li class="note">Nessun articolo trovato.</li>`}
 
 /* ---------- scheda articolo ---------- */
 const miss='<span class="miss">da aggiungere</span>';
@@ -378,7 +383,7 @@ const VIEWS=[["A","vA"],["T","vT"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],[
 function views(w){$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
 const tab=w=>{views(w);({T:mats,Z:zones,O:ordini,M:movs,U:utenti})[w]?.()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
-$("q").addEventListener("input",list);$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
+$("q").addEventListener("input",list);$("ord").addEventListener("change",e=>{ORD=e.target.value;list()});$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
 $("chips").addEventListener("click",e=>{if(e.target.closest("[data-d]")){soloDisp=!soloDisp;chips();sub();list();return}const b=e.target.closest("[data-f]");if(!b)return;if(filt!==b.dataset.f)SUB={};filt=b.dataset.f;chips();sub();list()});
 $("sub").addEventListener("change",e=>{const s=e.target.closest("[data-sf]");if(!s)return;SUB[s.dataset.sf]=s.value===""?null:s.value;sub();list()});
 $("sub").addEventListener("click",e=>{if(e.target.closest("#sfR")){SUB={};sub();list()}});
