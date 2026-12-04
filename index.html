@@ -110,9 +110,10 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 .fchip button{border:0;background:none;color:var(--ink);font:14px Roboto,sans-serif;padding:6px 12px;cursor:pointer;min-height:34px}.fchip button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .fchip .x{padding:6px 10px;border-left:1px solid var(--line);color:var(--sca);font-size:16px}
 .fadd{display:flex;gap:8px;align-items:center}.fadd select{min-height:40px;padding:6px 8px;font-size:14px}
-#forns tr[aria-current=true] td,#tipi tr[aria-current=true] td{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+#forns tr[aria-current=true] td,#tipi tr[aria-current=true] td,#grps tr[aria-current=true] td{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .list li.grp{list-style:none;margin:12px 0 4px;font:600 11px Roboto,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
 .mctip button .note{font-size:11px;margin-left:2px}
+.sm.ord{min-height:30px;width:30px;padding:0;margin-right:4px;font-size:11px;letter-spacing:0}.sm.ord:disabled{opacity:.25;cursor:default}
 .ordrow{display:flex;align-items:center;gap:8px;margin:6px 0 4px}.ordrow .note{margin:0;flex:1}
 .ordrow label{margin:0;font-size:11px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
 .ordrow select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
@@ -127,7 +128,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 .mt td:first-child{width:52px;padding-right:0}.mth{width:44px;height:44px;border-radius:2px;object-fit:cover;display:block;background:var(--bg)}.mth.no{border:1px dashed var(--line)}
 .mph{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:14px;margin:12px 0}
 @media(max-width:600px){.mt td:first-child{padding:0!important;float:left;margin-right:10px}.mt td:first-child::before{display:none}.mph{grid-template-columns:minmax(0,110px) minmax(0,1fr)}}
-@media(min-width:900px){#colR,#matF,#zR,#fF,#yF{position:sticky;top:58px;align-self:start;max-height:calc(100vh - 70px);overflow:auto}}
+@media(min-width:900px){#colR,#matF,#zR,#fF,#yF,#gF{position:sticky;top:58px;align-self:start;max-height:calc(100vh - 70px);overflow:auto}}
 .matlink{all:unset;cursor:pointer;font-weight:600;border-bottom:1px solid currentColor}.matlink span{font-weight:400;color:var(--mut)}.matlink:hover{color:var(--car)}.matlink:focus-visible{outline:3px solid var(--con)}
 a.sitebtn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:var(--ink);color:var(--card);border-color:var(--ink)}a.sitebtn:hover{opacity:.85}
 /* ---- telefono ---- */
@@ -167,7 +168,7 @@ header{position:relative}
  <p class="who" id="whoami" hidden></p>
 
 </header>
-<nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
+<nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
 
 <main id="vL" hidden><section class="card" style="max-width:440px;margin:24px auto;width:100%">
  <div id="lf"></div>
@@ -204,6 +205,12 @@ header{position:relative}
   <p class="note" id="cntY"></p>
   <table class="stack mt"><thead><tr><th>Tipologia</th><th class="num">Articoli</th><th class="num">Materiali</th></tr></thead><tbody id="tipi"></tbody></table></section>
  <section class="card" id="yF"></section>
+</main>
+<main id="vG" class="two" hidden>
+ <section class="card"><h2 style="font-size:22px;margin-bottom:8px">Gruppi delle zone</h2>
+  <p class="note" id="cntG"></p>
+  <table class="stack mt"><thead><tr><th>Ordine</th><th>Gruppo</th><th class="num">Zone</th><th class="num">Con merce</th></tr></thead><tbody id="grps"></tbody></table></section>
+ <section class="card" id="gF"></section>
 </main>
 <main id="vZ" class="two" hidden>
  <section id="zL"><div class="top"><input id="qz" type="search" placeholder="Cerca zona (es. H03, LOGGIA)" aria-label="Cerca zona"><button class="sm" id="zAdd" hidden>+ Zona</button></div><div id="zNew"></div><p class="note" id="cntZ"></p><div id="zones"></div></section>

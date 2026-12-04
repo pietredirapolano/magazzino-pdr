@@ -685,6 +685,7 @@ begin
     return new;
   end if;
   if tg_op = 'UPDATE' then
+    if current_setting('pdr.massivo', true) = '1' then new.cod := old.cod; return new; end if;
     new.cod := old.cod; new.ord := old.ord; new.creato_il := old.creato_il; new.creato_da := old.creato_da;
     new.nome := btrim(new.nome); new.gruppo := coalesce(nullif(btrim(new.gruppo),''), old.gruppo);
     if new.nome = '' then raise exception 'Il nome della zona è obbligatorio'; end if;
@@ -920,3 +921,52 @@ begin
 end $$;
 revoke execute on function public.op_tip_rinomina(text,text), public.op_tip_elimina(text,text) from public, anon;
 grant execute on function public.op_tip_rinomina(text,text), public.op_tip_elimina(text,text) to authenticated;
+
+
+-- ---------- gruppi delle zone: l'amministratore li rinomina, unisce, elimina e riordina ----------
+create or replace function public.op_gruppo_rinomina(p_old text, p_new text, p_elimina boolean default false)
+returns int language plpgsql security definer set search_path = public as $$
+declare n int; esiste boolean;
+begin
+  if public.mio_ruolo() <> 'admin' then raise exception 'Solo l''amministratore può modificare i gruppi'; end if;
+  p_new := nullif(regexp_replace(btrim(coalesce(p_new,'')), '\s+', ' ', 'g'), '');
+  if p_old is null or p_new is null then raise exception 'Indica il gruppo'; end if;
+  if p_new = p_old then
+    if p_elimina then raise exception 'Scegli un gruppo diverso'; end if;
+    return 0;
+  end if;
+  select exists (select 1 from public.zone where gruppo = p_new) into esiste;
+  perform set_config('pdr.massivo', '1', true);
+  -- le zone spostate in un gruppo esistente finiscono in fondo a quel gruppo
+  if esiste then
+    update public.zone z set gruppo = p_new,
+      ord = (select max(ord) from public.zone where gruppo = p_new) + s.rn
+    from (select cod, row_number() over (order by ord, nome) rn from public.zone where gruppo = p_old) s
+    where z.cod = s.cod;
+  else
+    update public.zone set gruppo = p_new where gruppo = p_old;
+  end if;
+  get diagnostics n = row_count;
+  perform set_config('pdr.massivo', '0', true);
+  perform public.scrivi_registro('gruppo', null, null,
+    case when p_elimina then 'eliminato: ' || p_old || ' (' || n || ' zone spostate in ' || p_new || ')'
+         when esiste then 'unito: ' || p_old || ' → ' || p_new || ' (' || n || ' zone)'
+         else 'rinominato: ' || p_old || ' → ' || p_new || ' (' || n || ' zone)' end);
+  return n;
+end $$;
+create or replace function public.op_gruppi_ordina(p_gruppi text[])
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if public.mio_ruolo() <> 'admin' then raise exception 'Solo l''amministratore può riordinare i gruppi'; end if;
+  perform set_config('pdr.massivo', '1', true);
+  update public.zone z set ord = s.go * 1000 + s.rn
+  from (select cod,
+          coalesce(array_position(p_gruppi, gruppo), 999) go,
+          row_number() over (partition by gruppo order by ord, nome) rn
+        from public.zone) s
+  where z.cod = s.cod;
+  perform set_config('pdr.massivo', '0', true);
+  perform public.scrivi_registro('gruppo', null, null, 'nuovo ordine: ' || array_to_string(p_gruppi, ', '));
+end $$;
+revoke execute on function public.op_gruppo_rinomina(text,text,boolean), public.op_gruppi_ordina(text[]) from public, anon;
+grant execute on function public.op_gruppo_rinomina(text,text,boolean), public.op_gruppi_ordina(text[]) to authenticated;
