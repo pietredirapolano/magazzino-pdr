@@ -1031,9 +1031,9 @@ create trigger profili_avviso_trg after insert on public.profili
 
 
 -- ---------- codifica: tabelle di riferimento (modificabili solo dall'amministratore) ----------
--- tipo: scelta, finitura, formato, modello, variante, disegno, posa, spessore (sig = tipologia, nome = mm standard)
+-- tipo: scelta, finitura, formato, modello, variante, disegno, posa, pezzo (bordure), spessore (sig = tipologia, nome = mm standard)
 create table if not exists public.codifiche (
-  tipo text not null check (tipo in ('scelta','finitura','formato','modello','variante','disegno','posa','spessore')),
+  tipo text not null check (tipo in ('scelta','finitura','formato','modello','variante','disegno','posa','pezzo','spessore')),
   sig text not null,
   nome text not null default '',
   descr text not null default '',
@@ -1042,6 +1042,10 @@ create table if not exists public.codifiche (
   mod_chi text, mod_il timestamptz,
   primary key (tipo, sig)
 );
+do $$ begin
+  alter table public.codifiche drop constraint if exists codifiche_tipo_check;
+  alter table public.codifiche add constraint codifiche_tipo_check check (tipo in ('scelta','finitura','formato','modello','variante','disegno','posa','pezzo','spessore'));
+end $$;
 alter table public.codifiche enable row level security;
 drop policy if exists cod_sel on public.codifiche;
 drop policy if exists cod_ins on public.codifiche;

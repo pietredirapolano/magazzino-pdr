@@ -58,18 +58,19 @@ const mapArt=r=>({...r,L:num(r.l),H:num(r.h),SP:num(r.sp),g:r.g||{},fotoU:fotoUr
 /* ---------- codifica PDR ----------
    mattonelle: MATERIALE[-SCELTA]-FORMATO[/SPESSORE mm se diverso dallo standard]-FINITURA
    lavabi, lavelli, piatti doccia: MATERIALE-MODELLO[-VARIANTE]-FINITURA
-   mosaici: MATERIALE-DISEGNO+MISURE+POSA-FINITURA (il formato contiene disegno, misure in mm e posa) */
-const KT=[["finitura","Finiture"],["scelta","Scelte"],["formato","Formati"],["modello","Modelli"],["variante","Varianti"],["disegno","Disegni mosaico"],["posa","Pose mosaico"],["spessore","Spessori standard"]];
+   mosaici: MATERIALE-DISEGNO+MISURE+POSA-FINITURA (il formato contiene disegno, misure in mm e posa)
+   bordure (torelli, battiscopa, bordo piscina): MATERIALE[-SCELTA]-PEZZO+MISURE-FINITURA (pezzo: BT, BP, BO, BC, BS) */
+const KT=[["finitura","Finiture"],["scelta","Scelte"],["formato","Formati"],["modello","Modelli"],["variante","Varianti"],["disegno","Disegni mosaico"],["posa","Pose mosaico"],["pezzo","Pezzi bordura"],["spessore","Spessori standard"]];
 const CD=t=>COD.filter(c=>c.tipo===t).sort((a,b)=>(a.ord||0)-(b.ord||0)||String(a.sig).localeCompare(String(b.sig),"it",{numeric:true}));
 const cdN=(t,s)=>COD.find(c=>c.tipo===t&&c.sig===s)?.nome||"";
-const fam=t=>/^mattonell/i.test(t||"")?"M":/^(lavab|lavell|piatt)/i.test(t||"")?"L":/^mosaic/i.test(t||"")?"S":"";
+const fam=t=>/^mattonell/i.test(t||"")?"M":/^(lavab|lavell|piatt)/i.test(t||"")?"L":/^mosaic/i.test(t||"")?"S":/^(torell|battiscop|bordo piscin)/i.test(t||"")?"B":"";
 const spStd=t=>{const v=COD.find(c=>c.tipo==="spessore"&&c.sig===t)?.nome;return v?+v:null};
 function compCod(f){const F=fam(f.tip);if(!F)return null;const m=String(f.mat||"").replace(/\//g,"+");
- const p=F==="M"?[m,f.scelta,f.formato&&f.formato+(f.spess&&+f.spess!==spStd(f.tip)?"/"+f.spess:""),f.finit]:F==="L"?[m,f.modello,f.variante,f.finit]:[m,f.formato,f.finit];
- const req=F==="M"?[0,2,3]:F==="L"?[0,1,3]:[0,1,2];if(req.some(i=>!p[i]))return null;return p.filter(Boolean).join("-")}
+ const p=F==="M"?[m,f.scelta,f.formato&&f.formato+(f.spess&&+f.spess!==spStd(f.tip)?"/"+f.spess:""),f.finit]:F==="L"?[m,f.modello,f.variante,f.finit]:F==="B"?[m,f.scelta,f.formato,f.finit]:[m,f.formato,f.finit];
+ const req=F==="M"||F==="B"?[0,2,3]:F==="L"?[0,1,3]:[0,1,2];if(req.some(i=>!p[i]))return null;return p.filter(Boolean).join("-")}
 /* cose da sistemare (le vede solo l'amministratore, in rosso) */
 function problemi(a){if(!P.adm())return[];const F=fam(a.tip),p=[];
- if(F){const need=F==="M"?[["mat","materiale"],["formato","formato"],["finit","finitura"]]:F==="L"?[["mat","materiale"],["modello","modello"],["finit","finitura"]]:[["mat","materiale"],["formato","formato mosaico"],["finit","finitura"]];
+ if(F){const need=F==="M"?[["mat","materiale"],["formato","formato"],["finit","finitura"]]:F==="L"?[["mat","materiale"],["modello","modello"],["finit","finitura"]]:F==="B"?[["mat","materiale"],["formato","pezzo e misure"],["finit","finitura"]]:[["mat","materiale"],["formato","formato mosaico"],["finit","finitura"]];
   const manca=need.filter(([k])=>!a[k]).map(x=>x[1]);
   if(manca.length)p.push("manca: "+manca.join(", "));else{const c=compCod(a);if(c&&a.cod!==c)p.push("il codice non corrisponde ai campi (dai campi: "+c+")")}
   if(a.tip==="Mattonelle Marmo"&&!a.spess)p.push("spessore da indicare")}
@@ -83,6 +84,7 @@ const codRows=a=>{const F=fam(a.tip),r=[];if(!F)return"";
  if(F==="M")r.push(["Scelta",a.scelta?conNome("scelta",a.scelta):"—"],["Formato",conNome("formato",a.formato)],["Spessore",a.spess?a.spess+" mm"+(+a.spess===spStd(a.tip)?" (standard)":""):null]);
  if(F==="L"){r.push(["Modello",conNome("modello",a.modello)]);if(a.variante)r.push(["Variante",conNome("variante",a.variante)])}
  if(F==="S")r.push(["Formato",a.formato||null]);
+ if(F==="B")r.push(["Scelta",a.scelta?conNome("scelta",a.scelta):"—"],["Pezzo e misure",a.formato?a.formato+(cdN("pezzo",String(a.formato).slice(0,2))?" — "+cdN("pezzo",String(a.formato).slice(0,2)):""):null]);
  return r.map(([l,v])=>`<dt>${l}</dt><dd>${v==null?'<span class="miss">da aggiungere</span>':esc(v)}</dd>`).join("")};
 
 /* ---------- accesso ---------- */
@@ -210,6 +212,10 @@ function codFields(a,F){if(!F)return"";
   <div><label for="eSp">Spessore mm</label><input id="eSp" data-cc="1" inputmode="numeric" value="${esc(a.spess??"")}" placeholder="${st?st+" standard":"es. 12"}"></div></div>`}
  if(F==="L")return `<div class="row2"><div><label for="eMo">Modello</label><input id="eMo" data-cc="1" list="dlMo" value="${esc(a.modello||"")}" placeholder="es. VA052">${dlC("dlMo","modello")}</div>
   <div><label for="eVa">Variante (facoltativa)</label><input id="eVa" data-cc="1" list="dlVa" value="${esc(a.variante||"")}" placeholder="es. SL, 080120">${dlC("dlVa","variante")}</div></div>`;
+ if(F==="B"){const sc=CD("scelta").filter(c=>c.attiva||c.sig===a.scelta);
+  return `<div class="row2"><div><label for="eSel">Scelta</label><select id="eSel" data-cc="1"><option value="">— nessuna —</option>${sc.map(c=>`<option value="${esc(c.sig)}" ${c.sig===a.scelta?"selected":""}>${esc(c.sig)} — ${esc(c.nome)}</option>`).join("")}</select></div>
+  <div><label for="eFo">Pezzo e misure</label><input id="eFo" data-cc="1" value="${esc(a.formato||"")}" placeholder="es. BO020020, BT0316, BP1324T/30"></div></div>
+  <p class="note" style="margin:4px 0 0">Pezzi: ${esc(CD("pezzo").map(c=>c.sig+" "+c.nome.toLowerCase()).join(", "))}. Torelli e corner: sezione in mm a 3 cifre. Battiscopa e bordo piscina: pollici, /spessore in mm se serve, T se c'è il toro.</p>`}
  return `<label for="eFo">Formato mosaico (disegno + misure mm + posa)</label><input id="eFo" data-cc="1" value="${esc(a.formato||"")}" placeholder="es. QU050050S, RE025050B, SP020075, EX048048">
   <p class="note" style="margin:4px 0 0">Disegni: ${esc(CD("disegno").map(c=>c.sig).join(", "))}. Pose: ${esc(CD("posa").map(c=>c.sig+" "+c.nome.toLowerCase()).join(", "))}.</p>`}
 const leggiTip=()=>$("eT")?leggiSel("eT"):"";
@@ -418,7 +424,7 @@ async function yEliminaOk(){const d=$("yD").value||null,old=ySel;$("yDelOk").dis
 
 /* ---------- codifiche (solo amministratore) ---------- */
 const KF={scelta:"scelta",finitura:"finit",formato:"formato",modello:"modello",variante:"variante"};
-const kUso=(t,s)=>t==="spessore"?ARTS.filter(a=>a.tip===s).length:t==="disegno"?ARTS.filter(a=>fam(a.tip)==="S"&&String(a.formato||"").startsWith(s)).length:t==="posa"?ARTS.filter(a=>fam(a.tip)==="S"&&new RegExp("\\d"+s+"$").test(a.formato||"")).length:KF[t]?ARTS.filter(a=>a[KF[t]]===s).length:0;
+const kUso=(t,s)=>t==="spessore"?ARTS.filter(a=>a.tip===s).length:t==="disegno"?ARTS.filter(a=>fam(a.tip)==="S"&&String(a.formato||"").startsWith(s)).length:t==="pezzo"?ARTS.filter(a=>fam(a.tip)==="B"&&String(a.formato||"").startsWith(s)).length:t==="posa"?ARTS.filter(a=>fam(a.tip)==="S"&&new RegExp("\\d"+s+"$").test(a.formato||"")).length:KF[t]?ARTS.filter(a=>a[KF[t]]===s).length:0;
 function codif(){if(!P.adm())return;$("kseg").innerHTML=KT.map(([t,l])=>`<button data-kt="${t}" aria-pressed="${t===kTipo}">${l}</button>`).join("");
  const qq=$("qk").value.trim().toLowerCase(),L=CD(kTipo).filter(c=>!qq||(c.sig+" "+c.nome+" "+c.descr).toLowerCase().includes(qq));
  $("cntK").textContent=L.length+(L.length===1?" sigla":" sigle");$("kH").textContent=kTipo==="spessore"?"Tipologia":"Sigla";$("kH2").textContent=kTipo==="spessore"?"Standard (mm)":"Nome";
