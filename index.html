@@ -35,7 +35,7 @@ input,select,textarea{font:16px Roboto,sans-serif;color:var(--ink);background:va
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}
 .chips button{flex:none;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 14px Roboto;cursor:pointer}
 #chips,#mchips{display:block;overflow:visible;padding:0}
-.hrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.hrow h2{flex:1}.shr{flex:none;min-height:32px!important;padding:0 12px!important;font-size:11px!important}
+.hrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.hrow h2{flex:1}.hbtn{display:flex;gap:6px;flex:none}.shr{flex:none;min-height:32px!important;padding:0 12px!important;font-size:11px!important}
 .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;padding:8px 0 2px}
 .cats button{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:3px;padding:9px 5px 7px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;font:500 13px/1.15 Roboto,sans-serif}
 .cats svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
@@ -173,6 +173,15 @@ a.pdfbtn{display:inline-flex;align-items:center;justify-content:center;text-deco
 .gd table{width:100%;margin:6px 0 14px;font-size:14px}.gd td:first-child{font-weight:700;white-space:nowrap}
 .gd .nota{background:var(--bg);border-radius:6px;padding:9px 12px;margin:10px 0 14px}
 .gd .cols{columns:2;column-gap:28px}@media(max-width:600px){.gd .cols{columns:1}.gd table{font-size:13px}}
+
+/* ---- etichette ---- */
+.elist{list-style:none;margin:6px 0 0;padding:0;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.elist button{all:unset;display:block;width:100%;box-sizing:border-box;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-weight:600}.elist button:hover{background:var(--bg)}
+.egrid{display:grid;gap:3px;max-width:260px;background:var(--bg);padding:6px;border-radius:6px}
+.egrid button{min-height:24px;border:1px dashed var(--trav);background:var(--card);color:var(--mut);border-radius:3px;font-size:10px;cursor:pointer;padding:0}
+.egrid button.usata{background:transparent;border-style:dotted;opacity:.45;text-decoration:line-through}.egrid button.pien{background:var(--ink);color:var(--card);border-style:solid}
+.ecal{margin-top:14px}.ecal summary{cursor:pointer;color:var(--mut)}.ecal .go{margin:8px 0}
+.ezone h3{margin:12px 0 4px}
 /* ---- telefono ---- */
 nav{position:sticky;top:0;z-index:5;background:var(--hd);padding:0 max(4vw,14px);margin:0!important}
 header{position:relative}
@@ -213,7 +222,7 @@ header{position:relative}
  <p class="who" id="whoami" hidden></p>
 
 </header>
-<nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
+<nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabQ" aria-pressed="false" hidden>Etichette</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
 <div id="pend" class="pend" hidden></div><div id="simbar" class="pend simbar" hidden></div>
 
 <main id="vL" hidden><section class="card" style="max-width:440px;margin:24px auto;width:100%">
@@ -292,6 +301,14 @@ header{position:relative}
   <p class="note">Carica il file <b>magazzino-pdr-export.zip</b> scaricato dalla vecchia app (scheda Esporta). Importa materiali, articoli con giacenze, impegnative, ordini e foto. Si può ripetere: aggiorna senza duplicare.</p>
   <label class="sm fb" style="max-width:280px">Scegli il file ZIP<input type="file" accept=".zip" id="impF" hidden></label><p class="note" id="impN"></p></div></section>
 </main>
+<main id="vQ" class="two" hidden>
+ <section class="card"><h2 style="font-size:22px">Etichette</h2><p class="note" style="margin:4px 0 10px">Crea un PDF da stampare sui fogli di etichette, con una stampante laser, al 100%.</p>
+  <div class="gseg" id="eseg" role="group" aria-label="Tipo di etichette"></div><p class="note" id="eFmt" style="margin:8px 0"></p><div id="eBody"></div></section>
+ <section class="card"><h3 style="margin:0 0 6px">Foglio</h3><p class="note" style="margin:0 0 8px">Tocca la prima etichetta libera, se il foglio è già in parte usato.</p>
+  <div id="eGrid" class="egrid"></div><p id="eRiep" style="font-weight:600;margin:10px 0 4px"></p><p class="err" id="eErr"></p>
+  <button class="go" id="ePdf">Crea PDF</button>
+  <details class="ecal"><summary>Le etichette escono spostate?</summary><p class="note">Stampa il foglio di prova su carta normale e appoggialo controluce su un foglio di etichette. Se i riquadri non coincidono, sposta la stampa di qualche millimetro (positivo = destra / giù). Il valore resta salvato su questo dispositivo.</p>
+  <button class="go alt" id="eProva">Foglio di prova</button><div class="row2"><div><label for="eCx">Sposta a destra (mm)</label><input id="eCx" inputmode="decimal"></div><div><label for="eCy">Sposta in basso (mm)</label><input id="eCy" inputmode="decimal"></div></div></details></section></main>
 <main id="vH" hidden><section class="card gd" style="max-width:860px;margin:0 auto;width:100%">
  <div class="gdtop"><div class="gseg" role="group" aria-label="Sezione della guida"><button data-gp="codici" aria-pressed="true">Come leggere i codici</button><button data-gp="manuale" aria-pressed="false">Manuale d'uso</button></div>
  <a class="go pdfbtn" id="gdPdf" href="guida/codici.pdf" download>Scarica PDF</a></div>

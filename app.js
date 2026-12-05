@@ -332,7 +332,7 @@ function detail(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("co
  const needPos=tipo!=="impegnativa"&&tipo!=="ordine";
  const imps=impsOf(a),ords=ordsOf(a),oggi=isoOggi();
  $("colR").innerHTML=`<div class="card"><button class="sm back" id="bk">← Elenco</button>
- <div class="hrow"><h2 style="font-size:24px">${esc(a.n)}</h2><button class="sm shr" data-share title="Condividi il link di questa scheda">Condividi</button></div>
+ <div class="hrow"><h2 style="font-size:24px">${esc(a.n)}</h2><span class="hbtn">${P.staff()?'<button class="sm shr" data-lbl title="Stampa le etichette di questo articolo">Etichette</button>':""}<button class="sm shr" data-share title="Condividi il link di questa scheda">Condividi</button></span></div>
  ${scheda(a)}
  ${P.staff()?`<div class="tot"><div>Fisico<b>${fmt(fis(a))} ${u}</b></div><div>Impegnato<b>${fmt(impT(a))} ${u}</b></div><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div><div>Ordinato<b>${fmt(ordT(a))} ${u}</b></div></div>`:`<div class="tot" style="grid-template-columns:minmax(0,1fr)"><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div></div>`}
  ${ordT(a)&&P.staff()?`<p class="note" style="margin:-6px 0 12px">Con gli ordini in arrivo: <b>${fmt(disp(a)+ordT(a))} ${u}</b> disponibili, primo arrivo previsto il ${esc(dtL(prossimo(a)))}.</p>`:""}
@@ -791,9 +791,9 @@ $("expT").onclick=()=>{const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.
  xlScarica("Materiali PDR "+dataF(),fogli)};
 
 /* ---------- navigazione ed eventi ---------- */
-const VIEWS=[["A","vA"],["T","vT"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["H","vH"],["U","vU"]];
+const VIEWS=[["A","vA"],["T","vT"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["Q","vQ"],["H","vH"],["U","vU"]];
 function views(w){curV=w;$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
-const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida})[w]?.();pendenti()};
+const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:etichette})[w]?.();pendenti()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("q").addEventListener("input",list);$("ord").addEventListener("change",e=>{ORD=e.target.value;list()});$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
 $("chips").addEventListener("click",e=>{const t=e.target;let b;
@@ -804,8 +804,86 @@ $("chips").addEventListener("click",e=>{const t=e.target;let b;
  else return;chips();sub();list()});
 $("sub").addEventListener("change",e=>{const s=e.target.closest("[data-sf]");if(!s)return;SUB[s.dataset.sf]=s.value===""?null:s.value;sub();list()});
 $("sub").addEventListener("click",e=>{if(e.target.closest("#sfR")){SUB={};sub();list()}});
+/* ---------- etichette (PDF sui fogli Avery) ---------- */
+const FOGLI={piccola:{nome:"Avery L4773 · 63,5×33,9 mm · 24 per foglio",w:63.5,h:33.9,c:3,r:8,x:6.46,y:12.9,px:66.04,py:33.9},
+ grande:{nome:"Avery L4776 · 99,1×42,3 mm · 12 per foglio",w:99.1,h:42.3,c:2,r:6,x:4.65,y:21.6,px:101.6,py:42.3}};
+let eTipo="articoli",eSel=new Map(),eZone=new Set(),eStart=1,eQ="";
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const baseUrl=()=>location.origin+location.pathname.replace(/index\.html$/,"");
+const urlArt=id=>baseUrl()+"#/articoli/"+encodeURIComponent(id),urlZona=c=>baseUrl()+"#/zone/"+encodeURIComponent(c),urlCassa=n=>baseUrl()+"#/casse/"+n;
+const nCassa=n=>String(n).padStart(4,"0");
+const libs={};
+const carica=src=>libs[src]||(libs[src]=new Promise((ok,ko)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];ko(new Error("libreria non caricata"))};document.head.appendChild(s)}));
+const imgData=u=>libs[u]||(libs[u]=fetch(u).then(r=>r.blob()).then(b=>new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)})));
+async function pdfLibs(){await Promise.all([carica("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"),carica("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js")]);
+ return {Q:await imgData("logo-q.png"),W:await imgData("logo-n.png")}}
+function qrDraw(d,url,x,y,S,logo){const q=qrcode(0,"H");q.addData(url);q.make();const n=q.getModuleCount(),s=S/n;d.setFillColor(17,17,17);
+ for(let r=0;r<n;r++){let c=0;while(c<n){if(q.isDark(r,c)){let e=c;while(e+1<n&&q.isDark(r,e+1))e++;d.rect(x+c*s,y+r*s,(e-c+1)*s+.01,s+.01,"F");c=e+1}else c++}}
+ const l=S*.2,cx=x+S/2,cy=y+S/2;d.setFillColor(255,255,255);d.roundedRect(cx-l*.55,cy-l*.62,l*1.1,l*1.24,.4,.4,"F");d.addImage(logo,"PNG",cx-l*.45,cy-l*.52,l*.9,l*1.04)}
+function fitText(d,t,maxW,size,minSize,style){d.setFont("helvetica",style||"normal");let s=size;d.setFontSize(s);while(s>minSize&&d.getTextWidth(t)>maxW){s-=.25;d.setFontSize(s)}
+ let tt=t;if(d.getTextWidth(tt)>maxW){while(tt.length>3&&d.getTextWidth(tt+"…")>maxW)tt=tt.slice(0,-1);tt+="…"}return tt}
+const pt=mm=>mm*2.835;
+function lblArt(d,x,y,a,L){const S=30.9;qrDraw(d,urlArt(a.id),x+1.5,y+1.5,S,L.Q);
+ d.setFillColor(17,17,17);d.roundedRect(x+33.8,y+1.5,28.2,6,.7,.7,"F");d.setTextColor(255,255,255);const cod=a.cod||a.id;const t=fitText(d,cod,26.4,pt(2.9),5,"bold");d.text(t,x+47.9,y+5.6,{align:"center"});
+ d.setTextColor(17,17,17);d.setFont("helvetica","normal");d.setFontSize(pt(2.6));const righe=d.splitTextToSize(String(a.n||""),27.8).slice(0,2);
+ if(d.splitTextToSize(String(a.n||""),27.8).length>2)righe[1]=fitText(d,righe[1]+"…",27.8,pt(2.6),pt(2.6));d.setFontSize(pt(2.6));d.text(righe,x+34,y+10.8,{lineHeightFactor:1.1});
+ d.setTextColor(95,94,90);const yy=y+10.8+righe.length*2.9+.6;const m=matOf(a.mat);
+ const r1=[a.mat,m?.nome].filter(Boolean).join(" ");if(r1)d.text(fitText(d,r1,27.8,pt(2),pt(1.6)),x+34,yy);
+ if(a.cod_sito&&a.cod_sito!==a.cod)d.text(fitText(d,"sito: "+a.cod_sito,27.8,pt(2),pt(1.6)),x+34,yy+2.6);
+ d.addImage(L.W,"PNG",x+33.8,y+25.6,28.2*.92,28.2*.92*160/700)}
+function lblBig(d,x,y,kind,code,url,sub,L){const S=38.3;qrDraw(d,url,x+2,y+2,S,L.Q);
+ d.setTextColor(95,94,90);d.setFont("helvetica","normal");d.setFontSize(pt(3.4));d.text(kind,x+43,y+8,{charSpace:.8});
+ d.setTextColor(17,17,17);const t=fitText(d,code,53,pt(14),pt(5),"bold");d.text(t,x+43,y+24.5);
+ d.setTextColor(95,94,90);d.setFont("helvetica","normal");d.setFontSize(pt(2.5));d.text(fitText(d,sub,53,pt(2.5),pt(1.8)),x+43,y+30);
+ d.addImage(L.W,"PNG",x+43,y+33,40,40*160/700)}
+function eLista(){if(eTipo==="articoli")return [...eSel].flatMap(([id,n])=>{const a=ARTS.find(x=>x.id===id);return a?Array(n).fill(["a",a]):[]});
+ if(eTipo==="zone")return POS.filter(([k])=>eZone.has(k)).map(([k,l])=>["z",k,l]);
+ const da=+($("eDa")?.value||0),aa=+($("eA")?.value||0);if(!da||!aa||aa<da)return[];return Array.from({length:Math.min(aa-da+1,600)},(_,i)=>["c",da+i])}
+const eFoglio=()=>FOGLI[eTipo==="articoli"?"piccola":"grande"];
+async function ePdf(prova){const B=$("ePdf"),E=$("eErr");E.textContent="";const F=eFoglio(),cal=lsGet("pdr.cal",{x:0,y:0}),items=prova?Array(F.c*F.r).fill(["p"]):eLista();
+ if(!items.length){E.textContent="Scegli cosa stampare.";return}
+ B.disabled=true;const old=B.textContent;B.textContent="Preparo il PDF…";
+ try{const L=await pdfLibs();const d=new jspdf.jsPDF({unit:"mm",format:"a4"});const per=F.c*F.r;let pos=prova?0:eStart-1;
+  for(const it of items){if(pos>=per){d.addPage();pos=0}const c=pos%F.c,r=Math.floor(pos/F.c),x=F.x+c*F.px+(+cal.x||0),y=F.y+r*F.py+(+cal.y||0);
+   if(it[0]==="p"){d.setDrawColor(150);d.setLineWidth(.2);d.roundedRect(x,y,F.w,F.h,1.5,1.5,"S");d.setFontSize(7);d.setTextColor(120);d.text("prova "+(pos+1),x+2,y+4)}
+   else if(it[0]==="a")lblArt(d,x,y,it[1],L);else if(it[0]==="z")lblBig(d,x,y,"ZONA",it[2],urlZona(it[1]),"Magazzino PDR",L);else lblBig(d,x,y,"CASSA",nCassa(it[1]),urlCassa(nCassa(it[1])),"Scansiona per vedere il contenuto",L);
+   pos++}
+  if(!prova&&eTipo==="casse")lsSet("pdr.ultimaCassa",Math.max(lsGet("pdr.ultimaCassa",0),+$("eA").value));
+  const nome=prova?"Foglio di prova":eTipo==="articoli"?"Etichette articoli":eTipo==="zone"?"Etichette zone":"Etichette casse "+nCassa($("eDa").value)+"-"+nCassa($("eA").value);
+  const blob=d.output("blob"),u=URL.createObjectURL(blob),w=open(u,"_blank");if(!w){const l=document.createElement("a");l.href=u;l.download=nome+".pdf";l.click()}
+  toast(prova?"Foglio di prova pronto: stampalo su carta normale al 100% e appoggialo su un foglio di etichette":"PDF pronto: stampa al 100% (senza adattare alla pagina)")}
+ catch(e){E.textContent="PDF non creato: "+errMsg(e)}finally{B.disabled=false;B.textContent=old}}
+function etichette(){if(!P.staff())return;const F=eFoglio(),per=F.c*F.r;if(eStart>per)eStart=1;
+ $("eseg").innerHTML=[["articoli","Articoli"],["zone","Zone"],["casse","Casse"]].map(([k,l])=>`<button data-et="${k}" aria-pressed="${k===eTipo}">${l}</button>`).join("");
+ $("eFmt").textContent=F.nome;let h="";
+ if(eTipo==="articoli"){const qq=eQ.toLowerCase().split(/\s+/).filter(Boolean);const L=ARTS.filter(a=>qq.every(w=>[a.n,a.cod,a.cod_sito,a.mat].join(" ").toLowerCase().includes(w))).slice(0,qq.length?80:0);
+  h=`<input id="eQ" type="search" placeholder="Cerca articolo da aggiungere (nome o codice)" value="${esc(eQ)}" autocomplete="off">
+  ${L.length?`<ul class="elist">${L.map(a=>`<li><button data-ea="${esc(a.id)}">${esc(a.cod||"—")} <span class="note">${esc(a.n)}</span></button></li>`).join("")}</ul>`:""}
+  <h3 style="margin:14px 0 6px">Da stampare</h3>${eSel.size?`<table class="stack"><tbody>${[...eSel].map(([id,n])=>{const a=ARTS.find(x=>x.id===id);return a?`<tr><td><b>${esc(a.cod||"—")}</b><br><span class="note">${esc(a.n)}</span></td><td style="white-space:nowrap"><label class="note" for="ec_${esc(id)}">copie</label> <input id="ec_${esc(id)}" class="ecop" data-ec="${esc(id)}" inputmode="numeric" value="${n}" style="width:64px"> <button class="sm" data-ex="${esc(id)}" aria-label="Togli">×</button></td></tr>`:""}).join("")}</tbody></table>`:'<p class="note">Cerca un articolo e toccalo per aggiungerlo. Dalla scheda di un articolo c\'è anche il pulsante «Etichette».</p>'}`}
+ else if(eTipo==="zone"){h=`<div class="btnrow"><button class="sm" id="eZall">Tutte</button><button class="sm" id="eZnone">Nessuna</button></div><div class="ezone">${GRUPPI.map(([g,f])=>{const zs=POS.filter(([k])=>f(k));return zs.length?`<h3>${esc(g)}</h3><div class="chips" style="flex-wrap:wrap;overflow:visible">${zs.map(([k,l])=>`<button data-ez="${esc(k)}" aria-pressed="${eZone.has(k)}">${esc(l)}</button>`).join("")}</div>`:""}).join("")}</div>`}
+ else{const u=lsGet("pdr.ultimaCassa",0);h=`<p class="note">Le casse si stampano come numeri in serie: la cassa prende vita la prima volta che la scansioni in una zona. ${u?`Ultimo numero stampato da questo dispositivo: <b>${nCassa(u)}</b>.`:""}</p>
+  <div class="row2"><div><label for="eDa">Dal numero</label><input id="eDa" inputmode="numeric" value="${u+1}"></div><div><label for="eA">Al numero</label><input id="eA" inputmode="numeric" value="${u+F.c*F.r}"></div></div>`}
+ $("eBody").innerHTML=h;
+eAgg();
+ const cal=lsGet("pdr.cal",{x:0,y:0});$("eCx").value=cal.x;$("eCy").value=cal.y}
+function eAgg(){const F=eFoglio(),per=F.c*F.r;const n=eLista().length,fogli=Math.ceil((n+eStart-1)/per)||0;
+ $("eGrid").style.gridTemplateColumns=`repeat(${F.c},1fr)`;$("eGrid").innerHTML=Array.from({length:per},(_,i)=>`<button data-es="${i+1}" class="${i+1<eStart?"usata":i+1<eStart+n?"pien":""}" aria-label="Inizia dall'etichetta ${i+1}">${i+1}</button>`).join("");
+ $("eRiep").textContent=n?`${n} etichette · ${fogli} ${fogli===1?"foglio":"fogli"}${eStart>1?` · si parte dall'etichetta ${eStart}`:""}`:"Niente da stampare"}
+
+$("eseg").addEventListener("click",e=>{const b=e.target.closest("[data-et]");if(!b)return;eTipo=b.dataset.et;eStart=1;etichette()});
+$("eBody").addEventListener("input",e=>{const t=e.target;if(t.id==="eQ"){eQ=t.value;etichette();const q=$("eQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+ else if(t.dataset.ec){const v=Math.max(1,Math.min(500,parseInt(t.value)||1));eSel.set(t.dataset.ec,v);eAgg()}else if(t.id==="eDa"||t.id==="eA")eAgg()});
+$("eBody").addEventListener("click",e=>{let b;if(b=e.target.closest("[data-ea]")){eSel.set(b.dataset.ea,(eSel.get(b.dataset.ea)||0)+1);etichette()}
+ else if(b=e.target.closest("[data-ex]")){eSel.delete(b.dataset.ex);etichette()}
+ else if(b=e.target.closest("[data-ez]")){const k=b.dataset.ez;eZone.has(k)?eZone.delete(k):eZone.add(k);b.setAttribute("aria-pressed",eZone.has(k));eAgg()}
+ else if(e.target.closest("#eZall")){POS.forEach(([k])=>eZone.add(k));etichette()}else if(e.target.closest("#eZnone")){eZone.clear();etichette()}});
+$("eGrid").addEventListener("click",e=>{const b=e.target.closest("[data-es]");if(!b)return;eStart=+b.dataset.es;eAgg()});
+for(const id of["eCx","eCy"])$(id).addEventListener("change",()=>{const n=v=>{const x=parseFloat(String(v).replace(",","."));return isNaN(x)?0:Math.max(-10,Math.min(10,x))};lsSet("pdr.cal",{x:n($("eCx").value),y:n($("eCy").value)});toast("Spostamento salvato su questo dispositivo")});
+$("ePdf").onclick=()=>ePdf(false);$("eProva").onclick=()=>ePdf(true);
+
 /* ---------- indirizzi: ogni pagina ha il suo link ---------- */
-const VN={A:"articoli",T:"materiali",F:"fornitori",Y:"tipologie",K:"codifiche",G:"gruppi",Z:"zone",O:"arrivi",M:"movimenti",E:"esporta",H:"guida",U:"utenti"};
+const VN={Q:"etichette",A:"articoli",T:"materiali",F:"fornitori",Y:"tipologie",K:"codifiche",G:"gruppi",Z:"zone",O:"arrivi",M:"movimenti",E:"esporta",H:"guida",U:"utenti"};
 let curV="A",routing=false;
 function hashOf(){const v=curV,p=[VN[v]],q=new URLSearchParams();if(!p[0])return location.hash;
  if(v==="A"){if(sel&&sel!=="__new")p.push(sel);if(cat)q.set("cat",cat);if(filt)q.set("tip",filt);if(svc)q.set("f",svc.slice(1));if(soloDisp)q.set("disp","1")}
@@ -839,7 +917,7 @@ addEventListener("popstate",()=>applyHash());addEventListener("hashchange",()=>a
 for(const ev of["click","change"])document.addEventListener(ev,()=>setTimeout(urlSync,30));
 async function condividi(){urlSync();const u=location.href,t=document.title;
  try{if(navigator.share){await navigator.share({title:t,url:u});return}await navigator.clipboard.writeText(u);toast("Link copiato")}catch(e){if(e?.name!=="AbortError")prompt("Copia il link:",u)}}
-document.addEventListener("click",e=>{if(e.target.closest("[data-share]"))condividi()});
+document.addEventListener("click",e=>{if(e.target.closest("[data-share]"))condividi();if(e.target.closest("[data-lbl]")&&sel&&sel!=="__new"){eTipo="articoli";if(!eSel.has(sel))eSel.set(sel,1);eStart=1;tab("Q");scrollTo(0,0)}});
 const openR=()=>{if(innerWidth<900){$("colL").hidden=true;scrollTo(0,0)}};
 const apri=id=>{sel=id;edit=false;tab("A");list();detail();openR()};
 $("list").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;if(sel!==b.dataset.id){posSel=""}apri(b.dataset.id)});
@@ -938,7 +1016,7 @@ $("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci();if(
 let EXPT=null;
 function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousElementSibling.textContent];
  $("nav").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("tabK").hidden=!P.adm();$("tabG").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("expR").hidden=!P.staff();$("newA").hidden=!P.staff();
- $("tabE").hidden=!P.staff();$("tabO").hidden=!P.staff();$("tabZ").hidden=!P.staff();
+ $("tabE").hidden=!P.staff();$("tabQ").hidden=!P.staff();$("tabO").hidden=!P.staff();$("tabZ").hidden=!P.staff();
  E.textContent=P.staff()?EXPT[0]:"Scarica Excel disponibilità";E.previousElementSibling.textContent=P.staff()?EXPT[1]:"Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi.";
  document.body.classList.toggle("adm",P.adm());if(!P.adm())$("pend").hidden=true;
  const b=$("simbar");b.hidden=!SIM;b.innerHTML=SIM?`Stai vedendo l'app come la vede un <b>${esc(RUOLI[SIM])}</b>. I dati sono quelli veri: quello che registri resta a tuo nome. <button id="simX">Torna amministratore</button>`:""}
