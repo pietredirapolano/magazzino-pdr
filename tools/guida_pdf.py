@@ -3,11 +3,7 @@ import asyncio,pathlib
 from playwright.async_api import async_playwright
 R=pathlib.Path(__file__).resolve().parent.parent;G=R/"guida"
 FONT="/tmp/fnt/package/files/gloock-latin-400-normal.woff2"
-OUT=[("codici","codici.pdf","Come leggere i codici",None),
- ("manuale","manuale-amministratore.pdf","Manuale d'uso","admin"),
- ("manuale","manuale-utente-pdr.pdf","Manuale d'uso","pdr"),
- ("manuale","manuale-agente.pdf","Manuale d'uso","agente"),
- ("manuale","manuale-rivenditore.pdf","Manuale d'uso","rivenditore")]
+OUT=[("codici","codici.pdf","Come leggere i codici",None)]
 NOMI={"admin":"Amministratore","pdr":"Utente PDR","agente":"Agente","rivenditore":"Rivenditore"}
 async def main():
   async with async_playwright() as p:

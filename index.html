@@ -158,6 +158,12 @@ body.adm .miss{color:var(--sca)}
 a.sitebtn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:var(--ink);color:var(--card);border-color:var(--ink)}a.sitebtn:hover{opacity:.85}
 
 /* ---- guida ---- */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.mcard{border:1px solid var(--line);border-top:6px solid var(--mc);border-radius:10px;padding:12px;background:var(--card)}
+.mct{display:flex;justify-content:space-between;align-items:center;gap:8px}.mct b{font:400 19px Gloock,Georgia,serif}
+.mcard p{color:var(--mut);font-size:14px;margin:6px 0 10px}
+.mbtn{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.mbtn .go{margin:0;min-height:38px;padding:0 6px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.mbtn .go:first-child{background:var(--mc);border-color:var(--mc);color:#fff}
 .gdtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
 .gseg{display:flex;gap:6px;flex-wrap:wrap}.gseg button{min-height:40px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:99px;font:500 12px Roboto,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;padding:0 14px}
 .gseg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
@@ -346,7 +352,7 @@ header{position:relative}
   <details class="ecal"><summary>Le etichette escono spostate?</summary><p class="note">Stampa il foglio di prova su carta normale e appoggialo controluce su un foglio di etichette. Se i riquadri non coincidono, sposta la stampa di qualche millimetro (positivo = destra / giù). Il valore resta salvato su questo dispositivo.</p>
   <button class="go alt" id="eProva">Foglio di prova</button><div class="row2"><div><label for="eCx">Sposta a destra (mm)</label><input id="eCx" inputmode="decimal"></div><div><label for="eCy">Sposta in basso (mm)</label><input id="eCy" inputmode="decimal"></div></div></details></section></main>
 <main id="vH" hidden><section class="card gd" style="max-width:860px;margin:0 auto;width:100%">
- <div class="gdtop"><div class="gseg" role="group" aria-label="Sezione della guida"><button data-gp="codici" aria-pressed="true">Come leggere i codici</button><button data-gp="manuale" aria-pressed="false">Manuale d'uso</button></div>
+ <div class="gdtop"><div class="gseg" id="gseg" role="group" aria-label="Sezione della guida"><button data-gp="manuale" aria-pressed="true">Manuali</button><button data-gp="codici" aria-pressed="false">Come leggere i codici</button></div>
  <a class="go pdfbtn" id="gdPdf" href="guida/codici.pdf" download>Scarica PDF</a></div>
  <div id="gdAll" class="note" hidden></div>
  <div id="gdBody"><p class="note">Caricamento…</p></div></section></main>

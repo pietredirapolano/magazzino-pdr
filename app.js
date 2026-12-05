@@ -20,6 +20,7 @@ const errMsg=e=>(e&&(e.message||e.error_description||e.msg))||String(e||"errore"
 
 /* ---------- stato ---------- */
 let SIM=null;const RR=()=>SIM||ROLE;
+const SOTTO={admin:["pdr","agente","rivenditore"],pdr:["agente","rivenditore"],agente:["rivenditore"],rivenditore:[]};
 let sb=null,me=null,MYNAME="",ROLE="attesa",PROF=[],ARTS=[],MATS=[],IMPS=[],ORDS=[],MOVS=[],REG=[];
 let FORN=[],FM=[],FA=[],fSel=null;
 let COD=[],kTipo="finitura",kSel=null;
@@ -88,21 +89,31 @@ const codRows=a=>{const F=fam(a.tip),r=[];if(!F)return"";
  return r.map(([l,v])=>`<dt>${l}</dt><dd>${v==null?'<span class="miss">da aggiungere</span>':esc(v)}</dd>`).join("")};
 
 /* ---------- guida (codici e manuale) ---------- */
-let GUIDA=null,gParte="codici";
+let GUIDA=null,gParte="manuale";
 const PDFR={admin:"amministratore",pdr:"utente-pdr",agente:"agente",rivenditore:"rivenditore"};
 function sigleLive(t){const L=CD(t).filter(c=>c.attiva);if(!L.length)return null;const sp=t==="spessore",n=L.some(c=>c.descr);
  return `<table class="sigle"><thead><tr><th>${sp?"Tipologia":"Sigla"}</th><th>${sp?"Standard (mm)":"Nome"}</th>${n?"<th>Note</th>":""}</tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.sig)}</td><td>${esc(c.nome)}</td>${n?`<td>${esc(c.descr)}</td>`:""}</tr>`).join("")}</tbody></table>`}
+const MANUALI=[["admin","amministratore","Amministratore","#1b1a19","Tutte le funzioni: giacenze, operazioni, etichette, inventario e amministrazione (utenti, fornitori, codifiche, zone)."],
+ ["pdr","utente-pdr","Utente PDR","#7A4E1D","Giacenze e posizioni, carico, scarico, conta, ordini e arrivi, impegnative, etichette e inventario."],
+ ["agente","agente","Agente","#33508F","Cercare gli articoli, leggere la disponibilità, fare e annullare le impegnative per i clienti."],
+ ["rivenditore","rivenditore","Rivenditore","#0E7C7B","Cercare gli articoli per categoria o codice, leggere la disponibilità, scansionare e condividere."]];
+const manVisibili=()=>{const r=ROLE in SOTTO?ROLE:"rivenditore";return MANUALI.filter(m=>m[0]===r||(SOTTO[r]||[]).includes(m[0]))};
+const absU=u=>new URL(u,location.href).href;
+async function condividiFile(u,t){try{if(navigator.share){await navigator.share({title:t,url:absU(u)});return}await navigator.clipboard.writeText(absU(u));toast("Link copiato")}catch(e){if(e?.name!=="AbortError")prompt("Copia il link:",absU(u))}}
+function manCard(f,nome,col,desc,mio){return `<div class="mcard" style="--mc:${col}"><div class="mct"><b>Manuale ${esc(nome)}</b>${mio?'<span class="pill" style="background:var(--mc);color:#fff">il tuo</span>':""}</div><p>${esc(desc)}</p>
+ <div class="mbtn"><a class="go" href="guida/manuale-${f}.html" target="_blank" rel="noopener">Leggi</a><a class="go alt" href="guida/manuale-${f}.pdf" download>PDF</a><button class="go alt" data-mshare="${f}" data-mt="Manuale ${esc(nome)}">Condividi</button></div></div>`}
 async function guida(){const B=$("gdBody");
  document.querySelectorAll("[data-gp]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.gp===gParte));
- const r=RR(),man=gParte==="manuale";
- $("gdPdf").href="guida/"+(man?"manuale-"+(PDFR[r]||"rivenditore"):"codici")+".pdf";$("gdPdf").textContent=man?"Scarica manuale PDF":"Scarica PDF codici";
- const g=$("gdAll");g.hidden=!(man&&r==="admin");if(!g.hidden)g.innerHTML='Manuali per ruolo: '+["utente-pdr","agente","rivenditore"].map(k=>`<a href="guida/manuale-${k}.pdf" download>${k==="utente-pdr"?"Utente PDR":k[0].toUpperCase()+k.slice(1)}</a>`).join(" · ");
+ const man=gParte==="manuale";$("gdPdf").hidden=man;$("gdAll").hidden=true;
+ if(man){const L=manVisibili(),r=ROLE in SOTTO?ROLE:"rivenditore";
+  B.innerHTML=`<p class="note" style="margin:8px 0 12px">${L.length>1?"Il tuo manuale e quelli dei ruoli sotto il tuo, per aiutare i colleghi: puoi leggerli, scaricarli o condividerli.":"Il manuale a colori, da leggere qui, scaricare o condividere."}</p><div class="mgrid">${L.map(m=>manCard(m[1],m[2],m[3],m[4],m[0]===r)).join("")}
+  ${["admin","pdr"].includes(r)?manCard("inventario","inventario","#1F5F7A","Inventario per zona con la scansione: etichette, casse, conta, chiusura, foglio della zona.",false):""}</div>`;return}
+ $("gdPdf").href="guida/codici.pdf";$("gdPdf").textContent="Scarica PDF codici";
  try{if(!GUIDA){const t=await (await fetch("guida/guida.html",{cache:"no-cache"})).text();GUIDA=new DOMParser().parseFromString(t,"text/html")}}
  catch(e){B.innerHTML=`<p class="err">Guida non caricata: ${esc(errMsg(e))}. Puoi scaricare il PDF.</p>`;return}
- const sec=GUIDA.querySelector(`[data-parte="${gParte}"]`).cloneNode(true);
- sec.querySelectorAll("[data-ruoli]").forEach(e=>{if(!e.dataset.ruoli.split(" ").includes(r))e.remove()});
+ const sec=GUIDA.querySelector('[data-parte="codici"]').cloneNode(true);
  sec.querySelectorAll("table.sigle[data-tipo]").forEach(tb=>{const h=sigleLive(tb.dataset.tipo);if(h)tb.outerHTML=h});
- const n=sec.querySelector(".nota");if(n&&!man)n.textContent="Le tabelle mostrano le sigle in uso adesso. Il PDF contiene quelle del giorno in cui è stato creato.";
+ const n=sec.querySelector(".nota");if(n)n.textContent="Le tabelle mostrano le sigle in uso adesso. Il PDF contiene quelle del giorno in cui è stato creato.";
  B.innerHTML=sec.innerHTML}
 
 /* ---------- accesso ---------- */
@@ -1084,7 +1095,7 @@ function applyHash(){const h=location.hash;if(!h.startsWith("#/")||!me)return fa
    if(v==="Y")ySel=p[1]||null;if(v==="G")gSel=p[1]||null;
    if(v==="K"){kTipo=KT.some(x=>x[0]===p[1])?p[1]:"finitura";kSel=p[2]||null}
    if(v==="Z"){zSel=p[1]&&PL[p[1]]!=null?p[1]:null;$("zL").hidden=!!(zSel&&innerWidth<900);if(!zSel)$("zR").innerHTML=""}
-   if(v==="H")gParte=p[1]==="manuale"?"manuale":"codici";
+   if(v==="H")gParte=p[1]==="codici"?"codici":"manuale";
    if(v==="I"){iZona=p[1]&&zRow(p[1])&&!isCassa(p[1])?p[1]:null;iCassa=null;iForm=null;iChiudi=false;$("iL").hidden=!!(iZona&&innerWidth<900)}
    tab(v);
    if(v==="T"&&matSel)vaiSu("matF");if(v==="F"&&fSel!=null)vaiSu("fF");if(v==="Y"&&ySel)vaiSu("yF");if(v==="K"&&kSel)vaiSu("kF");if(v==="G"&&gSel)vaiSu("gF")}
@@ -1134,7 +1145,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").hidden=true}
 $("qf").addEventListener("input",forns);
 $("qy").addEventListener("input",tipi);
 $("qk").addEventListener("input",codif);
-document.querySelector(".gseg").addEventListener("click",e=>{const b=e.target.closest("[data-gp]");if(!b)return;gParte=b.dataset.gp;guida()});
+$("gdBody").addEventListener("click",e=>{const b=e.target.closest("[data-mshare]");if(b)condividiFile("guida/manuale-"+b.dataset.mshare+".pdf",b.dataset.mt)});
+$("gseg").addEventListener("click",e=>{const b=e.target.closest("[data-gp]");if(!b)return;gParte=b.dataset.gp;guida()});
 $("kseg").addEventListener("click",e=>{const b=e.target.closest("[data-kt]");if(!b)return;kTipo=b.dataset.kt;kSel=null;$("qk").value="";codif()});
 $("kods").addEventListener("click",e=>{const r=e.target.closest("[data-k]");if(!r)return;kSel=r.dataset.k;codif();if(innerWidth<900)$("kF").scrollIntoView({behavior:"smooth"})});
 $("newK").onclick=()=>{kSel="__new";kForm();$("kS")?.focus();if(innerWidth<900)$("kF").scrollIntoView({behavior:"smooth"})};
@@ -1197,8 +1209,8 @@ function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousEle
  $("tabE").hidden=!P.staff();$("tabQ").hidden=!P.staff();$("tabI").hidden=!P.staff();$("tabO").hidden=!P.staff();$("tabZ").hidden=!P.staff();
  E.textContent=P.staff()?EXPT[0]:"Scarica Excel disponibilità";E.previousElementSibling.textContent=P.staff()?EXPT[1]:"Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi.";
  document.body.classList.toggle("adm",P.adm());if(!P.adm())$("pend").hidden=true;
- const b=$("simbar");b.hidden=!SIM;b.innerHTML=SIM?`Stai vedendo l'app come la vede un <b>${esc(RUOLI[SIM])}</b>. I dati sono quelli veri: quello che registri resta a tuo nome. <button id="simX">Torna amministratore</button>`:""}
-function simula(r){SIM=r&&r!=="admin"?r:null;sel=null;edit=false;filt="";cat="";svc="";SUB={};mCat="";mTip="";$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||"admin";applyRole();tab("A");render();scrollTo(0,0)}
+ const b=$("simbar");b.hidden=!SIM;b.innerHTML=SIM?`Stai vedendo l'app come la vede un <b>${esc(RUOLI[SIM])}</b>. I dati sono quelli veri: quello che registri resta a tuo nome. <button id="simX">Torna alla tua vista</button>`:""}
+function simula(r){SIM=r&&r!==ROLE&&(SOTTO[ROLE]||[]).includes(r)?r:null;sel=null;edit=false;filt="";cat="";svc="";SUB={};mCat="";mTip="";$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||ROLE;applyRole();tab("A");render();scrollTo(0,0)}
 
 /* ---------- avvio ---------- */
 let starting=false;
@@ -1209,7 +1221,7 @@ async function start0(){
  me=session.user.id;
  const{data:pr}=await sb.from("profili").select("*").eq("id",me).maybeSingle();
  ROLE=pr?.ruolo||"attesa";MYNAME=pr?.nome||session.user.email;
- const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="cambiaPw" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Cambia password</button><button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>${ROLE==="admin"?`<select id="simSel" aria-label="Vedi l'app come" class="simsel"><option value="admin">Vista: amministratore</option><option value="pdr">Vedi come: Utente PDR</option><option value="agente">Vedi come: Agente</option><option value="rivenditore">Vedi come: Rivenditore</option></select>`:""}`;
+ const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="cambiaPw" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Cambia password</button><button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>${(SOTTO[ROLE]||[]).length?`<select id="simSel" aria-label="Vedi l'app come" class="simsel"><option value="${ROLE}">Vista: ${esc(RUOLI[ROLE])}</option>${SOTTO[ROLE].map(r=>`<option value="${r}">Vedi come: ${esc(RUOLI[r])}</option>`).join("")}</select>`:""}`;
  if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
   $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Quando lo farà, ricarica questa pagina.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;return}
  applyRole();
