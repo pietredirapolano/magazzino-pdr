@@ -1080,3 +1080,203 @@ create trigger codifiche_trg before insert or update or delete on public.codific
 do $$ begin
   alter publication supabase_realtime add table public.codifiche;
 exception when others then null; end $$;
+-- ---------- casse (zone che si spostano) e inventario per zona ----------
+alter table public.zone add column if not exists tipo text not null default 'zona';
+alter table public.zone add column if not exists dentro text references public.zone(cod) on update cascade on delete set null;
+alter table public.zone add column if not exists pzconf jsonb not null default '{}'::jsonb;   -- pezzi per pacco ricordati per cassa {art: n}
+do $$ begin
+  alter table public.zone drop constraint if exists zone_tipo_check;
+  alter table public.zone add constraint zone_tipo_check check (tipo in ('zona','cassa'));
+end $$;
+alter table public.articoli add column if not exists pz_conf numeric check (pz_conf is null or pz_conf > 0);   -- pezzi (o fogli) per scatola o pacco
+grant update (pz_conf) on public.articoli to authenticated;
+
+drop view if exists public.v_articoli;
+create view public.v_articoli as
+  select a.id, a.riga, a.n, a.cod, a.mat, a.um, a.fin, a.tip, a.sc, a.l, a.h, a.sp,
+    case when public.is_staff() then a.g else '{}'::jsonb end as g,
+    a.foto, a.foto_da, a.foto_chi, a.foto_il, a.creato_da, a.creato_chi, a.creato_il, a.mod_da, a.mod_chi, a.mod_il, a.agg, a.link,
+    case when public.is_staff() then t.imp end as imp_tot,
+    case when public.is_staff() then t.ord end as ord_tot,
+    case when public.is_staff() then t.prossimo end as prossimo,
+    public.r6(t.fis - t.imp) as disp,
+    case when public.is_staff() then a.minimo end as minimo,
+    a.cod_sito, a.scelta, a.formato, a.spess, a.finit, a.modello, a.variante,
+    case when public.is_staff() then a.lotto end as lotto,
+    case when public.is_staff() then a.rif_forn end as rif_forn,
+    a.pz_conf
+  from public.articoli a
+  cross join lateral (select
+    (select coalesce(sum(value::numeric), 0) from jsonb_each_text(a.g)) as fis,
+    coalesce((select sum(q) from public.impegnative i where i.art = a.id), 0) as imp,
+    coalesce((select sum(q) from public.ordini o where o.art = a.id), 0) as ord,
+    (select min(data_prevista) from public.ordini o where o.art = a.id) as prossimo) t
+  where public.puo_vedere();
+grant select on public.v_articoli to authenticated;
+revoke select on public.v_articoli from anon;
+
+create table if not exists public.conte (
+  zona text primary key references public.zone(cod) on update cascade on delete cascade,
+  stato text not null default 'aperta' check (stato in ('aperta','chiusa')),
+  uid uuid, chi text, aperta_il timestamptz not null default now(),
+  chiusa_il timestamptz, chiusa_chi text
+);
+create table if not exists public.conta_righe (
+  id bigint generated always as identity primary key,
+  zona text not null references public.conte(zona) on update cascade on delete cascade,
+  pos text not null,               -- la zona stessa o una cassa
+  art text not null references public.articoli(id) on update cascade on delete cascade,
+  q numeric not null check (q >= 0),   -- nell'unità dell'articolo
+  pz numeric, det jsonb not null default '{}'::jsonb,
+  uid uuid, chi text, ts timestamptz not null default now()
+);
+create index if not exists conta_righe_zona on public.conta_righe(zona);
+alter table public.conte enable row level security;
+alter table public.conta_righe enable row level security;
+drop policy if exists conte_sel on public.conte;
+create policy conte_sel on public.conte for select using (public.is_staff());
+drop policy if exists conta_righe_sel on public.conta_righe;
+create policy conta_righe_sel on public.conta_righe for select using (public.is_staff());
+revoke insert, update, delete on public.conte, public.conta_righe from authenticated, anon;
+grant select on public.conte, public.conta_righe to authenticated;
+do $$ begin
+  begin alter publication supabase_realtime add table public.conte; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.conta_righe; exception when duplicate_object then null; end;
+end $$;
+
+-- la zona "madre" di una posizione: per una cassa è la zona dove si trova
+create or replace function public.zona_di(p_pos text) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select case when tipo = 'cassa' then coalesce(dentro, cod) else cod end from public.zone where cod = p_pos), p_pos)
+$$;
+
+-- giacenza di un articolo in una posizione: bloccata se la zona è in conta (tranne la chiusura della conta)
+create or replace function public._setg(p_art text, p_pos text, p_val numeric) returns void
+language plpgsql security definer set search_path = public as $$
+declare z text;
+begin
+  if coalesce(current_setting('pdr.conta', true), '') <> '1' and to_regclass('public.conte') is not null then
+    z := public.zona_di(p_pos);
+    if exists (select 1 from public.conte where zona = z and stato = 'aperta') then
+      raise exception 'La zona % è in conta (inventario): carichi e scarichi sono bloccati finché non viene chiusa', (select nome from public.zone where cod = z);
+    end if;
+  end if;
+  update public.articoli set
+    g = case when public.r6(p_val) = 0 then g - p_pos else jsonb_set(g, array[p_pos], to_jsonb(public.r6(p_val))) end,
+    agg = now()
+  where id = p_art;
+  -- una cassa rimasta vuota esce dalla zona (l'etichetta si può riusare)
+  if public.r6(p_val) = 0 and exists (select 1 from public.zone where cod = p_pos and tipo = 'cassa' and dentro is not null)
+     and not exists (select 1 from public.articoli where g ? p_pos) then
+    update public.zone set dentro = null where cod = p_pos;
+  end if;
+end $$;
+revoke execute on function public._setg(text, text, numeric) from public, anon, authenticated;
+
+-- registra una cassa (alla prima scansione) o la sposta in un'altra zona
+create or replace function public.op_cassa(p_n text, p_zona text) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text; z public.zone; old text;
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  if p_n !~ '^[0-9]{1,6}$' then raise exception 'Numero di cassa non valido'; end if;
+  c := 'C' || lpad(p_n, 4, '0');
+  select * into z from public.zone where cod = p_zona;
+  if not found or z.tipo <> 'zona' then raise exception 'Zona non valida'; end if;
+  select dentro into old from public.zone where cod = c;
+  if not found then
+    insert into public.zone (cod, nome, gruppo, tipo, dentro) values (c, 'CASSA ' || lpad(p_n, 4, '0'), 'Casse', 'cassa', p_zona);
+  elsif old is distinct from p_zona then
+    if old is not null and exists (select 1 from public.conte where zona = old and stato = 'aperta') and exists (select 1 from public.articoli where g ? c) then
+      raise exception 'La cassa è in una zona in conta (%): finisci prima quella conta', old;
+    end if;
+    perform set_config('pdr.massivo', '1', true);
+    update public.zone set dentro = p_zona where cod = c;
+    perform public.scrivi_registro('cassa', null, 'CASSA ' || lpad(p_n, 4, '0'), coalesce(old, '—') || ' → ' || p_zona);
+  end if;
+  return c;
+end $$;
+
+-- pezzi per pacco ricordati per una cassa
+create or replace function public.op_cassa_pz(p_cassa text, p_art text, p_n numeric) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  perform set_config('pdr.massivo', '1', true);
+  update public.zone set pzconf = case when p_n is null then pzconf - p_art else jsonb_set(pzconf, array[p_art], to_jsonb(p_n)) end
+  where cod = p_cassa and tipo = 'cassa';
+end $$;
+
+create or replace function public.op_conta_apri(p_zona text) returns void
+language plpgsql security definer set search_path = public as $$
+declare z public.zone; c public.conte;
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  select * into z from public.zone where cod = p_zona;
+  if not found or z.tipo <> 'zona' then raise exception 'Zona non valida'; end if;
+  select * into c from public.conte where zona = p_zona for update;
+  if found and c.stato = 'aperta' then return; end if;
+  delete from public.conta_righe where zona = p_zona;
+  insert into public.conte (zona, stato, uid, chi, aperta_il) values (p_zona, 'aperta', auth.uid(), public.mio_nome(), now())
+  on conflict (zona) do update set stato = 'aperta', uid = auth.uid(), chi = public.mio_nome(), aperta_il = now(), chiusa_il = null, chiusa_chi = null;
+  perform public.scrivi_registro('conta', null, z.nome, 'conta iniziata');
+end $$;
+
+create or replace function public.op_conta_riga(p_zona text, p_pos text, p_art text, p_q numeric, p_pz numeric default null, p_det jsonb default '{}'::jsonb)
+returns bigint language plpgsql security definer set search_path = public as $$
+declare id_ bigint;
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  if not exists (select 1 from public.conte where zona = p_zona and stato = 'aperta') then raise exception 'La zona non è in conta'; end if;
+  if p_pos <> p_zona and not exists (select 1 from public.zone where cod = p_pos and tipo = 'cassa' and dentro = p_zona) then raise exception 'La cassa non è in questa zona'; end if;
+  if p_q is null or p_q < 0 then raise exception 'Quantità non valida'; end if;
+  insert into public.conta_righe (zona, pos, art, q, pz, det, uid, chi) values (p_zona, p_pos, p_art, public.r6(p_q), p_pz, coalesce(p_det,'{}'::jsonb), auth.uid(), public.mio_nome())
+  returning id into id_;
+  return id_;
+end $$;
+
+create or replace function public.op_conta_togli(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  delete from public.conta_righe r using public.conte c where r.id = p_id and c.zona = r.zona and c.stato = 'aperta';
+end $$;
+
+-- chiusura: le quantità contate diventano le giacenze; quello che non è stato contato va a zero
+create or replace function public.op_conta_chiudi(p_zona text) returns int
+language plpgsql security definer set search_path = public as $$
+declare c public.conte; r record; a public.articoli; n int := 0; cur numeric; nv numeric;
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  select * into c from public.conte where zona = p_zona for update;
+  if not found or c.stato <> 'aperta' then raise exception 'La zona non è in conta'; end if;
+  perform set_config('pdr.conta', '1', true);
+  for r in
+    with posz as (select p_zona as pos union select cod from public.zone where tipo = 'cassa' and dentro = p_zona),
+    att as (select ar.id as art, k as pos from public.articoli ar, jsonb_object_keys(ar.g) k where k in (select pos from posz)),
+    cnt as (select art, pos, sum(q) as q from public.conta_righe where zona = p_zona group by art, pos)
+    select coalesce(att.art, cnt.art) as art, coalesce(att.pos, cnt.pos) as pos, coalesce(cnt.q, 0) as q
+    from att full join cnt on att.art = cnt.art and att.pos = cnt.pos
+  loop
+    select * into a from public.articoli where id = r.art for update;
+    cur := coalesce((a.g ->> r.pos)::numeric, 0); nv := public.r6(r.q);
+    if public.r6(cur) <> nv then
+      perform public._setg(a.id, r.pos, nv);
+      perform public._mov('conta', a, nv, r.pos, cur, nv, null, null, null, 'Inventario zona ' || p_zona);
+      n := n + 1;
+    end if;
+  end loop;
+  update public.conte set stato = 'chiusa', chiusa_il = now(), chiusa_chi = public.mio_nome() where zona = p_zona;
+  perform public.scrivi_registro('conta', null, (select nome from public.zone where cod = p_zona), 'conta chiusa: ' || n || ' giacenze cambiate');
+  return n;
+end $$;
+
+-- annulla una conta aperta senza toccare le giacenze (sblocca la zona)
+create or replace function public.op_conta_annulla(p_zona text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_staff() then raise exception 'Operazione non consentita al tuo ruolo'; end if;
+  delete from public.conta_righe where zona = p_zona;
+  delete from public.conte where zona = p_zona and stato = 'aperta';
+  perform public.scrivi_registro('conta', null, (select nome from public.zone where cod = p_zona), 'conta annullata');
+end $$;
