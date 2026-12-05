@@ -97,7 +97,7 @@ const MANUALI=[["admin","amministratore","Amministratore","#1b1a19","Tutte le fu
  ["pdr","utente-pdr","Utente PDR","#7A4E1D","Giacenze e posizioni, carico, scarico, conta, ordini e arrivi, impegnative, etichette e inventario."],
  ["agente","agente","Agente","#33508F","Cercare gli articoli, leggere la disponibilità, fare e annullare le impegnative per i clienti."],
  ["rivenditore","rivenditore","Rivenditore","#0E7C7B","Cercare gli articoli per categoria o codice, leggere la disponibilità, scansionare e condividere."]];
-const manVisibili=()=>{const r=ROLE in SOTTO?ROLE:"rivenditore";return MANUALI.filter(m=>m[0]===r||(SOTTO[r]||[]).includes(m[0]))};
+const manVisibili=()=>{const r=RR() in SOTTO?RR():"rivenditore";return MANUALI.filter(m=>m[0]===r||(SOTTO[r]||[]).includes(m[0]))};
 const absU=u=>new URL(u,location.href).href;
 async function condividiFile(u,t){try{if(navigator.share){await navigator.share({title:t,url:absU(u)});return}await navigator.clipboard.writeText(absU(u));toast("Link copiato")}catch(e){if(e?.name!=="AbortError")prompt("Copia il link:",absU(u))}}
 function manCard(f,nome,col,desc,mio){return `<div class="mcard" style="--mc:${col}"><div class="mct"><b>Manuale ${esc(nome)}</b>${mio?'<span class="pill" style="background:var(--mc);color:#fff">il tuo</span>':""}</div><p>${esc(desc)}</p>
@@ -105,7 +105,7 @@ function manCard(f,nome,col,desc,mio){return `<div class="mcard" style="--mc:${c
 async function guida(){const B=$("gdBody");
  document.querySelectorAll("[data-gp]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.gp===gParte));
  const man=gParte==="manuale";$("gdPdf").hidden=man;$("gdAll").hidden=true;
- if(man){const L=manVisibili(),r=ROLE in SOTTO?ROLE:"rivenditore";
+ if(man){const L=manVisibili(),r=RR() in SOTTO?RR():"rivenditore";
   B.innerHTML=`<p class="note" style="margin:8px 0 12px">${L.length>1?"Il tuo manuale e quelli dei ruoli sotto il tuo, per aiutare i colleghi: puoi leggerli, scaricarli o condividerli.":"Il manuale a colori, da leggere qui, scaricare o condividere."}</p><div class="mgrid">${L.map(m=>manCard(m[1],m[2],m[3],m[4],m[0]===r)).join("")}
   ${["admin","pdr"].includes(r)?manCard("inventario","inventario","#1F5F7A","Inventario per zona con la scansione: etichette, casse, conta, chiusura, foglio della zona.",false):""}</div>`;return}
  $("gdPdf").href="guida/codici.pdf";$("gdPdf").textContent="Scarica PDF codici";
