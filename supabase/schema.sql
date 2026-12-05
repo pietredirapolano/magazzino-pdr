@@ -163,6 +163,7 @@ create table if not exists public.articoli (
   agg timestamptz not null default now()  -- cambia a ogni operazione (aggiorna le altre schermate)
 );
 alter table public.articoli add column if not exists link text;   -- pagina del prodotto sul sito
+alter table public.articoli add column if not exists minimo numeric check (minimo is null or minimo >= 0);   -- scorta minima
 alter table public.articoli enable row level security;
 drop policy if exists art_sel on public.articoli;
 drop policy if exists art_ins on public.articoli;
@@ -174,7 +175,7 @@ create policy art_upd on public.articoli for update using (public.is_staff()) wi
 create policy art_del on public.articoli for delete using (public.mio_ruolo() = 'admin');
 -- le giacenze (g) si cambiano solo con le operazioni (funzioni op_*), non a mano
 revoke update on public.articoli from authenticated, anon;
-grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto, link) on public.articoli to authenticated;
+grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto, link, minimo) on public.articoli to authenticated;
 revoke insert on public.articoli from anon;
 
 create or replace function public.trg_articoli() returns trigger
@@ -214,6 +215,7 @@ begin
   if new.h   is distinct from old.h   then d := d || 'H: '  || coalesce(old.h::text,'—')  || ' → ' || coalesce(new.h::text,'—')  || '; '; end if;
   if new.sp  is distinct from old.sp  then d := d || 'SP: ' || coalesce(old.sp::text,'—') || ' → ' || coalesce(new.sp::text,'—') || '; '; end if;
   if new.link is distinct from old.link then d := d || 'link al sito: ' || coalesce(new.link,'tolto') || '; '; end if;
+  if new.minimo is distinct from old.minimo then d := d || 'scorta minima: ' || coalesce(old.minimo::text,'—') || ' → ' || coalesce(new.minimo::text,'—') || '; '; end if;
   -- il cambio materiale per cascata da un cambio codice non si registra come modifica scheda
   if new.mat is distinct from old.mat and exists (select 1 from public.materiali where cod = old.mat) then
     d := d || 'materiale: ' || coalesce(old.mat,'—') || ' → ' || coalesce(new.mat,'—') || '; ';
@@ -296,7 +298,8 @@ create view public.v_articoli as
     case when public.is_staff() then t.imp end as imp_tot,
     case when public.is_staff() then t.ord end as ord_tot,
     case when public.is_staff() then t.prossimo end as prossimo,
-    public.r6(t.fis - t.imp) as disp
+    public.r6(t.fis - t.imp) as disp,
+    case when public.is_staff() then a.minimo end as minimo
   from public.articoli a
   cross join lateral (select
     (select coalesce(sum(value::numeric), 0) from jsonb_each_text(a.g)) as fis,
@@ -540,7 +543,7 @@ revoke all on public.profili, public.registro, public.materiali, public.articoli
 grant select on public.profili, public.registro, public.materiali, public.articoli, public.impegnative, public.ordini, public.movimenti to authenticated;
 grant insert, update, delete on public.materiali to authenticated;
 grant insert, delete on public.articoli to authenticated;
-grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto, link) on public.articoli to authenticated;
+grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto, link, minimo) on public.articoli to authenticated;
 grant select on public.v_articoli, public.v_arrivi to authenticated;
 -- nessuno può svuotare le tabelle (TRUNCATE ignora i permessi per riga)
 revoke truncate, references, trigger on public.profili, public.registro, public.materiali, public.articoli, public.impegnative, public.ordini, public.movimenti from anon, authenticated;
@@ -970,3 +973,40 @@ begin
 end $$;
 revoke execute on function public.op_gruppo_rinomina(text,text,boolean), public.op_gruppi_ordina(text[]) from public, anon;
 grant execute on function public.op_gruppo_rinomina(text,text,boolean), public.op_gruppi_ordina(text[]) to authenticated;
+
+
+-- ---------- email all'amministratore quando qualcuno si registra ----------
+-- Si attiva da solo quando nel Vault c'è il segreto 'resend_api_key' (chiave di resend.com).
+-- Facoltativi: 'notifica_a' (destinatario, altrimenti le email degli amministratori) e 'notifica_da' (mittente verificato).
+do $$ begin create extension if not exists pg_net; exception when others then raise notice 'pg_net non disponibile'; end $$;
+create or replace function public.avvisa_nuovo_utente() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare k text; a text; da text; dest text[];
+begin
+  if new.ruolo <> 'attesa' or to_regclass('vault.decrypted_secrets') is null or to_regnamespace('net') is null then return new; end if;
+  execute $q$select max(decrypted_secret) filter (where name = 'resend_api_key'),
+                    max(decrypted_secret) filter (where name = 'notifica_a'),
+                    max(decrypted_secret) filter (where name = 'notifica_da')
+             from vault.decrypted_secrets$q$ into k, a, da;
+  if coalesce(k,'') = '' then return new; end if;
+  dest := case when coalesce(a,'') <> '' then string_to_array(replace(a,' ',''), ',')
+               else array(select email from public.profili where ruolo = 'admin' and email is not null) end;
+  if coalesce(array_length(dest,1),0) = 0 then return new; end if;
+  execute $q$select net.http_post(url := 'https://api.resend.com/emails',
+      headers := jsonb_build_object('Authorization', 'Bearer ' || $1, 'Content-Type', 'application/json'),
+      body := $2)$q$
+    using k, jsonb_build_object(
+      'from', coalesce(nullif(da,''), 'Magazzino PDR <onboarding@resend.dev>'),
+      'to', to_jsonb(dest),
+      'subject', 'Magazzino PDR: nuovo utente da approvare — ' || coalesce(nullif(new.nome,''), new.email),
+      'html', '<p>Si è registrato un nuovo utente sul Magazzino PDR:</p><p><b>' || coalesce(nullif(new.nome,''),'(senza nome)') ||
+              '</b><br>' || coalesce(new.email,'') || '</p><p>Apri l''app, linguetta <b>Utenti</b>, e assegna il ruolo se la persona è autorizzata.</p>' ||
+              '<p><a href="https://pietredirapolano.github.io/magazzino-pdr/">Apri il Magazzino PDR</a></p>');
+  return new;
+exception when others then
+  raise warning 'avviso nuovo utente non inviato: %', sqlerrm;
+  return new;
+end $$;
+drop trigger if exists profili_avviso_trg on public.profili;
+create trigger profili_avviso_trg after insert on public.profili
+  for each row execute function public.avvisa_nuovo_utente();

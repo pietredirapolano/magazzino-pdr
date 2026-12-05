@@ -114,6 +114,11 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 .list li.grp{list-style:none;margin:12px 0 4px;font:600 11px Roboto,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
 .mctip button .note{font-size:11px;margin-left:2px}
 .sm.ord{min-height:30px;width:30px;padding:0;margin-right:4px;font-size:11px;letter-spacing:0}.sm.ord:disabled{opacity:.25;cursor:default}
+.rio{display:inline-block;color:#fff;background:var(--sca);border-radius:3px;padding:1px 6px;font-size:11px;font-weight:600;margin-top:2px}.rio.ok{background:#8a5d10}
+small.rio{display:block;width:fit-content;margin-left:auto}
+.chips .warnchip{border-color:var(--sca)}
+.pend{background:#8a5d10;color:#fff;padding:8px 16px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}.pend[hidden]{display:none}.pend button{background:#fff;color:#1b1a19;border:0;border-radius:999px;padding:4px 14px;font:600 12px Roboto,sans-serif;cursor:pointer}
+#tabU .bdg{display:inline-block;background:var(--sca);color:#fff;border-radius:999px;min-width:18px;padding:0 5px;font-size:11px;margin-left:4px;letter-spacing:0}
 .ordrow{display:flex;align-items:center;gap:8px;margin:6px 0 4px}.ordrow .note{margin:0;flex:1}
 .ordrow label{margin:0;font-size:11px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}
 .ordrow select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
@@ -169,6 +174,7 @@ header{position:relative}
 
 </header>
 <nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
+<div id="pend" class="pend" hidden></div>
 
 <main id="vL" hidden><section class="card" style="max-width:440px;margin:24px auto;width:100%">
  <div id="lf"></div>
@@ -179,7 +185,7 @@ header{position:relative}
   <div class="top"><input id="q" type="search" placeholder="Cerca nome, ID, materiale, formato o posizione (H03)…" aria-label="Cerca articolo"><button class="sm" id="newA" hidden>+ Articolo</button></div>
   <div class="chips" id="chips"></div>
   <div class="sub" id="sub" hidden></div>
-  <div class="ordrow"><p class="note" id="cnt"></p><label for="ord">Ordina</label><select id="ord" aria-label="Ordina articoli"></select></div>
+  <div class="ordrow"><p class="note" id="cnt"></p><button class="sm" id="expR2" hidden>Excel riordino</button><label for="ord">Ordina</label><select id="ord" aria-label="Ordina articoli"></select></div>
   <ul class="list" id="list"></ul>
  </section>
  <section id="colR"><div class="card"><h2 style="font-size:20px">Seleziona un articolo</h2><p class="note">Tocca un articolo per vedere la scheda (foto, dimensioni, materiale, finitura), le giacenze per posizione e le operazioni.</p></div></section>
@@ -238,7 +244,7 @@ header{position:relative}
 </main>
 <main id="vE" hidden><section class="card"><h2 style="font-size:22px">Esporta la situazione attuale</h2>
  <p>File Excel già formattati: intestazione, colonne con il nome dell'articolo, righe alternate, filtri automatici su ogni colonna e prima riga bloccata. Il file giacenze contiene tre fogli: giacenze (totali, poi una colonna per ogni zona occupata), impegnative aperte e merce in arrivo.</p>
- <button class="go" id="exp" style="max-width:360px">Scarica Excel giacenze</button><button class="go alt" id="expM" style="max-width:360px" hidden>Scarica Excel movimenti</button><button class="go alt" id="expT" style="max-width:360px">Scarica Excel materiali e fornitori</button><p class="note" id="expN"></p></section></main>
+ <button class="go" id="exp" style="max-width:360px">Scarica Excel giacenze</button><button class="go alt" id="expR" style="max-width:360px" hidden>Scarica Excel riordino</button><button class="go alt" id="expM" style="max-width:360px" hidden>Scarica Excel movimenti</button><button class="go alt" id="expT" style="max-width:360px">Scarica Excel materiali e fornitori</button><p class="note" id="expN"></p></section></main>
 <div id="lb" hidden><img alt=""></div>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
