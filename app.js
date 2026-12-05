@@ -152,18 +152,39 @@ function render(){kpis();ordSel();chips();sub();list();pendenti();
  if(!$("vT").hidden)mats();if(!$("vF").hidden)forns();if(!$("vY").hidden)tipi();if(!$("vK").hidden)codif();if(!$("vG").hidden)gruppi();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti()}
 
 function kpis(){if(!P.staff()){$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>disp(a)>0).length}</b>disponibili</span>`;return}$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>fis(a)>0).length}</b>con giacenza</span><span><b>${ARTS.filter(a=>a.foto).length}</b>con foto</span><span><b>${ARTS.filter(a=>impT(a)>0).length}</b>con impegnative</span><span><b>${ARTS.filter(a=>ordT(a)>0).length}</b>in arrivo</span>`}
-function chips(){const t=[...new Set(ARTS.map(a=>a.tip).filter(Boolean))].sort();
- $("chips").innerHTML=`<button aria-pressed="${soloDisp}" data-d="1" class="dchip">Disponibile</button>`+["Tutti",...(P.adm()?["Da sistemare"]:[]),...(P.staff()?["Da riordinare","Sotto scorta","In arrivo","Senza foto"]:[]),...t].map(x=>{const v=x==="Tutti"?"":x==="Senza foto"?"!foto":x==="In arrivo"?"!ord":x==="Da riordinare"?"!rio":x==="Sotto scorta"?"!min":x==="Da sistemare"?"!sys":x;const k=v==="!rio"||v==="!min"||v==="!sys",n=v==="!rio"?ARTS.filter(a=>riord(a)>0).length:v==="!min"?ARTS.filter(sotto).length:v==="!sys"?ARTS.filter(a=>problemi(a).length).length:0;return `<button aria-pressed="${v===filt}" data-f="${esc(v)}"${k&&n?` class="warnchip${v==="!sys"?" syschip":""}"`:""}>${esc(x)}${k?` <span class="note">${n}</span>`:""}</button>`}).join("")}
+/* categorie (con icona) e filtri di servizio */
+const IC={mat:'<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>',
+ mos:'<rect x="3" y="3" width="5" height="5"/><rect x="9.5" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5"/><rect x="3" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5"/><rect x="16" y="9.5" width="5" height="5"/><rect x="3" y="16" width="5" height="5"/><rect x="9.5" y="16" width="5" height="5"/><rect x="16" y="16" width="5" height="5"/>',
+ lav:'<path d="M3 11h18a9 7 0 0 1-18 0z"/><path d="M12 11V5a2 2 0 0 1 4 0"/><path d="M9 21h6"/>',
+ doc:'<path d="M5 21V8a4 4 0 0 1 8 0"/><path d="M10 8h6"/><path d="M11 12v1M14 12v1M17 12v1M12.5 15.5v1M15.5 15.5v1M14 19v1"/>',
+ bor:'<path d="M3 20h18"/><path d="M3 20V9h12a5 5 0 0 1 5 5v6"/>',
+ acc:'<path d="M9 3h6M10 3v4l-3 4v9a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-9l-3-4V3"/><path d="M7 14h10"/>',
+ all:'<circle cx="7" cy="7" r="3.2"/><circle cx="17" cy="7" r="3.2"/><circle cx="7" cy="17" r="3.2"/><circle cx="17" cy="17" r="3.2"/>'};
+const CATS=[["mat","Mattonelle",/^mattonell/i],["mos","Mosaici",/^mosaic/i],["lav","Lavabi",/^(lavab|lavell)/i],["doc","Piatti doccia",/^piatt/i],["bor","Bordure",/^(torell|battiscop|bordo piscin)/i],["acc","Accessori",/./]];
+const catOf=t=>(CATS.find(c=>c[2].test(t||""))||CATS[CATS.length-1])[0];
+const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const tipCorto=(t,c)=>{const b=String(t).replace(/^(mattonelle|mosaici|lavabo|lavabi)\s+/i,"");return b?b[0].toUpperCase()+b.slice(1):t};
+const SVC=()=>[...(P.adm()?[["!sys","Da sistemare"]]:[]),...(P.staff()?[["!rio","Da riordinare"],["!min","Sotto scorta"],["!ord","In arrivo"],["!foto","Senza foto"]]:[])];
+const svcOk=a=>!svc||(svc==="!foto"?!a.foto:svc==="!ord"?ordT(a)>0:svc==="!rio"?riord(a)>0:svc==="!min"?sotto(a):svc==="!sys"?problemi(a).length>0:true);
+function chips(){if(cat&&!ARTS.some(a=>catOf(a.tip)===cat)){cat="";filt=""}
+ const pre=ARTS.filter(a=>(!soloDisp||disp(a)>0)&&svcOk(a)),n=k=>pre.filter(a=>catOf(a.tip)===k).length;
+ const cs=CATS.filter(([k])=>ARTS.some(a=>catOf(a.tip)===k));
+ let h=`<div class="cats" role="group" aria-label="Categorie">${[["","Tutti"],...cs].map(([k,l])=>`<button data-c="${k}" aria-pressed="${k===cat}">${ico(k||"all")}<span>${l}</span><small>${k?n(k):pre.length}</small></button>`).join("")}</div>`;
+ if(cat){const ts=[...new Set(ARTS.filter(a=>catOf(a.tip)===cat).map(a=>a.tip||""))].sort((x,y)=>x.localeCompare(y,"it"));
+  if(ts.length>1)h+=`<div class="chips tchips" role="group" aria-label="Tipologie">${[["","Tutte"],...ts.map(t=>[t,t?tipCorto(t):"Senza tipologia"])].map(([v,l])=>`<button data-tp="${esc(v)}" aria-pressed="${v===filt}">${esc(l)} <span class="note">${v?pre.filter(a=>(a.tip||"")===v).length:n(cat)}</span></button>`).join("")}</div>`}
+ h+=`<div class="chips schips" role="group" aria-label="Filtri"><button aria-pressed="${soloDisp}" data-d="1" class="dchip">Disponibile</button>${SVC().map(([v,l])=>{const k=v==="!rio"||v==="!min"||v==="!sys",c=ARTS.filter(a=>v==="!foto"?!a.foto:v==="!ord"?ordT(a)>0:v==="!rio"?riord(a)>0:v==="!min"?sotto(a):problemi(a).length).length;
+  return `<button aria-pressed="${v===svc}" data-s="${v}"${k&&c?` class="warnchip${v==="!sys"?" syschip":""}"`:""}>${esc(l)} <span class="note">${c}</span></button>`}).join("")}</div>`;
+ $("chips").innerHTML=h}
 /* sotto-filtri per tipologia: materiale, finitura, L, H, SP */
 const SUBF=[["mat","Materiale",a=>a.mat],["fin","Finitura",a=>a.fin],["L","L",a=>a.L],["H","H",a=>a.H],["SP","SP",a=>a.SP]];
-let SUB={},soloDisp=false,ORD="";
+let SUB={},soloDisp=false,ORD="",cat="",svc="";
 /* ordinamento lista articoli */
 const ORDA=()=>[["","Predefinito"],["d-","Disponibile: più alta"],["d+","Disponibile: più bassa"],...(P.staff()?[["f-","Fisico: più alta"],["f+","Fisico: più bassa"]]:[])];
 function ordSel(){const el=$("ord");if(!ORDA().some(o=>o[0]===ORD))ORD="";el.innerHTML=ORDA().map(([v,t])=>`<option value="${v}" ${v===ORD?"selected":""}>${t}</option>`).join("")}
 const ordina=r=>{if(!ORD)return r;const g=ORD[0]==="f"?fis:disp,s=ORD[1]==="-"?-1:1;return r.slice().sort((a,b)=>s*((g(a)||0)-(g(b)||0))||String(a.n).localeCompare(String(b.n),"it",{numeric:true}))};
-const isTip=()=>filt&&!filt.startsWith("!");
+const isTip=()=>!!cat;
 const passSub=(a,skip)=>SUBF.every(([k,,g])=>k===skip||SUB[k]==null||String(g(a)??"")===SUB[k]);
-const baseTip=a=>(!soloDisp||disp(a)>0)&&(!filt||(filt==="!foto"?!a.foto:filt==="!ord"?ordT(a)>0:filt==="!rio"?riord(a)>0:filt==="!min"?sotto(a):filt==="!sys"?problemi(a).length>0:a.tip===filt));
+const baseTip=a=>(!soloDisp||disp(a)>0)&&svcOk(a)&&(!cat||catOf(a.tip)===cat)&&(!filt||(a.tip||"")===filt);
 function sub(){const el=$("sub");if(!isTip()){el.hidden=true;el.innerHTML="";return}el.hidden=false;
  const base=ARTS.filter(baseTip);
  el.innerHTML=SUBF.map(([k,lab,g])=>{const cnt=new Map();base.filter(a=>passSub(a,k)).forEach(a=>{const v=g(a);if(v==null||v==="")return;const key=String(v);cnt.set(key,(cnt.get(key)||0)+1)});
@@ -176,7 +197,7 @@ function list(){const qq=$("q").value.trim().toLowerCase().split(/\s+/).filter(B
  const r=ARTS.filter(a=>baseTip(a)&&(!isTip()||passSub(a))&&qq.every(w=>[a.n,a.mat,matOf(a.mat)?.nome,a.cod,a.cod_sito,a.lotto,a.sc,a.fin,a.tip,form(a),...dove(a).map(x=>x[0])].join(" ").toLowerCase().includes(w)));
  const r2=ordina(r);
  $("cnt").textContent=r.length+" articoli";
- $("expR2").hidden=!(P.staff()&&(filt==="!rio"||filt==="!min"));
+ $("expR2").hidden=!(P.staff()&&(svc==="!rio"||svc==="!min"));
  $("list").innerHTML=r2.map(a=>{const pb=problemi(a);return `<li><button class="it${a.foto?" wf":""}${pb.length?" ko":""}" data-id="${esc(a.id)}" aria-current="${a.id===sel}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span>${a.cod_sito&&a.cod_sito!==a.cod?`<span class="cs"> · sito ${esc(a.cod_sito)}</span>`:""}${a.lotto&&P.staff()?`<span class="cs"> · lotto ${esc(a.lotto)}</span>`:""}${pb.length?`<span class="kol">⚠ ${esc(pb.join(" · "))}</span>`:""}${P.staff()?`<span class="w">${doveH(a)}</span>`:""}</span>${P.staff()?`<span class="q">${fmt(fis(a))} ${esc(umL(a.um))}<small>disp. ${fmt(disp(a))}</small>${ordT(a)?`<small class="o">+${fmt(ordT(a))} dal ${esc(dtL(prossimo(a)))}</small>`:""}${riord(a)>0?`<small class="rio">riordina ${fmt(riord(a))}</small>`:sotto(a)?`<small class="rio ok">sotto scorta · ordinato</small>`:""}</span>`:`<span class="q">${fmt(disp(a))} ${esc(umL(a.um))}<small>disponibile</small></span>`}</button></li>`}).join("")||`<li class="note">Nessun articolo trovato.</li>`}
 
 /* ---------- scheda articolo ---------- */
@@ -768,7 +789,12 @@ function views(w){$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttr
 const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida})[w]?.();pendenti()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("q").addEventListener("input",list);$("ord").addEventListener("change",e=>{ORD=e.target.value;list()});$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
-$("chips").addEventListener("click",e=>{if(e.target.closest("[data-d]")){soloDisp=!soloDisp;chips();sub();list();return}const b=e.target.closest("[data-f]");if(!b)return;if(filt!==b.dataset.f)SUB={};filt=b.dataset.f;chips();sub();list()});
+$("chips").addEventListener("click",e=>{const t=e.target;let b;
+ if(t.closest("[data-d]"))soloDisp=!soloDisp;
+ else if(b=t.closest("[data-c]")){if(cat!==b.dataset.c){SUB={};filt=""}cat=b.dataset.c}
+ else if(b=t.closest("[data-tp]")){if(filt!==b.dataset.tp)SUB={};filt=b.dataset.tp}
+ else if(b=t.closest("[data-s]"))svc=svc===b.dataset.s?"":b.dataset.s;
+ else return;chips();sub();list()});
 $("sub").addEventListener("change",e=>{const s=e.target.closest("[data-sf]");if(!s)return;SUB[s.dataset.sf]=s.value===""?null:s.value;sub();list()});
 $("sub").addEventListener("click",e=>{if(e.target.closest("#sfR")){SUB={};sub();list()}});
 const openR=()=>{if(innerWidth<900){$("colL").hidden=true;scrollTo(0,0)}};
@@ -873,7 +899,7 @@ function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousEle
  E.textContent=P.staff()?EXPT[0]:"Scarica Excel disponibilità";E.previousElementSibling.textContent=P.staff()?EXPT[1]:"Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi.";
  document.body.classList.toggle("adm",P.adm());if(!P.adm())$("pend").hidden=true;
  const b=$("simbar");b.hidden=!SIM;b.innerHTML=SIM?`Stai vedendo l'app come la vede un <b>${esc(RUOLI[SIM])}</b>. I dati sono quelli veri: quello che registri resta a tuo nome. <button id="simX">Torna amministratore</button>`:""}
-function simula(r){SIM=r&&r!=="admin"?r:null;sel=null;edit=false;filt="";SUB={};$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||"admin";applyRole();tab("A");render();scrollTo(0,0)}
+function simula(r){SIM=r&&r!=="admin"?r:null;sel=null;edit=false;filt="";cat="";svc="";SUB={};$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||"admin";applyRole();tab("A");render();scrollTo(0,0)}
 
 /* ---------- avvio ---------- */
 let starting=false;
