@@ -153,7 +153,7 @@ async function esci(){await sb.auth.signOut();location.reload()}
 async function q(p){const{data,error}=await p;if(error)throw error;return data||[]}
 async function loadAll(){
  const [arts,mats]=await Promise.all([q(sb.from("v_articoli").select("*").order("riga",{ascending:true,nullsFirst:false})),q(sb.from("materiali").select("*"))]);
- setZone(await q(sb.from("zone").select("*")).catch(()=>[]));COD=await q(sb.from("codifiche").select("*")).catch(()=>[]);ARTS=arts.map(mapArt);MATS=mats.sort((x,y)=>String(x.cod).localeCompare(String(y.cod),"it",{numeric:true}));
+ setZone(await q(sb.from("zone").select("*")).catch(()=>[]));COD=await q(sb.from("codifiche").select("*")).catch(e=>{console.error("codifiche",e);if(P.staff())toast("Sigle della codifica non caricate: "+errMsg(e));return[]});ARTS=arts.map(mapArt);MATS=mats.sort((x,y)=>String(x.cod).localeCompare(String(y.cod),"it",{numeric:true}));
  IMPS=P.imp()?await q(sb.from("impegnative").select("*").order("creato_il")):[];
  ORDS=P.staff()?await q(sb.from("ordini").select("*")):await q(sb.from("v_arrivi").select("*"));
  if(P.staff()){[MOVS,REG]=await Promise.all([q(sb.from("movimenti").select("*").order("ts",{ascending:false}).limit(300)),q(sb.from("registro").select("*").order("ts",{ascending:false}).limit(300))])}

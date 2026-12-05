@@ -1047,6 +1047,8 @@ do $$ begin
   alter table public.codifiche add constraint codifiche_tipo_check check (tipo in ('scelta','finitura','formato','modello','variante','disegno','posa','pezzo','spessore'));
 end $$;
 alter table public.codifiche enable row level security;
+grant select, insert, update, delete on public.codifiche to authenticated;   -- le policy limitano: lettura per tutti, modifiche solo admin
+revoke all on public.codifiche from anon;
 drop policy if exists cod_sel on public.codifiche;
 drop policy if exists cod_ins on public.codifiche;
 drop policy if exists cod_upd on public.codifiche;
