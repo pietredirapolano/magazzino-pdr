@@ -164,6 +164,16 @@ create table if not exists public.articoli (
 );
 alter table public.articoli add column if not exists link text;   -- pagina del prodotto sul sito
 alter table public.articoli add column if not exists minimo numeric check (minimo is null or minimo >= 0);   -- scorta minima
+-- codifica PDR: il codice principale resta in "cod", composto da questi campi; il codice vecchio va in cod_sito
+alter table public.articoli add column if not exists cod_sito text;   -- codice precedente / codice sul sito
+alter table public.articoli add column if not exists scelta text;     -- sigla scelta (PR, ST, LM, …)
+alter table public.articoli add column if not exists formato text;    -- mattonelle: 1224, COMP40…; mosaici: QU050050S, SP020075…
+alter table public.articoli add column if not exists spess int;       -- spessore in mm (mattonelle)
+alter table public.articoli add column if not exists finit text;      -- sigla finitura (MO, CI, LE…)
+alter table public.articoli add column if not exists modello text;    -- lavabi e piatti: SH012, TR056, VA250…
+alter table public.articoli add column if not exists variante text;   -- lavabi: SL, SM, 62…; piatti: 080120
+alter table public.articoli add column if not exists lotto text;      -- solo staff
+alter table public.articoli add column if not exists rif_forn text;   -- riferimento scelta del fornitore, solo staff
 alter table public.articoli enable row level security;
 drop policy if exists art_sel on public.articoli;
 drop policy if exists art_ins on public.articoli;
@@ -175,7 +185,8 @@ create policy art_upd on public.articoli for update using (public.is_staff()) wi
 create policy art_del on public.articoli for delete using (public.mio_ruolo() = 'admin');
 -- le giacenze (g) si cambiano solo con le operazioni (funzioni op_*), non a mano
 revoke update on public.articoli from authenticated, anon;
-grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto, link, minimo) on public.articoli to authenticated;
+grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto, link, minimo,
+  cod_sito, scelta, formato, spess, finit, modello, variante, lotto, rif_forn) on public.articoli to authenticated;
 revoke insert on public.articoli from anon;
 
 create or replace function public.trg_articoli() returns trigger
@@ -216,6 +227,9 @@ begin
   if new.sp  is distinct from old.sp  then d := d || 'SP: ' || coalesce(old.sp::text,'—') || ' → ' || coalesce(new.sp::text,'—') || '; '; end if;
   if new.link is distinct from old.link then d := d || 'link al sito: ' || coalesce(new.link,'tolto') || '; '; end if;
   if new.minimo is distinct from old.minimo then d := d || 'scorta minima: ' || coalesce(old.minimo::text,'—') || ' → ' || coalesce(new.minimo::text,'—') || '; '; end if;
+  if new.cod_sito is distinct from old.cod_sito then d := d || 'codice sito: ' || coalesce(old.cod_sito,'—') || ' → ' || coalesce(new.cod_sito,'—') || '; '; end if;
+  if new.lotto is distinct from old.lotto then d := d || 'lotto: ' || coalesce(old.lotto,'—') || ' → ' || coalesce(new.lotto,'—') || '; '; end if;
+  if new.rif_forn is distinct from old.rif_forn then d := d || 'rif. fornitore: ' || coalesce(old.rif_forn,'—') || ' → ' || coalesce(new.rif_forn,'—') || '; '; end if;
   -- il cambio materiale per cascata da un cambio codice non si registra come modifica scheda
   if new.mat is distinct from old.mat and exists (select 1 from public.materiali where cod = old.mat) then
     d := d || 'materiale: ' || coalesce(old.mat,'—') || ' → ' || coalesce(new.mat,'—') || '; ';
@@ -299,7 +313,10 @@ create view public.v_articoli as
     case when public.is_staff() then t.ord end as ord_tot,
     case when public.is_staff() then t.prossimo end as prossimo,
     public.r6(t.fis - t.imp) as disp,
-    case when public.is_staff() then a.minimo end as minimo
+    case when public.is_staff() then a.minimo end as minimo,
+    a.cod_sito, a.scelta, a.formato, a.spess, a.finit, a.modello, a.variante,
+    case when public.is_staff() then a.lotto end as lotto,
+    case when public.is_staff() then a.rif_forn end as rif_forn
   from public.articoli a
   cross join lateral (select
     (select coalesce(sum(value::numeric), 0) from jsonb_each_text(a.g)) as fis,
@@ -543,7 +560,8 @@ revoke all on public.profili, public.registro, public.materiali, public.articoli
 grant select on public.profili, public.registro, public.materiali, public.articoli, public.impegnative, public.ordini, public.movimenti to authenticated;
 grant insert, update, delete on public.materiali to authenticated;
 grant insert, delete on public.articoli to authenticated;
-grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto, link, minimo) on public.articoli to authenticated;
+grant update (n, cod, mat, um, fin, tip, sc, l, h, sp, foto, link, minimo,
+  cod_sito, scelta, formato, spess, finit, modello, variante, lotto, rif_forn) on public.articoli to authenticated;
 grant select on public.v_articoli, public.v_arrivi to authenticated;
 -- nessuno può svuotare le tabelle (TRUNCATE ignora i permessi per riga)
 revoke truncate, references, trigger on public.profili, public.registro, public.materiali, public.articoli, public.impegnative, public.ordini, public.movimenti from anon, authenticated;
@@ -1010,3 +1028,51 @@ end $$;
 drop trigger if exists profili_avviso_trg on public.profili;
 create trigger profili_avviso_trg after insert on public.profili
   for each row execute function public.avvisa_nuovo_utente();
+
+
+-- ---------- codifica: tabelle di riferimento (modificabili solo dall'amministratore) ----------
+-- tipo: scelta, finitura, formato, modello, variante, disegno, posa, spessore (sig = tipologia, nome = mm standard)
+create table if not exists public.codifiche (
+  tipo text not null check (tipo in ('scelta','finitura','formato','modello','variante','disegno','posa','spessore')),
+  sig text not null,
+  nome text not null default '',
+  descr text not null default '',
+  ord int not null default 0,
+  attiva boolean not null default true,
+  mod_chi text, mod_il timestamptz,
+  primary key (tipo, sig)
+);
+alter table public.codifiche enable row level security;
+drop policy if exists cod_sel on public.codifiche;
+drop policy if exists cod_ins on public.codifiche;
+drop policy if exists cod_upd on public.codifiche;
+drop policy if exists cod_del on public.codifiche;
+create policy cod_sel on public.codifiche for select using (public.puo_vedere());
+create policy cod_ins on public.codifiche for insert with check (public.mio_ruolo() = 'admin');
+create policy cod_upd on public.codifiche for update using (public.mio_ruolo() = 'admin') with check (public.mio_ruolo() = 'admin');
+create policy cod_del on public.codifiche for delete using (public.mio_ruolo() = 'admin');
+create or replace function public.trg_codifiche() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.in_import() or auth.uid() is null then return coalesce(new, old); end if;
+  if tg_op = 'DELETE' then
+    perform public.scrivi_registro('codifica', null, null, 'eliminata: ' || old.tipo || ' ' || old.sig || coalesce(' — ' || nullif(old.nome,''), ''));
+    return old;
+  end if;
+  new.mod_chi := public.mio_nome(); new.mod_il := now();
+  if tg_op = 'INSERT' then
+    perform public.scrivi_registro('codifica', null, null, 'nuova: ' || new.tipo || ' ' || new.sig || coalesce(' — ' || nullif(new.nome,''), ''));
+  elsif (new.sig, new.nome, new.descr, new.attiva) is distinct from (old.sig, old.nome, old.descr, old.attiva) then
+    perform public.scrivi_registro('codifica', null, null, new.tipo || ' ' || old.sig ||
+      case when new.sig <> old.sig then ' → ' || new.sig else '' end ||
+      case when new.nome <> old.nome then ': ' || old.nome || ' → ' || new.nome else '' end ||
+      case when new.attiva <> old.attiva then case when new.attiva then ' (riattivata)' else ' (disattivata)' end else '' end);
+  end if;
+  return new;
+end $$;
+drop trigger if exists codifiche_trg on public.codifiche;
+create trigger codifiche_trg before insert or update or delete on public.codifiche
+  for each row execute function public.trg_codifiche();
+do $$ begin
+  alter publication supabase_realtime add table public.codifiche;
+exception when others then null; end $$;
