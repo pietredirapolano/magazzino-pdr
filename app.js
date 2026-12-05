@@ -19,12 +19,13 @@ const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");clearTi
 const errMsg=e=>(e&&(e.message||e.error_description||e.msg))||String(e||"errore");
 
 /* ---------- stato ---------- */
+let SIM=null;const RR=()=>SIM||ROLE;
 let sb=null,me=null,MYNAME="",ROLE="attesa",PROF=[],ARTS=[],MATS=[],IMPS=[],ORDS=[],MOVS=[],REG=[];
 let FORN=[],FM=[],FA=[],fSel=null;
 let COD=[],kTipo="finitura",kSel=null;
 let sel=null,filt="",tipo="carico",posSel="",edit=false,matSel=null,zSel=null,busy=false;
-const P={ops:()=>({admin:["carico","scarico","impegnativa","ordine","conta"],pdr:["carico","scarico","impegnativa","ordine","conta"],agente:["impegnativa"]}[ROLE]||[]),
- staff:()=>ROLE==="admin"||ROLE==="pdr",code:()=>ROLE==="admin",imp:()=>["admin","pdr","agente"].includes(ROLE),adm:()=>ROLE==="admin"};
+const P={ops:()=>({admin:["carico","scarico","impegnativa","ordine","conta"],pdr:["carico","scarico","impegnativa","ordine","conta"],agente:["impegnativa"]}[RR()]||[]),
+ staff:()=>RR()==="admin"||RR()==="pdr",code:()=>RR()==="admin",imp:()=>["admin","pdr","agente"].includes(RR()),adm:()=>RR()==="admin"};
 
 const fis=a=>Object.values(a.g||{}).reduce((s,v)=>s+(+v||0),0);
 const fisFI=a=>Object.entries(a.g||{}).reduce((s,[k,v])=>s+(k==="TIVOLI"?0:+v||0),0);
@@ -38,7 +39,7 @@ const MAG={FI:"Firenze",TIVOLI:"Tivoli"};
 const isTiv=k=>{if(k==="TIVOLI")return true;const g=ZONE.find(z=>z.cod===k)?.gruppo,gt=ZONE.find(z=>z.cod==="TIVOLI")?.gruppo||"Sede Tivoli";return !!g&&g===gt};
 const magSel=(o)=>`<select class="magsel" data-om="${o.id}" aria-label="Magazzino di arrivo">${o.magazzino?"":`<option value="" selected>— da indicare —</option>`}${Object.entries(MAG).map(([k,l])=>`<option value="${k}" ${o.magazzino===k?"selected":""}>${l}</option>`).join("")}</select>`;
 const disp=a=>a.disp!=null?(P.staff()?+a.disp:Math.max(0,+a.disp)):fis(a)-impT(a);
-const impsOf=a=>IMPS.filter(i=>i.art===a.id);
+const impsOf=a=>IMPS.filter(i=>i.art===a.id&&(RR()!=="agente"||i.creato_da===me));
 const ordsOf=a=>ORDS.filter(o=>o.art===a.id).sort((x,y)=>String(x.data_prevista).localeCompare(String(y.data_prevista)));
 const dtL=x=>{if(!x)return"";const[y,m,d]=String(x).slice(0,10).split("-");return d?`${d}/${m}/${y}`:String(x)};
 const isoOggi=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -66,6 +67,17 @@ const spStd=t=>{const v=COD.find(c=>c.tipo==="spessore"&&c.sig===t)?.nome;return
 function compCod(f){const F=fam(f.tip);if(!F)return null;const m=String(f.mat||"").replace(/\//g,"+");
  const p=F==="M"?[m,f.scelta,f.formato&&f.formato+(f.spess&&+f.spess!==spStd(f.tip)?"/"+f.spess:""),f.finit]:F==="L"?[m,f.modello,f.variante,f.finit]:[m,f.formato,f.finit];
  const req=F==="M"?[0,2,3]:F==="L"?[0,1,3]:[0,1,2];if(req.some(i=>!p[i]))return null;return p.filter(Boolean).join("-")}
+/* cose da sistemare (le vede solo l'amministratore, in rosso) */
+function problemi(a){if(!P.adm())return[];const F=fam(a.tip),p=[];
+ if(F){const need=F==="M"?[["mat","materiale"],["formato","formato"],["finit","finitura"]]:F==="L"?[["mat","materiale"],["modello","modello"],["finit","finitura"]]:[["mat","materiale"],["formato","formato mosaico"],["finit","finitura"]];
+  const manca=need.filter(([k])=>!a[k]).map(x=>x[1]);
+  if(manca.length)p.push("manca: "+manca.join(", "));else{const c=compCod(a);if(c&&a.cod!==c)p.push("il codice non corrisponde ai campi (dai campi: "+c+")")}
+  if(a.tip==="Mattonelle Marmo"&&!a.spess)p.push("spessore da indicare")}
+ if(a.mat&&matOf(a.mat)?.da_verificare)p.push("materiale "+a.mat+" da verificare");
+ if(!a.mat&&!F)p.push("materiale mancante");
+ if(!a.cod)p.push("codice mancante");
+ if(a.cod){const d=ARTS.filter(x=>x.id!==a.id&&x.cod===a.cod&&(x.lotto||"")===(a.lotto||""));if(d.length)p.push(`stesso codice di «${d[0].n}»${d.length>1?` e altri ${d.length-1}`:""}: aggiungi il lotto o una variante`)}
+ return p}
 const conNome=(t,v)=>v?v+(cdN(t,v)?" — "+cdN(t,v):""):null;
 const codRows=a=>{const F=fam(a.tip),r=[];if(!F)return"";
  if(F==="M")r.push(["Scelta",a.scelta?conNome("scelta",a.scelta):"—"],["Formato",conNome("formato",a.formato)],["Spessore",a.spess?a.spess+" mm"+(+a.spess===spStd(a.tip)?" (standard)":""):null]);
@@ -121,7 +133,7 @@ function render(){kpis();ordSel();chips();sub();list();pendenti();
 
 function kpis(){if(!P.staff()){$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>disp(a)>0).length}</b>disponibili</span>`;return}$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>fis(a)>0).length}</b>con giacenza</span><span><b>${ARTS.filter(a=>a.foto).length}</b>con foto</span><span><b>${ARTS.filter(a=>impT(a)>0).length}</b>con impegnative</span><span><b>${ARTS.filter(a=>ordT(a)>0).length}</b>in arrivo</span>`}
 function chips(){const t=[...new Set(ARTS.map(a=>a.tip).filter(Boolean))].sort();
- $("chips").innerHTML=`<button aria-pressed="${soloDisp}" data-d="1" class="dchip">Disponibile</button>`+["Tutti",...(P.staff()?["Da riordinare","Sotto scorta","In arrivo","Senza foto"]:[]),...t].map(x=>{const v=x==="Tutti"?"":x==="Senza foto"?"!foto":x==="In arrivo"?"!ord":x==="Da riordinare"?"!rio":x==="Sotto scorta"?"!min":x;const n=v==="!rio"?ARTS.filter(a=>riord(a)>0).length:v==="!min"?ARTS.filter(sotto).length:0;return `<button aria-pressed="${v===filt}" data-f="${esc(v)}"${(v==="!rio"||v==="!min")&&n?' class="warnchip"':""}>${esc(x)}${v==="!rio"||v==="!min"?` <span class="note">${n}</span>`:""}</button>`}).join("")}
+ $("chips").innerHTML=`<button aria-pressed="${soloDisp}" data-d="1" class="dchip">Disponibile</button>`+["Tutti",...(P.adm()?["Da sistemare"]:[]),...(P.staff()?["Da riordinare","Sotto scorta","In arrivo","Senza foto"]:[]),...t].map(x=>{const v=x==="Tutti"?"":x==="Senza foto"?"!foto":x==="In arrivo"?"!ord":x==="Da riordinare"?"!rio":x==="Sotto scorta"?"!min":x==="Da sistemare"?"!sys":x;const k=v==="!rio"||v==="!min"||v==="!sys",n=v==="!rio"?ARTS.filter(a=>riord(a)>0).length:v==="!min"?ARTS.filter(sotto).length:v==="!sys"?ARTS.filter(a=>problemi(a).length).length:0;return `<button aria-pressed="${v===filt}" data-f="${esc(v)}"${k&&n?` class="warnchip${v==="!sys"?" syschip":""}"`:""}>${esc(x)}${k?` <span class="note">${n}</span>`:""}</button>`}).join("")}
 /* sotto-filtri per tipologia: materiale, finitura, L, H, SP */
 const SUBF=[["mat","Materiale",a=>a.mat],["fin","Finitura",a=>a.fin],["L","L",a=>a.L],["H","H",a=>a.H],["SP","SP",a=>a.SP]];
 let SUB={},soloDisp=false,ORD="";
@@ -131,7 +143,7 @@ function ordSel(){const el=$("ord");if(!ORDA().some(o=>o[0]===ORD))ORD="";el.inn
 const ordina=r=>{if(!ORD)return r;const g=ORD[0]==="f"?fis:disp,s=ORD[1]==="-"?-1:1;return r.slice().sort((a,b)=>s*((g(a)||0)-(g(b)||0))||String(a.n).localeCompare(String(b.n),"it",{numeric:true}))};
 const isTip=()=>filt&&!filt.startsWith("!");
 const passSub=(a,skip)=>SUBF.every(([k,,g])=>k===skip||SUB[k]==null||String(g(a)??"")===SUB[k]);
-const baseTip=a=>(!soloDisp||disp(a)>0)&&(!filt||(filt==="!foto"?!a.foto:filt==="!ord"?ordT(a)>0:filt==="!rio"?riord(a)>0:filt==="!min"?sotto(a):a.tip===filt));
+const baseTip=a=>(!soloDisp||disp(a)>0)&&(!filt||(filt==="!foto"?!a.foto:filt==="!ord"?ordT(a)>0:filt==="!rio"?riord(a)>0:filt==="!min"?sotto(a):filt==="!sys"?problemi(a).length>0:a.tip===filt));
 function sub(){const el=$("sub");if(!isTip()){el.hidden=true;el.innerHTML="";return}el.hidden=false;
  const base=ARTS.filter(baseTip);
  el.innerHTML=SUBF.map(([k,lab,g])=>{const cnt=new Map();base.filter(a=>passSub(a,k)).forEach(a=>{const v=g(a);if(v==null||v==="")return;const key=String(v);cnt.set(key,(cnt.get(key)||0)+1)});
@@ -145,14 +157,14 @@ function list(){const qq=$("q").value.trim().toLowerCase().split(/\s+/).filter(B
  const r2=ordina(r);
  $("cnt").textContent=r.length+" articoli";
  $("expR2").hidden=!(P.staff()&&(filt==="!rio"||filt==="!min"));
- $("list").innerHTML=r2.map(a=>`<li><button class="it${a.foto?" wf":""}" data-id="${esc(a.id)}" aria-current="${a.id===sel}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span>${a.cod_sito&&a.cod_sito!==a.cod?`<span class="cs"> · sito ${esc(a.cod_sito)}</span>`:""}${a.lotto&&P.staff()?`<span class="cs"> · lotto ${esc(a.lotto)}</span>`:""}${P.staff()?`<span class="w">${doveH(a)}</span>`:""}</span>${P.staff()?`<span class="q">${fmt(fis(a))} ${esc(umL(a.um))}<small>disp. ${fmt(disp(a))}</small>${ordT(a)?`<small class="o">+${fmt(ordT(a))} dal ${esc(dtL(prossimo(a)))}</small>`:""}${riord(a)>0?`<small class="rio">riordina ${fmt(riord(a))}</small>`:sotto(a)?`<small class="rio ok">sotto scorta · ordinato</small>`:""}</span>`:`<span class="q">${fmt(disp(a))} ${esc(umL(a.um))}<small>disponibile</small></span>`}</button></li>`).join("")||`<li class="note">Nessun articolo trovato.</li>`}
+ $("list").innerHTML=r2.map(a=>{const pb=problemi(a);return `<li><button class="it${a.foto?" wf":""}${pb.length?" ko":""}" data-id="${esc(a.id)}" aria-current="${a.id===sel}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span>${a.cod_sito&&a.cod_sito!==a.cod?`<span class="cs"> · sito ${esc(a.cod_sito)}</span>`:""}${a.lotto&&P.staff()?`<span class="cs"> · lotto ${esc(a.lotto)}</span>`:""}${pb.length?`<span class="kol">⚠ ${esc(pb.join(" · "))}</span>`:""}${P.staff()?`<span class="w">${doveH(a)}</span>`:""}</span>${P.staff()?`<span class="q">${fmt(fis(a))} ${esc(umL(a.um))}<small>disp. ${fmt(disp(a))}</small>${ordT(a)?`<small class="o">+${fmt(ordT(a))} dal ${esc(dtL(prossimo(a)))}</small>`:""}${riord(a)>0?`<small class="rio">riordina ${fmt(riord(a))}</small>`:sotto(a)?`<small class="rio ok">sotto scorta · ordinato</small>`:""}</span>`:`<span class="q">${fmt(disp(a))} ${esc(umL(a.um))}<small>disponibile</small></span>`}</button></li>`}).join("")||`<li class="note">Nessun articolo trovato.</li>`}
 
 /* ---------- scheda articolo ---------- */
 const miss='<span class="miss">da aggiungere</span>';
 function scheda(a){const m=matOf(a.mat);
  const up=P.staff()?`<div class="fotobtn"><label class="sm fb" title="Scatta una foto con la fotocamera">📷 Scatta<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="sm fb" title="Carica una foto dal dispositivo">🖼 Da file<input type="file" accept="image/*" hidden data-up></label>${a.foto&&P.adm()?`<button class="sm rm" id="fotoX">Rimuovi foto</button>`:""}</div><div id="fotoBox"></div>`:"";
  return `<div class="sch"><div><div class="ph" id="ph">${a.foto?`<img src="${esc(a.fotoU)}" alt="Foto di ${esc(a.n)}" id="phI">`:`<span>Nessuna foto</span>`}</div>${up}</div>
- <div><dl class="fl"><dt>Codice</dt><dd>${a.cod?`<span class="codbox">${esc(a.cod)}</span>`:miss}${a.cod_sito&&a.cod_sito!==a.cod?`<br><small class="csito">codice sito / precedente: ${esc(a.cod_sito)}</small>`:""}</dd><dt>Dimensioni</dt><dd>${dimT(a)?esc(dimT(a)):miss}</dd>
+ <div>${problemi(a).length?`<div class="kobox"><b>Da sistemare</b><ul>${problemi(a).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}<dl class="fl"><dt>Codice</dt><dd>${a.cod?`<span class="codbox">${esc(a.cod)}</span>`:miss}${a.cod_sito&&a.cod_sito!==a.cod?`<br><small class="csito">codice sito / precedente: ${esc(a.cod_sito)}</small>`:""}</dd><dt>Dimensioni</dt><dd>${dimT(a)?esc(dimT(a)):miss}</dd>
  <dt>Materiale</dt><dd>${a.mat?`<button class="matlink" data-gomat="${esc(a.mat)}">${esc(a.mat)}${m?.nome?` <span>${esc(m.nome)}</span>`:""} →</button>`:miss}</dd><dt>Finitura</dt><dd>${a.fin?esc(a.fin)+(a.finit?` (${esc(a.finit)})`:""):a.finit?esc(a.finit):miss}</dd>
  ${codRows(a)}
  ${a.lotto&&P.staff()?`<dt>Lotto</dt><dd>${esc(a.lotto)}</dd>`:""}${a.rif_forn&&P.staff()?`<dt>Rif. fornitore</dt><dd>${esc(a.rif_forn)}</dd>`:""}${a.sc&&P.staff()?`<dt>Annotazione vecchia</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd>${P.staff()?`<dt>Scorta minima</dt><dd>${minA(a)>0?`${fmt(minA(a))} ${esc(umL(a.um))}${riord(a)>0?` <span class="rio">sotto scorta: riordinare ${fmt(riord(a))}</span>`:sotto(a)?` <span class="rio ok">sotto scorta, già ordinato</span>`:""}`:'<span class="miss">non impostata</span>'}</dd>`:""}</dl>
@@ -284,7 +296,7 @@ function detail(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("co
  <div class="seg">${P.ops().map(t=>`<button data-t="${t}" aria-pressed="${t===tipo}">${TIPI[t]}</button>`).join("")}</div>
  <form id="op">
   ${needPos?`<label for="fp">Posizione</label><select id="fp"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}" ${k===posSel?"selected":""}>${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select>`:""}
- ${tipo==="impegnativa"?`<div class="row2"><div><label for="fv">Venditore / agente</label><input id="fv" list="dlV" autocomplete="off" value="${esc(ROLE==="agente"?MYNAME:"")}">${dl_("dlV",[...new Set([...VEND,MYNAME].filter(Boolean))])}</div><div><label for="fc">Conferma d'ordine</label><input id="fc" placeholder="es. CO 245/26"></div></div>`:""}
+ ${tipo==="impegnativa"?`<div class="row2"><div><label for="fv">Venditore / agente</label><input id="fv" list="dlV" autocomplete="off" value="${esc(RR()==="agente"?MYNAME:"")}">${dl_("dlV",[...new Set([...VEND,MYNAME].filter(Boolean))])}</div><div><label for="fc">Conferma d'ordine</label><input id="fc" placeholder="es. CO 245/26"></div></div>`:""}
  ${tipo==="ordine"?`<div class="row2"><div><label for="ff">Fornitore</label>${FORN.length?`<select id="ff"><option value="">— scegli —</option>${(()=>{const fa=new Set(fornDi("a",a.id).map(f=>f.id)),fm=new Set(a.mat?fornDi("m",a.mat).map(f=>f.id):[]);const g1=FORN.filter(f=>fa.has(f.id)),g2=FORN.filter(f=>!fa.has(f.id)&&fm.has(f.id)),g3=FORN.filter(f=>!fa.has(f.id)&&!fm.has(f.id));
   const op=l=>l.map(f=>`<option>${esc(f.nome)}</option>`).join("");if(!g1.length&&!g2.length)return op(g3);
   return (g1.length?`<optgroup label="Fornitori di questo articolo">${op(g1)}</optgroup>`:"")+(g2.length?`<optgroup label="Forniscono il materiale ${esc(a.mat)}">${op(g2)}</optgroup>`:"")+(g3.length?`<optgroup label="Altri fornitori">${op(g3)}</optgroup>`:"")})()}</select>${P.adm()?"":`<p class="note" style="margin:4px 0 0">Manca un fornitore? Chiedi all'amministratore di aggiungerlo.</p>`}`:`<input id="ff" autocomplete="off" placeholder="es. CEMAR">`}</div><div><label for="fr">Rif. ordine (facoltativo)</label><input id="fr" placeholder="es. OF 112/26"></div></div><label>Arriva al magazzino di</label><div class="magseg" id="fmag" role="radiogroup">${Object.entries(MAG).map(([k,l])=>`<label class="segb"><input type="radio" name="fmag" value="${k}"> ${l}</label>`).join("")}</div><label for="fd">Data presunta di merce disponibile</label><input id="fd" type="date" min="${isoOggi()}">`:""}
@@ -824,7 +836,19 @@ $("vU").addEventListener("click",e=>{const t=e.target;const b=t.closest("[data-p
  if(t.closest("#pwOk")){pwOk(t.closest("#pwOk").dataset.uid);return}
  if(t.closest("#pwNo")){const r=t.closest("[data-pwrow]");if(r)r.hidden=true;t.closest(".pwbox,.prev")?.remove()}});
 $("vU").addEventListener("change",e=>{const s=e.target.closest("[data-ru]");if(s)setRole(s.dataset.ru,s.value);if(e.target.id==="impF"&&e.target.files?.[0])importa(e.target.files[0])});
+$("whoami").addEventListener("change",e=>{if(e.target.id==="simSel")simula(e.target.value)});
+$("simbar").addEventListener("click",e=>{if(e.target.closest("#simX"))simula(null)});
 $("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci();if(e.target.closest("#cambiaPw"))mostraLogin("nuova")});
+
+/* ---------- ruolo visibile (l'amministratore può simulare le altre viste) ---------- */
+let EXPT=null;
+function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousElementSibling.textContent];
+ $("nav").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("tabK").hidden=!P.adm();$("tabG").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("expR").hidden=!P.staff();$("newA").hidden=!P.staff();
+ $("tabE").hidden=!P.staff();$("tabO").hidden=!P.staff();$("tabZ").hidden=!P.staff();
+ E.textContent=P.staff()?EXPT[0]:"Scarica Excel disponibilità";E.previousElementSibling.textContent=P.staff()?EXPT[1]:"Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi.";
+ document.body.classList.toggle("adm",P.adm());if(!P.adm())$("pend").hidden=true;
+ const b=$("simbar");b.hidden=!SIM;b.innerHTML=SIM?`Stai vedendo l'app come la vede un <b>${esc(RUOLI[SIM])}</b>. I dati sono quelli veri: quello che registri resta a tuo nome. <button id="simX">Torna amministratore</button>`:""}
+function simula(r){SIM=r&&r!=="admin"?r:null;sel=null;edit=false;filt="";SUB={};$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||"admin";applyRole();tab("A");render();scrollTo(0,0)}
 
 /* ---------- avvio ---------- */
 let starting=false;
@@ -835,11 +859,10 @@ async function start0(){
  me=session.user.id;
  const{data:pr}=await sb.from("profili").select("*").eq("id",me).maybeSingle();
  ROLE=pr?.ruolo||"attesa";MYNAME=pr?.nome||session.user.email;
- const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="cambiaPw" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Cambia password</button><button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>`;
+ const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="cambiaPw" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Cambia password</button><button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>${ROLE==="admin"?`<select id="simSel" aria-label="Vedi l'app come" class="simsel"><option value="admin">Vista: amministratore</option><option value="pdr">Vedi come: Utente PDR</option><option value="agente">Vedi come: Agente</option><option value="rivenditore">Vedi come: Rivenditore</option></select>`:""}`;
  if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
   $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Quando lo farà, ricarica questa pagina.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;return}
- $("nav").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("tabK").hidden=!P.adm();$("tabG").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("expR").hidden=!P.staff();$("newA").hidden=!P.staff();
- $("tabE").hidden=!P.staff();if(!P.staff()){$("tabO").hidden=true;$("tabZ").hidden=true;$("exp").textContent="Scarica Excel disponibilità";$("exp").previousElementSibling.textContent="Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi."}
+ applyRole();
  tab("A");$("kp").innerHTML="<span>Caricamento…</span>";
  try{await loadAll()}catch(e){$("kp").innerHTML=`<span class="err">Errore di lettura: ${esc(errMsg(e))}</span>`;return}
  sb.channel("magazzino").on("postgres_changes",{event:"*",schema:"public"},ricarica).subscribe()}

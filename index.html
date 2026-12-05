@@ -121,6 +121,10 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 .rio{display:inline-block;color:#fff;background:var(--sca);border-radius:3px;padding:1px 6px;font-size:11px;font-weight:600;margin-top:2px}.rio.ok{background:#8a5d10}
 small.rio{display:block;width:fit-content;margin-left:auto}
 .chips .warnchip{border-color:var(--sca)}
+.simbar{background:#24692f}.simsel{min-height:28px;margin-left:6px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:0 10px;font-size:12px;width:auto}.simsel option{color:#1b1a19}
+.chips .syschip{border-color:var(--sca);color:var(--sca)}.it.ko{border-left-color:var(--sca)!important}.it .kol{display:block;color:var(--sca);font-size:12px;font-weight:600;margin-top:3px}
+.kobox{border:1px solid var(--sca);background:light-dark(#fdecec,#3a1715);color:light-dark(#8a1410,#ffb4ad);border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:14px}.kobox ul{margin:4px 0 0;padding-left:18px}
+body.adm .miss{color:var(--sca)}
 .pend{background:#8a5d10;color:#fff;padding:8px 16px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}.pend[hidden]{display:none}.pend button{background:#fff;color:#1b1a19;border:0;border-radius:999px;padding:4px 14px;font:600 12px Roboto,sans-serif;cursor:pointer}
 #tabU .bdg{display:inline-block;background:var(--sca);color:#fff;border-radius:999px;min-width:18px;padding:0 5px;font-size:11px;margin-left:4px;letter-spacing:0}
 .ordrow{display:flex;align-items:center;gap:8px;margin:6px 0 4px}.ordrow .note{margin:0;flex:1}
@@ -178,7 +182,7 @@ header{position:relative}
 
 </header>
 <nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
-<div id="pend" class="pend" hidden></div>
+<div id="pend" class="pend" hidden></div><div id="simbar" class="pend simbar" hidden></div>
 
 <main id="vL" hidden><section class="card" style="max-width:440px;margin:24px auto;width:100%">
  <div id="lf"></div>
