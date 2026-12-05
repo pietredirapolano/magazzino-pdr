@@ -34,7 +34,8 @@ input,select,textarea{font:16px Roboto,sans-serif;color:var(--ink);background:va
 :focus-visible{outline:3px solid var(--con);outline-offset:2px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}
 .chips button{flex:none;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 14px Roboto;cursor:pointer}
-#chips{display:block;overflow:visible;padding:0}
+#chips,#mchips{display:block;overflow:visible;padding:0}
+.hrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.hrow h2{flex:1}.shr{flex:none;min-height:32px!important;padding:0 12px!important;font-size:11px!important}
 .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;padding:8px 0 2px}
 .cats button{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:3px;padding:9px 5px 7px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;font:500 13px/1.15 Roboto,sans-serif}
 .cats svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
@@ -232,7 +233,7 @@ header{position:relative}
 <main id="vT" class="two" hidden>
  <section class="card"><h2 style="font-size:22px;margin-bottom:8px">Materiali</h2>
   <input id="qm" type="search" placeholder="Cerca codice o nome" aria-label="Cerca materiale">
-  <div class="chips" id="mchips" style="padding:8px 0 0;flex-wrap:wrap;overflow:visible" aria-label="Filtra per tipologia"></div>
+  <div id="mchips" aria-label="Filtra per categoria"></div>
   <p class="note" id="cntM"></p>
   <table class="stack mt"><thead><tr><th></th><th>Codice</th><th>Nome</th><th class="num" id="mthN">Articoli</th><th>Aggiunto da</th></tr></thead><tbody id="mats"></tbody></table></section>
  <section class="card" id="matF"></section>

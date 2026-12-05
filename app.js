@@ -168,10 +168,11 @@ const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const tipCorto=(t,c)=>{const b=String(t).replace(/^(mattonelle|mosaici|lavabo|lavabi)\s+/i,"");return b?b[0].toUpperCase()+b.slice(1):t};
 const SVC=()=>[...(P.adm()?[["!sys","Da sistemare"]]:[]),...(P.staff()?[["!rio","Da riordinare"],["!min","Sotto scorta"],["!ord","In arrivo"],["!foto","Senza foto"]]:[])];
 const svcOk=a=>!svc||(svc==="!foto"?!a.foto:svc==="!ord"?ordT(a)>0:svc==="!rio"?riord(a)>0:svc==="!min"?sotto(a):svc==="!sys"?problemi(a).length>0:true);
+function catBar(cur,cs,nOf,tot){return `<div class="cats" role="group" aria-label="Categorie">${[["","Tutti"],...cs].map(([k,l])=>`<button data-c="${k}" aria-pressed="${k===cur}" title="${l}">${ico(k||"all")}<span>${l}</span><small>${k?nOf(k):tot}</small></button>`).join("")}</div>`}
 function chips(){if(cat&&!ARTS.some(a=>catOf(a.tip)===cat)){cat="";filt=""}
  const pre=ARTS.filter(a=>(!soloDisp||disp(a)>0)&&svcOk(a)),n=k=>pre.filter(a=>catOf(a.tip)===k).length;
  const cs=CATS.filter(([k])=>ARTS.some(a=>catOf(a.tip)===k));
- let h=`<div class="cats" role="group" aria-label="Categorie">${[["","Tutti"],...cs].map(([k,l])=>`<button data-c="${k}" aria-pressed="${k===cat}" title="${l}">${ico(k||"all")}<span>${l}</span><small>${k?n(k):pre.length}</small></button>`).join("")}</div>`;
+ let h=catBar(cat,cs,n,pre.length);
  if(cat){const ts=[...new Set(ARTS.filter(a=>catOf(a.tip)===cat).map(a=>a.tip||""))].sort((x,y)=>x.localeCompare(y,"it"));
   if(ts.length>1)h+=`<div class="chips tchips" role="group" aria-label="Tipologie">${[["","Tutte"],...ts.map(t=>[t,t?tipCorto(t):"Senza tipologia"])].map(([v,l])=>`<button data-tp="${esc(v)}" aria-pressed="${v===filt}">${esc(l)} <span class="note">${v?pre.filter(a=>(a.tip||"")===v).length:n(cat)}</span></button>`).join("")}</div>`}
  h+=`<div class="chips schips" role="group" aria-label="Filtri"><button aria-pressed="${soloDisp}" data-d="1" class="dchip">Disponibile</button>${SVC().map(([v,l])=>{const k=v==="!rio"||v==="!min"||v==="!sys",c=ARTS.filter(a=>v==="!foto"?!a.foto:v==="!ord"?ordT(a)>0:v==="!rio"?riord(a)>0:v==="!min"?sotto(a):problemi(a).length).length;
@@ -331,7 +332,7 @@ function detail(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("co
  const needPos=tipo!=="impegnativa"&&tipo!=="ordine";
  const imps=impsOf(a),ords=ordsOf(a),oggi=isoOggi();
  $("colR").innerHTML=`<div class="card"><button class="sm back" id="bk">← Elenco</button>
- <h2 style="font-size:24px">${esc(a.n)}</h2>
+ <div class="hrow"><h2 style="font-size:24px">${esc(a.n)}</h2><button class="sm shr" data-share title="Condividi il link di questa scheda">Condividi</button></div>
  ${scheda(a)}
  ${P.staff()?`<div class="tot"><div>Fisico<b>${fmt(fis(a))} ${u}</b></div><div>Impegnato<b>${fmt(impT(a))} ${u}</b></div><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div><div>Ordinato<b>${fmt(ordT(a))} ${u}</b></div></div>`:`<div class="tot" style="grid-template-columns:minmax(0,1fr)"><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div></div>`}
  ${ordT(a)&&P.staff()?`<p class="note" style="margin:-6px 0 12px">Con gli ordini in arrivo: <b>${fmt(disp(a)+ordT(a))} ${u}</b> disponibili, primo arrivo previsto il ${esc(dtL(prossimo(a)))}.</p>`:""}
@@ -397,18 +398,22 @@ function ordini(){const oggi=isoOggi();const r=ORDS.map(o=>({o,a:ARTS.find(x=>x.
  $("ords").innerHTML=r.map(({a,o})=>`<tr class="cl" data-oo="${esc(a.id)}"><td class="${o.data_prevista&&o.data_prevista<oggi?"late":""}">${esc(dtL(o.data_prevista))}${o.data_prevista&&o.data_prevista<oggi?"<br>in ritardo":""}</td><td><b>${esc(a.n)}</b><br><span class="note">${esc([a.cod,a.mat].filter(Boolean).join(" · "))}</span></td><td>${P.staff()?esc(o.fornitore):"—"}</td><td>${P.staff()?esc(o.rif||""):"—"}</td><td>${o.magazzino?MAG[o.magazzino]:'<span class="miss">da indicare</span>'}</td><td class="num">${fmt(o.q)} ${esc(umL(a.um))}</td></tr>`).join("")||`<tr><td colspan="6" class="note">Nessun ordine ai fornitori in arrivo.</td></tr>`}
 
 /* ---------- materiali ---------- */
-let mTip="";
-function mats(){const qq=$("qm").value.trim().toLowerCase();const cnt={};ARTS.forEach(a=>{if(a.mat&&(!mTip||a.tip===mTip))cnt[a.mat]=(cnt[a.mat]||0)+1});
- const tips=[...new Set(ARTS.filter(a=>a.mat).map(a=>a.tip).filter(Boolean))].sort((x,y)=>x.localeCompare(y,"it"));if(mTip&&!tips.includes(mTip))mTip="";
- $("mchips").innerHTML=["",...tips].map(t=>`<button aria-pressed="${t===mTip}" data-mt="${esc(t)}">${t?esc(t):"Tutte le tipologie"}</button>`).join("");
- $("mthN").textContent=mTip?"Articoli "+mTip:"Articoli";
- const r=MATS.filter(m=>(!mTip||cnt[m.cod])&&(!qq||[m.cod,m.nome,m.note].join(" ").toLowerCase().includes(qq)));
- $("cntM").textContent=(mTip?`${r.length} materiali con articoli «${mTip}» · `:"")+`${MATS.length} materiali`+(P.staff()?` · ${MATS.filter(m=>m.da_verificare).length} con nome da verificare`:"");
+let mTip="",mCat="";
+function mats(){const qq=$("qm").value.trim().toLowerCase();const okA=a=>a.mat&&(!mCat||catOf(a.tip)===mCat)&&(!mTip||(a.tip||"")===mTip);const cnt={};ARTS.forEach(a=>{if(okA(a))cnt[a.mat]=(cnt[a.mat]||0)+1});
+ const cs=CATS.filter(([k])=>ARTS.some(a=>a.mat&&catOf(a.tip)===k));if(mCat&&!cs.some(c=>c[0]===mCat)){mCat="";mTip=""}
+ const nM=k=>new Set(ARTS.filter(a=>a.mat&&catOf(a.tip)===k).map(a=>a.mat)).size;
+ let h=catBar(mCat,cs,nM,MATS.length);
+ if(mCat){const ts=[...new Set(ARTS.filter(a=>a.mat&&catOf(a.tip)===mCat).map(a=>a.tip||""))].sort((x,y)=>x.localeCompare(y,"it"));if(mTip&&!ts.includes(mTip))mTip="";
+  if(ts.length>1)h+=`<div class="chips tchips" role="group" aria-label="Tipologie">${[["","Tutte"],...ts.map(t=>[t,t?tipCorto(t):"Senza tipologia"])].map(([v,l])=>`<button data-mt="${esc(v)}" aria-pressed="${v===mTip}">${esc(l)} <span class="note">${new Set(ARTS.filter(a=>a.mat&&catOf(a.tip)===mCat&&(!v||(a.tip||"")===v)).map(a=>a.mat)).size}</span></button>`).join("")}</div>`}
+ $("mchips").innerHTML=h;const filtro=mCat||mTip,lab=mTip?tipCorto(mTip):(CATS.find(c=>c[0]===mCat)||[])[1];
+ $("mthN").textContent=filtro?"Articoli "+lab.toLowerCase():"Articoli";
+ const r=MATS.filter(m=>(!filtro||cnt[m.cod])&&(!qq||[m.cod,m.nome,m.note].join(" ").toLowerCase().includes(qq)));
+ $("cntM").textContent=(filtro?`${r.length} materiali con articoli «${lab}» · `:"")+`${MATS.length} materiali`+(P.staff()?` · ${MATS.filter(m=>m.da_verificare).length} con nome da verificare`:"");
  $("mats").innerHTML=r.map(m=>`<tr class="cl" data-m="${esc(m.cod)}"><td>${m.foto?`<img class="mth" src="${esc(fotoUrl(m.foto))}" alt="" loading="lazy">`:`<span class="mth no"></span>`}</td><td><b>${esc(m.cod)}</b></td><td>${esc(m.nome||"—")} ${m.da_verificare&&P.staff()?'<span class="vf">da verificare</span>':""}</td><td class="num">${cnt[m.cod]||0}</td><td>${esc(m.creato_chi||"Importazione")}<br><span class="note">${m.creato_il?new Date(m.creato_il).toLocaleDateString("it-IT"):""}</span></td></tr>`).join("")||`<tr><td colspan="5" class="note">Nessun materiale trovato.</td></tr>`;
  matForm()}
 function matFoto(m){return `<div class="mph"><div><div class="ph">${m.foto?`<img src="${esc(fotoUrl(m.foto))}" alt="Foto di ${esc(m.cod)}" id="mphI">`:`<span>Nessuna foto</span>`}</div>
  ${P.staff()?`<div class="fotobtn"><label class="sm fb" title="Scatta una foto con la fotocamera">📷 Scatta<input type="file" accept="image/*" capture="environment" hidden data-mup></label><label class="sm fb" title="Carica una foto dal dispositivo">🖼 Da file<input type="file" accept="image/*" hidden data-mup></label>${m.foto&&P.adm()?`<button class="sm rm" id="mfotoX">Rimuovi foto</button>`:""}</div>`:""}</div>
- <div><h2 style="font-size:26px">${esc(m.cod)}</h2><p style="margin:4px 0">${esc(m.nome||"")}</p>${m.note?`<p class="note">${esc(m.note)}</p>`:""}${m.link||m.album?`<div class="btnrow">${linkBtn(m.link)}${linkBtn(m.album,"Album foto")}</div>`:""}${m.foto_il&&P.staff()?`<p class="note">Foto di ${esc(m.foto_chi||"—")} del ${new Date(m.foto_il).toLocaleDateString("it-IT")}</p>`:""}</div></div>`}
+ <div><div class="hrow"><h2 style="font-size:26px">${esc(m.cod)}</h2><button class="sm shr" data-share title="Condividi il link di questo materiale">Condividi</button></div><p style="margin:4px 0">${esc(m.nome||"")}</p>${m.note?`<p class="note">${esc(m.note)}</p>`:""}${m.link||m.album?`<div class="btnrow">${linkBtn(m.link)}${linkBtn(m.album,"Album foto")}</div>`:""}${m.foto_il&&P.staff()?`<p class="note">Foto di ${esc(m.foto_chi||"—")} del ${new Date(m.foto_il).toLocaleDateString("it-IT")}</p>`:""}</div></div>`}
 let matDisp=false;
 /* fornitori collegati a un articolo (k="a") o a un materiale (k="m"): nessuno, uno o più */
 const LNK={a:{t:"fornitore_articoli",c:"art",L:()=>FA},m:{t:"fornitore_materiali",c:"mat",L:()=>FM}};
@@ -787,7 +792,7 @@ $("expT").onclick=()=>{const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.
 
 /* ---------- navigazione ed eventi ---------- */
 const VIEWS=[["A","vA"],["T","vT"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["H","vH"],["U","vU"]];
-function views(w){$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
+function views(w){curV=w;$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
 const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida})[w]?.();pendenti()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("q").addEventListener("input",list);$("ord").addEventListener("change",e=>{ORD=e.target.value;list()});$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
@@ -799,6 +804,42 @@ $("chips").addEventListener("click",e=>{const t=e.target;let b;
  else return;chips();sub();list()});
 $("sub").addEventListener("change",e=>{const s=e.target.closest("[data-sf]");if(!s)return;SUB[s.dataset.sf]=s.value===""?null:s.value;sub();list()});
 $("sub").addEventListener("click",e=>{if(e.target.closest("#sfR")){SUB={};sub();list()}});
+/* ---------- indirizzi: ogni pagina ha il suo link ---------- */
+const VN={A:"articoli",T:"materiali",F:"fornitori",Y:"tipologie",K:"codifiche",G:"gruppi",Z:"zone",O:"arrivi",M:"movimenti",E:"esporta",H:"guida",U:"utenti"};
+let curV="A",routing=false;
+function hashOf(){const v=curV,p=[VN[v]],q=new URLSearchParams();if(!p[0])return location.hash;
+ if(v==="A"){if(sel&&sel!=="__new")p.push(sel);if(cat)q.set("cat",cat);if(filt)q.set("tip",filt);if(svc)q.set("f",svc.slice(1));if(soloDisp)q.set("disp","1")}
+ if(v==="T"){if(matSel)p.push(matSel);if(mCat)q.set("cat",mCat);if(mTip)q.set("tip",mTip)}
+ if(v==="F"&&fSel!=null)p.push(fSel);if(v==="Y"&&ySel)p.push(ySel);if(v==="G"&&gSel)p.push(gSel);if(v==="Z"&&zSel)p.push(zSel);
+ if(v==="K"){p.push(kTipo);if(kSel&&kSel!=="__new")p.push(kSel)}
+ if(v==="H")p.push(gParte);
+ const qs=q.toString();return "#/"+p.map(x=>encodeURIComponent(x)).join("/")+(qs?"?"+qs:"")}
+function urlSync(){if(routing||!me||!curV)return;const h=hashOf();if(location.hash===h)return;
+ const k=x=>String(x).split("?")[0];history[k(h)!==k(location.hash)?"pushState":"replaceState"](null,"",h);
+ document.title="Magazzino PDR"+(curV==="A"&&sel&&ARTS.find(a=>a.id===sel)?" · "+ARTS.find(a=>a.id===sel).n:curV==="T"&&matSel?" · "+matSel:"")}
+const vaiSu=id=>{if(innerWidth<900)$(id)?.scrollIntoView()};
+function applyHash(){const h=location.hash;if(!h.startsWith("#/")||!me)return false;if(h===hashOf()&&!$(VIEWS.find(x=>x[0]===curV)?.[1]||"vA").hidden)return true;
+ const [path,qs]=h.slice(2).split("?"),p=path.split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}}),q=new URLSearchParams(qs||"");
+ const v=Object.keys(VN).find(k=>VN[k]===p[0]);if(!v||$("tab"+v).hidden)return false;
+ routing=true;try{
+  if(v==="A"){cat=q.get("cat")||"";filt=q.get("tip")||"";svc=q.get("f")?"!"+q.get("f"):"";soloDisp=q.get("disp")==="1";SUB={};
+   if(p[1]&&ARTS.some(a=>a.id===p[1])){if(sel!==p[1])posSel="";sel=p[1];edit=false;tab("A");chips();sub();list();detail();openR()}
+   else{sel=null;edit=false;$("colL").hidden=false;$("colR").innerHTML="";tab("A");chips();sub();list()}}
+  else{if(v==="T"){mCat=q.get("cat")||"";mTip=q.get("tip")||"";matSel=p[1]&&MATS.some(m=>m.cod===p[1])?p[1]:null}
+   if(v==="F")fSel=p[1]!=null&&p[1]!==""?(isNaN(+p[1])?p[1]:+p[1]):null;
+   if(v==="Y")ySel=p[1]||null;if(v==="G")gSel=p[1]||null;
+   if(v==="K"){kTipo=KT.some(x=>x[0]===p[1])?p[1]:"finitura";kSel=p[2]||null}
+   if(v==="Z"){zSel=p[1]&&PL[p[1]]!=null?p[1]:null;$("zL").hidden=!!(zSel&&innerWidth<900);if(!zSel)$("zR").innerHTML=""}
+   if(v==="H")gParte=p[1]==="manuale"?"manuale":"codici";
+   tab(v);
+   if(v==="T"&&matSel)vaiSu("matF");if(v==="F"&&fSel!=null)vaiSu("fF");if(v==="Y"&&ySel)vaiSu("yF");if(v==="K"&&kSel)vaiSu("kF");if(v==="G"&&gSel)vaiSu("gF")}
+ }finally{routing=false}
+ urlSync();return true}
+addEventListener("popstate",()=>applyHash());addEventListener("hashchange",()=>applyHash());
+for(const ev of["click","change"])document.addEventListener(ev,()=>setTimeout(urlSync,30));
+async function condividi(){urlSync();const u=location.href,t=document.title;
+ try{if(navigator.share){await navigator.share({title:t,url:u});return}await navigator.clipboard.writeText(u);toast("Link copiato")}catch(e){if(e?.name!=="AbortError")prompt("Copia il link:",u)}}
+document.addEventListener("click",e=>{if(e.target.closest("[data-share]"))condividi()});
 const openR=()=>{if(innerWidth<900){$("colL").hidden=true;scrollTo(0,0)}};
 const apri=id=>{sel=id;edit=false;tab("A");list();detail();openR()};
 $("list").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;if(sel!==b.dataset.id){posSel=""}apri(b.dataset.id)});
@@ -866,7 +907,7 @@ $("fF").addEventListener("click",e=>{const t=e.target;if(t.closest("[data-fx],[d
  const s=t.closest("[data-fma]");if(s){fornMat(s.dataset.fma,true);return}
  const gm=t.closest("[data-gomat]");if(gm){matSel=gm.dataset.gomat;matDisp=false;$("qm").value="";tab("T");if(innerWidth<900)$("matF").scrollIntoView();return}
  const ar=t.closest("[data-fart]");if(ar){posSel="";apri(ar.dataset.fart)}});
-$("mchips").addEventListener("click",e=>{const b=e.target.closest("[data-mt]");if(!b)return;mTip=b.dataset.mt;mats()});
+$("mchips").addEventListener("click",e=>{let b;if(b=e.target.closest("[data-c]")){if(mCat!==b.dataset.c)mTip="";mCat=b.dataset.c}else if(b=e.target.closest("[data-mt]"))mTip=b.dataset.mt;else return;mats()});
 $("matF").addEventListener("click",e=>{const c=e.target.closest("[data-mct]");if(c){mcTip=c.dataset.mct;matForm();return}const b=e.target.closest("[data-mt]");if(!b)return;mTip=b.dataset.mt;mats()});
 $("mats").addEventListener("click",e=>{const r=e.target.closest("[data-m]");if(!r)return;matSel=r.dataset.m;matForm();if(innerWidth<900)$("matF").scrollIntoView({behavior:"smooth"})});
 $("matF").addEventListener("click",e=>{const t=e.target;if(t.closest("[data-gof],[data-fx],[data-fadd]"))return;if(t.closest("#mOk"))saveMat();if(t.closest("#mNo")){matSel=null;matForm()}
@@ -901,7 +942,7 @@ function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousEle
  E.textContent=P.staff()?EXPT[0]:"Scarica Excel disponibilità";E.previousElementSibling.textContent=P.staff()?EXPT[1]:"Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi.";
  document.body.classList.toggle("adm",P.adm());if(!P.adm())$("pend").hidden=true;
  const b=$("simbar");b.hidden=!SIM;b.innerHTML=SIM?`Stai vedendo l'app come la vede un <b>${esc(RUOLI[SIM])}</b>. I dati sono quelli veri: quello che registri resta a tuo nome. <button id="simX">Torna amministratore</button>`:""}
-function simula(r){SIM=r&&r!=="admin"?r:null;sel=null;edit=false;filt="";cat="";svc="";SUB={};$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||"admin";applyRole();tab("A");render();scrollTo(0,0)}
+function simula(r){SIM=r&&r!=="admin"?r:null;sel=null;edit=false;filt="";cat="";svc="";SUB={};mCat="";mTip="";$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||"admin";applyRole();tab("A");render();scrollTo(0,0)}
 
 /* ---------- avvio ---------- */
 let starting=false;
@@ -918,6 +959,7 @@ async function start0(){
  applyRole();
  tab("A");$("kp").innerHTML="<span>Caricamento…</span>";
  try{await loadAll()}catch(e){$("kp").innerHTML=`<span class="err">Errore di lettura: ${esc(errMsg(e))}</span>`;return}
+ if(!applyHash())urlSync();
  sb.channel("magazzino").on("postgres_changes",{event:"*",schema:"public"},ricarica).subscribe()}
 
 const cfg=window.PDR_CONFIG||{};
