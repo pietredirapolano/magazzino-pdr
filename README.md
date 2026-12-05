@@ -61,3 +61,8 @@ Dopo un minuto l'app risponde su `https://pietredirapolano.github.io/magazzino-p
 ## Note
 - **Email di Supabase:** il servizio email incluso nel piano gratuito invia poche email all'ora (conferme e recupero password). Con molti utenti conviene impostare un SMTP aziendale in **Authentication → Emails → SMTP Settings**.
 - **Backup:** il piano gratuito mette in pausa i progetti inattivi per 7 giorni, mentre con l'uso quotidiano resta attivo. In ogni momento puoi scaricare i CSV dalla scheda **Esporta**.
+
+## Guida (linguetta Guida e PDF)
+Il testo della guida è in `tools/guida_src.html`, le sigle per i PDF in `tools/codifiche.json`.
+Dopo una modifica: `python3 tools/guida.py` (crea `guida/guida.html`) e `python3 tools/guida_pdf.py` (crea i PDF in `guida/`, serve Playwright).
+Nell'app le tabelle delle sigle si leggono sempre dal database.

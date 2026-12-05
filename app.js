@@ -87,6 +87,24 @@ const codRows=a=>{const F=fam(a.tip),r=[];if(!F)return"";
  if(F==="B")r.push(["Scelta",a.scelta?conNome("scelta",a.scelta):"—"],["Pezzo e misure",a.formato?a.formato+(cdN("pezzo",String(a.formato).slice(0,2))?" — "+cdN("pezzo",String(a.formato).slice(0,2)):""):null]);
  return r.map(([l,v])=>`<dt>${l}</dt><dd>${v==null?'<span class="miss">da aggiungere</span>':esc(v)}</dd>`).join("")};
 
+/* ---------- guida (codici e manuale) ---------- */
+let GUIDA=null,gParte="codici";
+const PDFR={admin:"amministratore",pdr:"utente-pdr",agente:"agente",rivenditore:"rivenditore"};
+function sigleLive(t){const L=CD(t).filter(c=>c.attiva);if(!L.length)return null;const sp=t==="spessore",n=L.some(c=>c.descr);
+ return `<table class="sigle"><thead><tr><th>${sp?"Tipologia":"Sigla"}</th><th>${sp?"Standard (mm)":"Nome"}</th>${n?"<th>Note</th>":""}</tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.sig)}</td><td>${esc(c.nome)}</td>${n?`<td>${esc(c.descr)}</td>`:""}</tr>`).join("")}</tbody></table>`}
+async function guida(){const B=$("gdBody");
+ document.querySelectorAll("[data-gp]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.gp===gParte));
+ const r=RR(),man=gParte==="manuale";
+ $("gdPdf").href="guida/"+(man?"manuale-"+(PDFR[r]||"rivenditore"):"codici")+".pdf";$("gdPdf").textContent=man?"Scarica manuale PDF":"Scarica PDF codici";
+ const g=$("gdAll");g.hidden=!(man&&r==="admin");if(!g.hidden)g.innerHTML='Manuali per ruolo: '+["utente-pdr","agente","rivenditore"].map(k=>`<a href="guida/manuale-${k}.pdf" download>${k==="utente-pdr"?"Utente PDR":k[0].toUpperCase()+k.slice(1)}</a>`).join(" · ");
+ try{if(!GUIDA){const t=await (await fetch("guida/guida.html",{cache:"no-cache"})).text();GUIDA=new DOMParser().parseFromString(t,"text/html")}}
+ catch(e){B.innerHTML=`<p class="err">Guida non caricata: ${esc(errMsg(e))}. Puoi scaricare il PDF.</p>`;return}
+ const sec=GUIDA.querySelector(`[data-parte="${gParte}"]`).cloneNode(true);
+ sec.querySelectorAll("[data-ruoli]").forEach(e=>{if(!e.dataset.ruoli.split(" ").includes(r))e.remove()});
+ sec.querySelectorAll("table.sigle[data-tipo]").forEach(tb=>{const h=sigleLive(tb.dataset.tipo);if(h)tb.outerHTML=h});
+ const n=sec.querySelector(".nota");if(n&&!man)n.textContent="Le tabelle mostrano le sigle in uso adesso. Il PDF contiene quelle del giorno in cui è stato creato.";
+ B.innerHTML=sec.innerHTML}
+
 /* ---------- accesso ---------- */
 function loginForm(mode){const m=mode||"in";
  const t={in:"Accedi",up:"Registrati",rec:"Recupera la password",nuova:"Nuova password"}[m];
@@ -745,9 +763,9 @@ $("expT").onclick=()=>{const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.
  xlScarica("Materiali PDR "+dataF(),fogli)};
 
 /* ---------- navigazione ed eventi ---------- */
-const VIEWS=[["A","vA"],["T","vT"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["U","vU"]];
+const VIEWS=[["A","vA"],["T","vT"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["H","vH"],["U","vU"]];
 function views(w){$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
-const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti})[w]?.();pendenti()};
+const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida})[w]?.();pendenti()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("q").addEventListener("input",list);$("ord").addEventListener("change",e=>{ORD=e.target.value;list()});$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
 $("chips").addEventListener("click",e=>{if(e.target.closest("[data-d]")){soloDisp=!soloDisp;chips();sub();list();return}const b=e.target.closest("[data-f]");if(!b)return;if(filt!==b.dataset.f)SUB={};filt=b.dataset.f;chips();sub();list()});
@@ -792,6 +810,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").hidden=true}
 $("qf").addEventListener("input",forns);
 $("qy").addEventListener("input",tipi);
 $("qk").addEventListener("input",codif);
+document.querySelector(".gseg").addEventListener("click",e=>{const b=e.target.closest("[data-gp]");if(!b)return;gParte=b.dataset.gp;guida()});
 $("kseg").addEventListener("click",e=>{const b=e.target.closest("[data-kt]");if(!b)return;kTipo=b.dataset.kt;kSel=null;$("qk").value="";codif()});
 $("kods").addEventListener("click",e=>{const r=e.target.closest("[data-k]");if(!r)return;kSel=r.dataset.k;codif();if(innerWidth<900)$("kF").scrollIntoView({behavior:"smooth"})});
 $("newK").onclick=()=>{kSel="__new";kForm();$("kS")?.focus();if(innerWidth<900)$("kF").scrollIntoView({behavior:"smooth"})};

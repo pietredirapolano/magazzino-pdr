@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guida Magazzino PDR</title>
+<style>
+@page{size:A4;margin:16mm 15mm 18mm}
+body{margin:0;font:11pt/1.5 Roboto,Arial,sans-serif;color:#212529;background:#fff}
+.doc{max-width:780px;margin:0 auto;padding:0 0 30px}
+.cover{background:#1b1a19;color:#fff;padding:22px 26px;display:flex;align-items:center;gap:18px;margin-bottom:22px}
+.cover img{height:44px}.cover div{border-left:1px solid rgba(255,255,255,.35);padding-left:18px}
+.cover h1{font:400 24pt/1.1 Gloock,Georgia,serif;margin:0}.cover p{margin:4px 0 0;color:#c1c1c1;font-size:10pt;letter-spacing:1px;text-transform:uppercase}
+@media screen{.doc{padding:20px}}
+</style>
+<!--GUIDA-STILE-->
+<style>
+.gd h2{font:400 19pt/1.15 Gloock,Georgia,serif;margin:26px 0 8px;break-after:avoid}
+.gd h3{font:500 10pt Roboto,Arial,sans-serif;text-transform:uppercase;letter-spacing:1.5px;color:#7c7c7c;margin:20px 0 6px;break-after:avoid}
+.gd p,.gd li{margin:0 0 8px}.gd ul,.gd ol{padding-left:20px;margin:0 0 10px}
+.gd .cb{display:inline-block;background:#1b1a19;color:#fff;font:700 12pt Roboto,Arial,sans-serif;letter-spacing:.3px;padding:2px 9px;border-radius:5px;white-space:nowrap}
+.gd .parti{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px;break-inside:avoid}
+.gd .parti span{border:1px solid #c1c1c1;border-radius:6px;padding:4px 9px;font-size:9.5pt;line-height:1.3;text-align:center}
+.gd .parti b{display:block;font-size:11.5pt;font-family:Roboto,Arial,sans-serif}
+.gd .parti i{font-style:normal;color:#7c7c7c}
+.gd .es{border-left:3px solid #c1c1c1;padding:4px 0 4px 12px;margin:8px 0 12px;break-inside:avoid}
+.gd .es p{margin:2px 0}.gd .es .cb{margin-right:6px}
+.gd table{border-collapse:collapse;width:100%;margin:6px 0 14px;font-size:10pt}
+.gd th{text-align:left;font-weight:500;color:#7c7c7c;border-bottom:1px solid #c1c1c1;padding:4px 8px 4px 0}
+.gd td{border-bottom:1px solid #e6e6e6;padding:4px 8px 4px 0;vertical-align:top}
+.gd td:first-child{font-weight:700;white-space:nowrap}
+.gd tr{break-inside:avoid}
+.gd .nota{background:#f3f2ef;border-radius:6px;padding:9px 12px;margin:10px 0 14px;break-inside:avoid}
+.gd .ruoli{font-size:9pt;color:#7c7c7c;letter-spacing:1px;text-transform:uppercase;margin:-4px 0 8px}
+.gd .cols{columns:2;column-gap:28px}.gd .cols table{break-inside:auto}
+@media(max-width:600px){.gd .cols{columns:1}}
+</style>
+<!--/GUIDA-STILE-->
+</head><body><div class="doc">
+<div class="cover"><img src="../logo.png" alt="Pietre di Rapolano"><div><h1 id="titolo">Guida</h1><p id="sotto">Magazzino PDR</p></div></div>
+
+<section class="gd" data-parte="codici">
+<p>Ogni articolo ha un <b>codice PDR</b> fatto di parti separate da un trattino. Leggendo le parti si capisce subito materiale, formato o modello e finitura, senza aprire la scheda.</p>
+<p>Sotto il codice, in piccolo, c'è il <b>codice sito / precedente</b>: è il codice usato finora e ancora presente sul sito pietredirapolano.com. Si può cercare l'articolo anche scrivendo quello.</p>
+
+<h2>1. Il materiale, sempre per primo</h2>
+<p>Il codice comincia sempre con il codice del materiale: <span class="cb">PDR067</span> è il travertino Light Blend, <span class="cb">PDR075</span> il Noce, <span class="cb">PDR135</span> il Carrara TR. L'elenco completo è nella linguetta <b>Materiali</b>.</p>
+<ul>
+<li>Le miscele per mosaico hanno codici da 500: PDR500 Tuscany Mix, PDR501 Multicolor, PDR502 Coral Mix.</li>
+<li>Un articolo fatto di due materiali li scrive uniti dal +: <span class="cb">PDR075+067</span> (Fiano Bicolor).</li>
+<li>I materiali da PDR300 in su sono codici nuovi, ancora da confermare.</li>
+</ul>
+
+<h2>2. Mattonelle</h2>
+<div class="parti"><span><b>PDR067</b><i>materiale</i></span><span><b>PR</b><i>scelta<br>(se c'è)</i></span><span><b>1624</b><i>formato<br>in pollici</i></span><span><b>/15</b><i>spessore mm<br>(se non standard)</i></span><span><b>MO</b><i>finitura</i></span></div>
+<ul>
+<li><b>Scelta</b>: si scrive solo se c'è ed è sicura (Premium, Standard, Seconda scelta…). Se non c'è, il codice passa direttamente al formato.</li>
+<li><b>Formato</b>: le due misure in pollici, due cifre ciascuna. 1624 = 16×24 pollici = 40,6×61 cm. Ci sono anche le composizioni (COMP40, COMP60), gli esagoni (EX08, EX12) e la lunghezza libera (12FL = larghezza 30,5 cm).</li>
+<li><b>Spessore</b>: si scrive dopo la barra, in millimetri, solo quando è diverso dallo standard (travertino 12 mm, marmo 10 mm). Per la pietra si scrive sempre.</li>
+</ul>
+<div class="es"><p><span class="cb">PDR067-PR-1624-MO</span> Light Blend Premium, 40,6×61, spessore standard, Moderno</p>
+<p><span class="cb">PDR067-2424/15-DU</span> Light Blend, 61×61, spessore 15 mm, Duomo</p>
+<p><span class="cb">PDR134-0306/12-DT</span> Bianco Alba (marmo), 7,6×15,2, spessore 12 mm, Diamantato</p></div>
+
+<h2>3. Lavabi, lavelli e piatti doccia</h2>
+<div class="parti"><span><b>PDR067</b><i>materiale</i></span><span><b>TR122</b><i>modello</i></span><span><b>62</b><i>variante<br>(se c'è)</i></span><span><b>MO</b><i>finitura<br>(sempre)</i></span></div>
+<p>Il modello ha una sigla di due lettere e tre cifre. Le lettere dicono da dove nasce il disegno: <b>SH</b> Sheres (ditta partecipata, disegno PDR), <b>TR</b> nati in Turchia, <b>VA</b> riprodotti da un disegno di un altro produttore. La finitura si scrive sempre, anche quando è Moderno.</p>
+<p>Nei piatti doccia la variante è la misura in centimetri, tre cifre per lato, senza X: 080120 = 80×120 cm.</p>
+<div class="es"><p><span class="cb">PDR067-SH013-MO</span> Gaiole Light Blend, Moderno</p>
+<p><span class="cb">PDR067-TR122-62-MO</span> Akei da 62 cm</p>
+<p><span class="cb">PDR067-VA250-080120-MO</span> piatto doccia TK 80×120</p>
+<p><span class="cb">PDR075+067-VA052-MO</span> Fiano Bicolor</p></div>
+
+<h2>4. Mosaici</h2>
+<div class="parti"><span><b>PDR500</b><i>materiale<br>o miscela</i></span><span><b>RE</b><i>disegno</i></span><span><b>025050</b><i>misure tessera<br>mm, 3 cifre per lato</i></span><span><b>B</b><i>posa</i></span><span><b>CI</b><i>finitura</i></span></div>
+<p>Disegno, misure e posa sono scritti attaccati. La posa è una lettera: <b>S</b> dritta (stacked), <b>H</b> a spina (herringbone), <b>B</b> sfalsata (brick). La spina piccola (SP) e la spina grande (SG) hanno le misure della tessera ma non la lettera di posa; l'esagono e i decori a misure miste nemmeno.</p>
+<div class="es"><p><span class="cb">PDR500-RE025050B-CI</span> Tuscany Mix, rettangoli 2,5×5 posati sfalsati, Ciottolato</p>
+<p><span class="cb">PDR067-QU050050S-MO</span> Light Blend, quadrati 5×5 posati dritti, Moderno</p>
+<p><span class="cb">PDR135-SP020075-LE</span> Carrara TR, spina piccola con tessere 2×7,5, Levigato</p></div>
+
+<h2>5. Bordure</h2>
+<div class="parti"><span><b>PDR068</b><i>materiale</i></span><span><b>II</b><i>scelta<br>(se c'è)</i></span><span><b>BP1324T/30</b><i>pezzo<br>e misure</i></span><span><b>CI</b><i>finitura</i></span></div>
+<p>Il pezzo è una sigla che comincia con B: <b>BT</b> battiscopa, <b>BP</b> bordo piscina, <b>BO</b> toro, <b>BC</b> corner, <b>BS</b> scaletta. Battiscopa e bordo piscina hanno le misure in pollici, con lo spessore in mm dopo la barra e la T se c'è il toro. Toro e corner hanno la sezione in millimetri, tre cifre per lato.</p>
+<div class="es"><p><span class="cb">PDR067-BT0316-CI</span> battiscopa 3×16 pollici, Ciottolato</p>
+<p><span class="cb">PDR067-BP1324T/30-CI</span> bordo piscina 13×24 pollici con toro, spessore 3 cm</p>
+<p><span class="cb">PDR067-BO020020-RU</span> toro con sezione 2×2 cm, Rurale</p></div>
+
+<h2>6. Altri articoli</h2>
+<p>Pilette, rubinetti, prodotti per pulizia e trattamento tengono il codice del fornitore o del sito.</p>
+
+<h2>7. Le sigle</h2>
+<p class="nota">Le tabelle qui sotto sono aggiornate a quando è stato creato il documento. Nell'app, nella linguetta Guida, sono sempre quelle in uso.</p>
+<h3>Finiture</h3>{{sigle:finitura}}
+<h3>Scelte</h3>{{sigle:scelta}}
+<h3>Spessori standard delle mattonelle</h3>{{sigle:spessore}}
+<h3>Formati</h3>{{sigle:formato}}
+<h3>Disegni mosaico</h3>{{sigle:disegno}}
+<h3>Pose mosaico</h3>{{sigle:posa}}
+<h3>Pezzi bordura</h3>{{sigle:pezzo}}
+<h3>Varianti</h3>{{sigle:variante}}
+<h3>Modelli di lavabi, lavelli e piatti doccia</h3><div class="cols">{{sigle:modello}}</div>
+</section>
+
+<section class="gd" data-parte="manuale">
+<p>Magazzino PDR mostra articoli, quantità disponibili e posizione in magazzino di Pietre di Rapolano. Si usa dal computer o dal telefono, con lo stesso indirizzo. Ognuno vede le funzioni del suo ruolo.</p>
+
+<div data-ruoli="admin pdr agente rivenditore">
+<h2>Primo accesso</h2>
+<ol>
+<li>Apri l'indirizzo dell'app e scegli <b>Registrati</b>: nome e cognome, email, password.</li>
+<li>Aspetta che l'amministratore ti assegni il ruolo. Finché non lo fa, vedi la scritta «In attesa di ruolo».</li>
+<li>Da quel momento entri con <b>Accedi</b>, usando email e password. Se l'hai dimenticata, usa <b>Password dimenticata</b>: ricevi un'email per sceglierne una nuova.</li>
+<li>Per cambiare la password, tocca <b>Cambia password</b> in alto, accanto al tuo nome.</li>
+</ol>
+<p class="nota">Sul telefono conviene aggiungere l'app alla schermata Home (dal menu del browser: «Aggiungi a schermata Home»), così si apre come un'app normale.</p>
+</div>
+
+<div data-ruoli="admin pdr agente rivenditore">
+<h2>Cercare un articolo</h2>
+<p>Nella linguetta <b>Articoli</b> scrivi nel campo di ricerca il nome, il codice PDR o il codice sito. Sotto ci sono i filtri: <b>Disponibile</b> mostra solo gli articoli che hanno merce disponibile; i pulsanti con le tipologie (Mattonelle, Lavabi, Mosaici…) restringono l'elenco.</p>
+<p>Tocca un articolo per aprire la scheda: foto, codice, codice sito, dimensioni, materiale, finitura e le altre parti del codice. Tocca la foto per ingrandirla. Sul telefono, <b>← Elenco</b> riporta all'elenco.</p>
+</div>
+
+<div data-ruoli="agente rivenditore">
+<h2>Quantità</h2>
+<p>Nella scheda vedi la quantità <b>Disponibile</b>: è la merce in magazzino meno quella già impegnata per altri clienti. Se ti serve una quantità che non c'è, chiedi all'ufficio.</p>
+</div>
+
+<div data-ruoli="admin pdr">
+<h2>Quantità</h2>
+<p>Nella scheda ci sono quattro numeri:</p>
+<ul>
+<li><b>Fisico</b>: la merce presente in magazzino, somma di tutte le posizioni.</li>
+<li><b>Impegnato</b>: la merce riservata con le impegnative aperte.</li>
+<li><b>Disponibile</b>: fisico meno impegnato. È il numero che vedono agenti e rivenditori.</li>
+<li><b>Ordinato</b>: la merce ordinata ai fornitori e non ancora arrivata, con la data prevista.</li>
+</ul>
+<p>Sotto, <b>Dove si trova</b> elenca le posizioni con la quantità in ognuna. Tocca una posizione per registrare un'operazione proprio lì.</p>
+<p>Altri filtri dell'elenco: <b>Da riordinare</b>, <b>Sotto scorta</b> (sotto la scorta minima indicata nella scheda), <b>In arrivo</b>, <b>Senza foto</b>.</p>
+</div>
+
+<div data-ruoli="admin pdr agente rivenditore">
+<h2>Materiali</h2>
+<p>La linguetta <b>Materiali</b> elenca i materiali con il loro codice PDR. Tocca un materiale per vederne la foto e tutti gli articoli fatti con quel materiale.</p>
+</div>
+
+<div data-ruoli="admin pdr agente">
+<h2>Impegnative</h2>
+<p>Un'impegnativa riserva della merce per un cliente: la giacenza fisica non cambia, ma il disponibile scende.</p>
+<ol>
+<li>Apri la scheda dell'articolo e, in <b>Nuova operazione</b>, scegli <b>Impegnativa</b>.</li>
+<li>Scrivi il venditore o l'agente (l'agente trova già il suo nome), il numero di conferma d'ordine e la quantità.</li>
+<li>Controlla l'anteprima, che mostra come cambia il disponibile, e tocca <b>Registra impegnativa</b>.</li>
+</ol>
+<p data-ruoli="agente">Nella scheda trovi l'elenco delle tue impegnative aperte su quell'articolo.</p>
+<p data-ruoli="admin pdr">Quando la merce parte, nell'elenco delle impegnative aperte usa <b>Evadi</b>, oppure <b>Scarica ed evadi</b> per togliere la merce dalla posizione e chiudere l'impegnativa con un solo passaggio.</p>
+</div>
+
+<div data-ruoli="admin pdr">
+<h2>Operazioni di magazzino</h2>
+<p>Dalla scheda dell'articolo, in <b>Nuova operazione</b>:</p>
+<ul>
+<li><b>Carico</b>: merce entrata. Scegli la posizione, scrivi la quantità e, se vuoi, una nota (per esempio il DDT del fornitore).</li>
+<li><b>Scarico</b>: merce uscita. Non si può scaricare più di quanto c'è nella posizione scelta.</li>
+<li><b>Conta fisica</b>: scrivi la quantità contata davvero. Sostituisce il dato della posizione e l'app mostra la differenza.</li>
+<li><b>Ordine fornitore</b>: merce ordinata. Indica fornitore, riferimento dell'ordine, magazzino di arrivo (Firenze o Tivoli) e data presunta di merce disponibile. La giacenza fisica non cambia.</li>
+</ul>
+<p>Prima di registrare, l'anteprima mostra il prima e il dopo. Ogni operazione resta registrata con nome, data e ora.</p>
+<h3>Merce in arrivo</h3>
+<p>La linguetta <b>In arrivo</b> elenca gli ordini ai fornitori ancora aperti, con le date previste (in rosso quelle già passate). Quando la merce arriva, usa <b>Arrivato</b> e scegli la posizione in cui caricarla. Se arriva meno dell'ordinato, il resto rimane in arrivo.</p>
+<h3>Zone</h3>
+<p>La linguetta <b>Zone</b> elenca le posizioni del magazzino e cosa contengono. Le zone nuove le crea l'amministratore.</p>
+<h3>Fornitori e movimenti</h3>
+<p>La linguetta <b>Fornitori</b> mostra i dati dei fornitori e quali articoli e materiali forniscono; se ne manca uno, chiedi all'amministratore di aggiungerlo. La linguetta <b>Movimenti</b> è lo storico di tutte le operazioni, con chi le ha fatte e quando.</p>
+<h3>Foto</h3>
+<p>Nella scheda, <b>Scatta</b> apre la fotocamera del telefono, <b>Da file</b> sceglie un'immagine già salvata. La foto si vede subito per tutti.</p>
+<h3>Modificare una scheda</h3>
+<p>Con <b>Modifica scheda</b> si cambiano nome, dimensioni, materiale, finitura, unità di misura, scorta minima, link al sito e le parti del codice (scelta, formato, spessore, modello, variante…). Il codice si compone da solo dalle parti. Altri campi:</p>
+<ul>
+<li><b>Lotto</b>: distingue due lotti dello stesso articolo che hanno lo stesso codice. Lo vede solo lo staff.</li>
+<li><b>Rif. fornitore</b>: la scelta o il codice usato dal fornitore (per esempio Cemar 107A). Lo vede solo lo staff.</li>
+<li><b>Scorta minima</b>: sotto questa quantità disponibile, l'articolo va riordinato.</li>
+</ul>
+<p>Il codice e il nome dei materiali li cambia solo l'amministratore.</p>
+<h3>Esporta</h3>
+<p>La linguetta <b>Esporta</b> scarica file Excel già formattati: giacenze (con impegnative aperte e merce in arrivo), riordino, movimenti, materiali e fornitori.</p>
+</div>
+
+<div data-ruoli="admin">
+<h2>Amministrazione</h2>
+<ul>
+<li><b>Utenti</b>: approva le nuove registrazioni e assegna il ruolo (Utente PDR, Agente, Rivenditore, Amministratore). In alto compare un avviso quando qualcuno è in attesa.</li>
+<li><b>Fornitori</b>: aggiunge, modifica ed elimina i fornitori e li collega ad articoli e materiali.</li>
+<li><b>Zone</b> e <b>Gruppi</b>: crea le zone di stoccaggio e le raggruppa (per esempio per capannone o scaffale).</li>
+<li><b>Tipologie</b>: rinomina o elimina le tipologie degli articoli.</li>
+<li><b>Codifiche</b>: tutte le sigle del codice (finiture, scelte, formati, modelli, varianti, disegni, pose, pezzi bordura, spessori standard). Una sigla in uso non si può eliminare, ma si può disattivare.</li>
+</ul>
+<h3>Da sistemare</h3>
+<p>Solo l'amministratore vede in rosso gli articoli che hanno qualcosa da sistemare: una parte del codice mancante, un codice che non corrisponde alle parti, un materiale da verificare, due articoli con lo stesso codice. Il filtro <b>Da sistemare</b> li raccoglie; nella scheda un riquadro rosso dice cosa manca.</p>
+<h3>Vedi come</h3>
+<p>Sotto il tuo nome, il selettore <b>Vista: amministratore</b> permette di scegliere <b>Vedi come</b> e mostra l'app come la vede un Utente PDR, un Agente o un Rivenditore. Una barra in alto ricorda che stai simulando; <b>Torna amministratore</b> chiude la simulazione.</p>
+</div>
+
+<div data-ruoli="admin pdr agente rivenditore">
+<h2>Serve aiuto?</h2>
+<p>Per problemi di accesso, un ruolo sbagliato o dati che non tornano, scrivi all'amministratore. La linguetta <b>Guida</b> dell'app contiene sempre questo manuale e la spiegazione dei codici, anche da scaricare in PDF.</p>
+</div>
+</section>
+</div></body></html>

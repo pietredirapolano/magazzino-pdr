@@ -144,6 +144,23 @@ body.adm .miss{color:var(--sca)}
 @media(min-width:900px){#colR,#matF,#zR,#fF,#yF,#gF{position:sticky;top:58px;align-self:start;max-height:calc(100vh - 70px);overflow:auto}}
 .matlink{all:unset;cursor:pointer;font-weight:600;border-bottom:1px solid currentColor}.matlink span{font-weight:400;color:var(--mut)}.matlink:hover{color:var(--car)}.matlink:focus-visible{outline:3px solid var(--con)}
 a.sitebtn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:var(--ink);color:var(--card);border-color:var(--ink)}a.sitebtn:hover{opacity:.85}
+
+/* ---- guida ---- */
+.gdtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.gseg{display:flex;gap:6px;flex-wrap:wrap}.gseg button{min-height:40px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:99px;font:500 12px Roboto,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;padding:0 14px}
+.gseg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+a.pdfbtn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;width:auto;min-height:40px;padding:0 18px;margin:0}
+#gdAll{margin:4px 0 0}#gdAll a{color:inherit}
+.gd h2{font-size:22px;margin:26px 0 8px}.gd h3{margin:18px 0 6px}
+.gd p,.gd li{margin:0 0 8px}.gd ul,.gd ol{padding-left:22px;margin:0 0 10px}
+.gd .cb{display:inline-block;background:#1b1a19;color:#fff;font:700 14px Roboto,Arial,sans-serif;letter-spacing:.3px;padding:2px 8px;border-radius:5px;white-space:nowrap}
+.gd .parti{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.gd .parti span{border:1px solid var(--trav);border-radius:6px;padding:4px 9px;font-size:12px;line-height:1.3;text-align:center}
+.gd .parti b{display:block;font-size:15px}.gd .parti i{font-style:normal;color:var(--mut)}
+.gd .es{border-left:3px solid var(--trav);padding:4px 0 4px 12px;margin:8px 0 12px}.gd .es p{margin:4px 0}.gd .es .cb{margin-right:6px}
+.gd table{width:100%;margin:6px 0 14px;font-size:14px}.gd td:first-child{font-weight:700;white-space:nowrap}
+.gd .nota{background:var(--bg);border-radius:6px;padding:9px 12px;margin:10px 0 14px}
+.gd .cols{columns:2;column-gap:28px}@media(max-width:600px){.gd .cols{columns:1}.gd table{font-size:13px}}
 /* ---- telefono ---- */
 nav{position:sticky;top:0;z-index:5;background:var(--hd);padding:0 max(4vw,14px);margin:0!important}
 header{position:relative}
@@ -171,8 +188,11 @@ header{position:relative}
  .card{padding:14px}
  .back{position:sticky;top:48px;z-index:4}
  .it .w .none{display:none}.it .w:has(.none){display:none}
- .sch{grid-template-columns:minmax(0,110px) minmax(0,1fr)!important;gap:12px}
- .sch .btnrow{flex-direction:column}.fl{font-size:14px;gap:4px 10px}
+ .sch{grid-template-columns:minmax(0,1fr)!important;gap:14px}.sch .ph{aspect-ratio:4/3}
+ .sch .fotobtn{grid-template-columns:1fr 1fr}
+ .sch .btnrow{flex-direction:column}.fl{font-size:15px;gap:6px 14px}.fl dt{min-width:6.5em}
+ .codbox{font-size:17px;white-space:nowrap;word-break:normal;max-width:100%;overflow-x:auto}
+ .mph{grid-template-columns:minmax(0,1fr)!important}.mph .ph{aspect-ratio:4/3}
  .tot b{font-size:20px}
 }
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
@@ -181,7 +201,7 @@ header{position:relative}
  <p class="who" id="whoami" hidden></p>
 
 </header>
-<nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
+<nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
 <div id="pend" class="pend" hidden></div><div id="simbar" class="pend simbar" hidden></div>
 
 <main id="vL" hidden><section class="card" style="max-width:440px;margin:24px auto;width:100%">
@@ -260,6 +280,11 @@ header{position:relative}
   <p class="note">Carica il file <b>magazzino-pdr-export.zip</b> scaricato dalla vecchia app (scheda Esporta). Importa materiali, articoli con giacenze, impegnative, ordini e foto. Si può ripetere: aggiorna senza duplicare.</p>
   <label class="sm fb" style="max-width:280px">Scegli il file ZIP<input type="file" accept=".zip" id="impF" hidden></label><p class="note" id="impN"></p></div></section>
 </main>
+<main id="vH" hidden><section class="card gd" style="max-width:860px;margin:0 auto;width:100%">
+ <div class="gdtop"><div class="gseg" role="group" aria-label="Sezione della guida"><button data-gp="codici" aria-pressed="true">Come leggere i codici</button><button data-gp="manuale" aria-pressed="false">Manuale d'uso</button></div>
+ <a class="go pdfbtn" id="gdPdf" href="guida/codici.pdf" download>Scarica PDF</a></div>
+ <div id="gdAll" class="note" hidden></div>
+ <div id="gdBody"><p class="note">Caricamento…</p></div></section></main>
 <main id="vE" hidden><section class="card"><h2 style="font-size:22px">Esporta la situazione attuale</h2>
  <p>File Excel già formattati: intestazione, colonne con il nome dell'articolo, righe alternate, filtri automatici su ogni colonna e prima riga bloccata. Il file giacenze contiene tre fogli: giacenze (totali, poi una colonna per ogni zona occupata), impegnative aperte e merce in arrivo.</p>
  <button class="go" id="exp" style="max-width:360px">Scarica Excel giacenze</button><button class="go alt" id="expR" style="max-width:360px" hidden>Scarica Excel riordino</button><button class="go alt" id="expM" style="max-width:360px" hidden>Scarica Excel movimenti</button><button class="go alt" id="expT" style="max-width:360px">Scarica Excel materiali e fornitori</button><p class="note" id="expN"></p></section></main>
