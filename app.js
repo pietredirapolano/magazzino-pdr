@@ -882,6 +882,45 @@ $("eGrid").addEventListener("click",e=>{const b=e.target.closest("[data-es]");if
 for(const id of["eCx","eCy"])$(id).addEventListener("change",()=>{const n=v=>{const x=parseFloat(String(v).replace(",","."));return isNaN(x)?0:Math.max(-10,Math.min(10,x))};lsSet("pdr.cal",{x:n($("eCx").value),y:n($("eCy").value)});toast("Spostamento salvato su questo dispositivo")});
 $("ePdf").onclick=()=>ePdf(false);$("eProva").onclick=()=>ePdf(true);
 
+/* ---------- scansione QR con la fotocamera ---------- */
+let SC=null; // {stream,timer,cb,last,lastT}
+function leggiCodice(txt){const t=String(txt||"").trim();if(!t)return null;
+ const h=t.indexOf("#/");if(h>=0){const [path]=t.slice(h+2).split("?");const p=path.split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
+  if(p[0]==="articoli"&&p[1])return{k:"art",id:p[1]};if(p[0]==="zone"&&p[1])return{k:"zona",cod:p[1]};if(p[0]==="casse"&&p[1])return{k:"cassa",n:p[1].padStart(4,"0")};if(p[0]==="imp"&&p[1])return{k:"imp",n:p[1]};
+  return{k:"link",hash:"#/"+t.slice(h+2)}}
+ const m=t.match(/[?&]a=([^&#]+)/);if(m)return{k:"art",id:decodeURIComponent(m[1])};
+ const u=t.toUpperCase().replace(/\s+/g," ");
+ const cm=u.match(/^(?:CASSA\s*|C)?(\d{1,4})$/);if(cm)return{k:"cassa",n:cm[1].padStart(4,"0")};
+ const a=ARTS.find(x=>String(x.cod||"").toUpperCase()===u)||ARTS.find(x=>String(x.cod_sito||"").toUpperCase()===u);if(a)return{k:"art",id:a.id};
+ const z=POS.find(([k,l])=>k===u.replace(/[ #-]/g,"_")||String(l).toUpperCase()===u);if(z)return{k:"zona",cod:z[0]};
+ return{k:"?",t}}
+const cassaCod=n=>"C"+n;
+function apriCodice(c){if(!c)return;
+ if(c.k==="art"){if(!ARTS.some(a=>a.id===c.id)){toast("Articolo non trovato");return}location.hash="#/articoli/"+encodeURIComponent(c.id)}
+ else if(c.k==="zona"){if(PL[c.cod]==null){toast("Zona "+c.cod+" non trovata");return}location.hash="#/zone/"+encodeURIComponent(c.cod)}
+ else if(c.k==="cassa"){if(PL[cassaCod(c.n)]==null){toast("La cassa "+c.n+" non è ancora registrata: si registra la prima volta che la conti in una zona");return}location.hash="#/zone/"+cassaCod(c.n)}
+ else if(c.k==="link")location.hash=c.hash;
+ else toast("Codice non riconosciuto: "+c.t)}
+async function scanApri(cb,titolo){const o=$("scan");o.hidden=false;$("scanT").textContent=titolo||"Inquadra il QR";$("scanM").value="";$("scanR").textContent="";$("scanE").textContent="";
+ SC={cb:cb||(c=>{apriCodice(c);return false}),last:"",lastT:0};
+ try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
+  if(!SC){st.getTracks().forEach(t=>t.stop());return}SC.stream=st;const v=$("scanV");v.srcObject=st;await v.play();
+  let det=null;if("BarcodeDetector" in window){try{if((await BarcodeDetector.getSupportedFormats()).includes("qr_code"))det=new BarcodeDetector({formats:["qr_code"]})}catch{}}
+  if(!det)await carica("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js");
+  const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
+  const giro=async()=>{if(!SC||!SC.stream)return;let txt=null;
+   try{if(det){const r=await det.detect(v);txt=r[0]?.rawValue||null}else if(v.videoWidth){const w=Math.min(800,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);cv.width=w;cv.height=h;cx.drawImage(v,0,0,w,h);const r=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:"dontInvert"});txt=r?.data||null}}catch{}
+   if(txt&&!(txt===SC.last&&Date.now()-SC.lastT<2500)){SC.last=txt;SC.lastT=Date.now();scanEsito(txt)}
+   if(SC&&SC.stream)SC.timer=setTimeout(giro,det?120:200)};giro()}
+ catch(e){$("scanE").textContent=(e&&e.name==="NotAllowedError")?"La fotocamera non è permessa: consentila dalle impostazioni del browser, oppure scrivi il codice qui sotto.":"Fotocamera non disponibile ("+errMsg(e)+"). Puoi scrivere il codice qui sotto."}}
+function scanEsito(txt){if(!SC)return;try{navigator.vibrate?.(60)}catch{}const c=leggiCodice(txt);const resta=SC.cb(c,txt);if(!resta)scanChiudi()}
+function scanChiudi(){if(!SC)return;clearTimeout(SC.timer);SC.stream?.getTracks().forEach(t=>t.stop());SC=null;$("scanV").srcObject=null;$("scan").hidden=true}
+const scanMsg=(t,ok)=>{const r=$("scanR");r.textContent=t;r.className=ok===false?"err":"scok"};
+$("scanX").onclick=scanChiudi;
+$("scanF").addEventListener("submit",e=>{e.preventDefault();const v=$("scanM").value.trim();if(v){SC&&(SC.last="");scanEsito(v);$("scanM").value=""}});
+$("fabScan").onclick=()=>scanApri();
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&SC)scanChiudi()});
+
 /* ---------- indirizzi: ogni pagina ha il suo link ---------- */
 const VN={Q:"etichette",A:"articoli",T:"materiali",F:"fornitori",Y:"tipologie",K:"codifiche",G:"gruppi",Z:"zone",O:"arrivi",M:"movimenti",E:"esporta",H:"guida",U:"utenti"};
 let curV="A",routing=false;
@@ -1015,7 +1054,7 @@ $("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci();if(
 /* ---------- ruolo visibile (l'amministratore può simulare le altre viste) ---------- */
 let EXPT=null;
 function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousElementSibling.textContent];
- $("nav").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("tabK").hidden=!P.adm();$("tabG").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("expR").hidden=!P.staff();$("newA").hidden=!P.staff();
+ $("nav").hidden=false;$("fabScan").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("tabK").hidden=!P.adm();$("tabG").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("expR").hidden=!P.staff();$("newA").hidden=!P.staff();
  $("tabE").hidden=!P.staff();$("tabQ").hidden=!P.staff();$("tabO").hidden=!P.staff();$("tabZ").hidden=!P.staff();
  E.textContent=P.staff()?EXPT[0]:"Scarica Excel disponibilità";E.previousElementSibling.textContent=P.staff()?EXPT[1]:"Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi.";
  document.body.classList.toggle("adm",P.adm());if(!P.adm())$("pend").hidden=true;

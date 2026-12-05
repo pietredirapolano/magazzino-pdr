@@ -182,6 +182,19 @@ a.pdfbtn{display:inline-flex;align-items:center;justify-content:center;text-deco
 .egrid button.usata{background:transparent;border-style:dotted;opacity:.45;text-decoration:line-through}.egrid button.pien{background:var(--ink);color:var(--card);border-style:solid}
 .ecal{margin-top:14px}.ecal summary{cursor:pointer;color:var(--mut)}.ecal .go{margin:8px 0}
 .ezone h3{margin:12px 0 4px}
+
+/* ---- scansione ---- */
+main{padding-bottom:90px!important}
+.fab{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 18px 0 14px;border-radius:99px;border:0;background:var(--ink);color:var(--card);font:600 13px Roboto,sans-serif;letter-spacing:1px;text-transform:uppercase;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+.fab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.scan{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.75);display:grid;place-items:center;padding:12px}
+.scanbox{background:var(--card);color:var(--ink);border-radius:12px;width:min(480px,100%);padding:12px;max-height:100%;overflow:auto}
+.scanhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.scanvid{position:relative;background:#000;border-radius:8px;overflow:hidden;aspect-ratio:4/3}.scanvid video{width:100%;height:100%;object-fit:cover;display:block}
+.scanvid i{position:absolute;inset:18% 22%;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+.scok{color:var(--car);font-weight:600;min-height:1.2em;margin:8px 0 0}
+.scanman{display:flex;gap:6px;margin-top:8px}.scanman input{flex:1}
+@media print{.fab{display:none}}
 /* ---- telefono ---- */
 nav{position:sticky;top:0;z-index:5;background:var(--hd);padding:0 max(4vw,14px);margin:0!important}
 header{position:relative}
@@ -318,6 +331,13 @@ header{position:relative}
  <p>File Excel già formattati: intestazione, colonne con il nome dell'articolo, righe alternate, filtri automatici su ogni colonna e prima riga bloccata. Il file giacenze contiene tre fogli: giacenze (totali, poi una colonna per ogni zona occupata), impegnative aperte e merce in arrivo.</p>
  <button class="go" id="exp" style="max-width:360px">Scarica Excel giacenze</button><button class="go alt" id="expR" style="max-width:360px" hidden>Scarica Excel riordino</button><button class="go alt" id="expM" style="max-width:360px" hidden>Scarica Excel movimenti</button><button class="go alt" id="expT" style="max-width:360px">Scarica Excel materiali e fornitori</button><p class="note" id="expN"></p></section></main>
 <div id="lb" hidden><img alt=""></div>
+<button id="fabScan" class="fab" hidden aria-label="Scansiona un'etichetta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg><span>Scansiona</span></button>
+<div id="scan" class="scan" hidden role="dialog" aria-modal="true" aria-labelledby="scanT"><div class="scanbox">
+ <div class="scanhd"><b id="scanT">Inquadra il QR</b><button class="sm" id="scanX">Chiudi</button></div>
+ <div class="scanvid"><video id="scanV" playsinline muted></video><i></i></div>
+ <p id="scanR" class="scok"></p><p id="scanE" class="err"></p>
+ <form id="scanF" class="scanman"><input id="scanM" placeholder="…oppure scrivi il codice (es. H03, 0012, PDR067-VA052-MO)" autocomplete="off" aria-label="Codice"><button class="sm">Vai</button></form>
+ <div id="scanX2"></div></div></div>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
