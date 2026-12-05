@@ -153,14 +153,16 @@ function render(){kpis();ordSel();chips();sub();list();pendenti();
 
 function kpis(){if(!P.staff()){$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>disp(a)>0).length}</b>disponibili</span>`;return}$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>fis(a)>0).length}</b>con giacenza</span><span><b>${ARTS.filter(a=>a.foto).length}</b>con foto</span><span><b>${ARTS.filter(a=>impT(a)>0).length}</b>con impegnative</span><span><b>${ARTS.filter(a=>ordT(a)>0).length}</b>in arrivo</span>`}
 /* categorie (con icona) e filtri di servizio */
-const IC={mat:'<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>',
+const IC={pav:'<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>',
  mos:'<rect x="3" y="3" width="5" height="5"/><rect x="9.5" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5"/><rect x="3" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5"/><rect x="16" y="9.5" width="5" height="5"/><rect x="3" y="16" width="5" height="5"/><rect x="9.5" y="16" width="5" height="5"/><rect x="16" y="16" width="5" height="5"/>',
- lav:'<path d="M3 11h18a9 7 0 0 1-18 0z"/><path d="M12 11V5a2 2 0 0 1 4 0"/><path d="M9 21h6"/>',
+ bag:'<path d="M3 11h18a9 7 0 0 1-18 0z"/><path d="M12 11V5a2 2 0 0 1 4 0"/><path d="M9 21h6"/>',
+ cuc:'<path d="M2 12h20M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M12 12V5a2 2 0 0 1 4 0v1"/><path d="M8 16h8"/>',
+ vas:'<path d="M2 11h20M3.5 11l1.2 6a3 3 0 0 0 3 2.5h8.6a3 3 0 0 0 3-2.5l1.2-6"/><path d="M6 19.5L5 22M18 19.5l1 2.5"/><path d="M6 11V5a2 2 0 0 1 4 0"/>',
  doc:'<path d="M5 21V8a4 4 0 0 1 8 0"/><path d="M10 8h6"/><path d="M11 12v1M14 12v1M17 12v1M12.5 15.5v1M15.5 15.5v1M14 19v1"/>',
  bor:'<path d="M3 20h18"/><path d="M3 20V9h12a5 5 0 0 1 5 5v6"/>',
  acc:'<path d="M9 3h6M10 3v4l-3 4v9a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-9l-3-4V3"/><path d="M7 14h10"/>',
  all:'<circle cx="7" cy="7" r="3.2"/><circle cx="17" cy="7" r="3.2"/><circle cx="7" cy="17" r="3.2"/><circle cx="17" cy="17" r="3.2"/>'};
-const CATS=[["mat","Mattonelle",/^mattonell/i],["mos","Mosaici",/^mosaic/i],["lav","Lavabi",/^(lavab|lavell)/i],["doc","Piatti doccia",/^piatt/i],["bor","Bordure",/^(torell|battiscop|bordo piscin)/i],["acc","Accessori",/./]];
+const CATS=[["pav","Pavimenti e rivestimenti",/^(mattonell|torell|battiscop|bordo piscin|grigli)/i],["mos","Mosaici",/^mosaic/i],["cuc","Lavabi da cucina",/^(lavabo cucina|lavell)/i],["bag","Lavabi da bagno",/^lavab/i],["vas","Vasche",/^vasc/i],["doc","Piatti doccia",/^piatt/i],["acc","Accessori da bagno",/./]];
 const catOf=t=>(CATS.find(c=>c[2].test(t||""))||CATS[CATS.length-1])[0];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const tipCorto=(t,c)=>{const b=String(t).replace(/^(mattonelle|mosaici|lavabo|lavabi)\s+/i,"");return b?b[0].toUpperCase()+b.slice(1):t};
@@ -169,7 +171,7 @@ const svcOk=a=>!svc||(svc==="!foto"?!a.foto:svc==="!ord"?ordT(a)>0:svc==="!rio"?
 function chips(){if(cat&&!ARTS.some(a=>catOf(a.tip)===cat)){cat="";filt=""}
  const pre=ARTS.filter(a=>(!soloDisp||disp(a)>0)&&svcOk(a)),n=k=>pre.filter(a=>catOf(a.tip)===k).length;
  const cs=CATS.filter(([k])=>ARTS.some(a=>catOf(a.tip)===k));
- let h=`<div class="cats" role="group" aria-label="Categorie">${[["","Tutti"],...cs].map(([k,l])=>`<button data-c="${k}" aria-pressed="${k===cat}">${ico(k||"all")}<span>${l}</span><small>${k?n(k):pre.length}</small></button>`).join("")}</div>`;
+ let h=`<div class="cats" role="group" aria-label="Categorie">${[["","Tutti"],...cs].map(([k,l])=>`<button data-c="${k}" aria-pressed="${k===cat}" title="${l}">${ico(k||"all")}<span>${l}</span><small>${k?n(k):pre.length}</small></button>`).join("")}</div>`;
  if(cat){const ts=[...new Set(ARTS.filter(a=>catOf(a.tip)===cat).map(a=>a.tip||""))].sort((x,y)=>x.localeCompare(y,"it"));
   if(ts.length>1)h+=`<div class="chips tchips" role="group" aria-label="Tipologie">${[["","Tutte"],...ts.map(t=>[t,t?tipCorto(t):"Senza tipologia"])].map(([v,l])=>`<button data-tp="${esc(v)}" aria-pressed="${v===filt}">${esc(l)} <span class="note">${v?pre.filter(a=>(a.tip||"")===v).length:n(cat)}</span></button>`).join("")}</div>`}
  h+=`<div class="chips schips" role="group" aria-label="Filtri"><button aria-pressed="${soloDisp}" data-d="1" class="dchip">Disponibile</button>${SVC().map(([v,l])=>{const k=v==="!rio"||v==="!min"||v==="!sys",c=ARTS.filter(a=>v==="!foto"?!a.foto:v==="!ord"?ordT(a)>0:v==="!rio"?riord(a)>0:v==="!min"?sotto(a):problemi(a).length).length;
