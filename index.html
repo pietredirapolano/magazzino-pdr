@@ -221,6 +221,8 @@ div.irow:not(:has(.irb)){display:flex;justify-content:space-between;gap:10px;pad
 .icalc{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:end}.icalc b{padding-bottom:12px}
 .ibox .res{font-weight:700;margin:8px 0;min-height:1.2em}.go.k{background:var(--ink);color:var(--card);margin-top:14px}
 @media(max-width:899px){#iR:has(#iScanZ){display:none}}
+.stack tr:has(+ tr.msub),table tr:has(+ tr.msub) td{border-bottom-color:transparent!important}tr.msub td{border-top:0;padding:2px 8px 6px 34px!important;font-size:14px}.msubl{display:flex;gap:8px;align-items:baseline}.msubl .num{margin-left:auto;white-space:nowrap;color:var(--mut)}.mtree{color:var(--trav);font-weight:700}
+@media(max-width:600px){tr.msub{display:block!important}tr.msub td,tr.msub td:first-child{display:block!important;float:none!important;width:100%;margin:0!important;padding:0 0 6px 18px!important}tr.msub td::before{display:none!important}tr.msub{padding-block:0 6px!important}}
 /* ---- telefono ---- */
 nav{position:sticky;top:0;z-index:5;background:var(--hd);padding:0 max(4vw,14px);margin:0!important}
 header{position:relative}
