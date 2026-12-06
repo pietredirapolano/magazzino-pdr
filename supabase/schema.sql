@@ -428,6 +428,7 @@ begin
     if not found then raise exception 'Fornitore non in elenco: chiedi all''amministratore di aggiungerlo'; end if;
   end if;
   if p_data is null then raise exception 'Indica la data presunta'; end if;
+  if p_data < current_date - 365 or p_data > current_date + 1095 then raise exception 'Data presunta non plausibile (%): controlla l''anno', to_char(p_data, 'DD/MM/YYYY'); end if;
   select * into a from public.articoli where id = p_art;
   if not found then raise exception 'Articolo non trovato'; end if;
   insert into public.ordini (art, fornitore, rif, q, data_prevista, creato_da, creato_chi, magazzino)
@@ -1282,3 +1283,8 @@ begin
   delete from public.conte where zona = p_zona and stato = 'aperta';
   perform public.scrivi_registro('conta', null, (select nome from public.zone where cod = p_zona), 'conta annullata');
 end $$;
+
+-- nota "da controllare" sull'articolo (solo staff)
+alter table public.articoli add column if not exists verifica text;
+grant update (verifica) on public.articoli to authenticated;
+-- (v_articoli espone verifica allo staff: vedi la definizione aggiornata nelle migrazioni)

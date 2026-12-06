@@ -57,7 +57,7 @@ const dove=a=>POS.filter(([k])=>+a.g?.[k]).map(([k,l])=>[l,+a.g[k]]);
 const doveH=a=>{const d=dove(a);return d.length?d.map(([l,q])=>`<span>${esc(l)} · ${fmt(q)}</span>`).join(""):'<span class="none">nessuna posizione</span>'};
 const when=ts=>{if(!ts)return"";const d=new Date(ts);return d.toLocaleDateString("it-IT")+" "+d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})};
 const today=()=>new Date().toLocaleDateString("it-IT");
-const fotoUrl=p=>p?sb.storage.from("foto").getPublicUrl(p).data.publicUrl:"";
+const fotoUrl=p=>!p?"":/^https?:\/\//.test(p)?p:sb.storage.from("foto").getPublicUrl(p).data.publicUrl;
 const num=v=>v==null?null:+v;
 const mapArt=r=>({...r,L:num(r.l),H:num(r.h),SP:num(r.sp),g:r.g||{},fotoU:fotoUrl(r.foto)});
 
@@ -83,6 +83,7 @@ function problemi(a){if(!P.adm())return[];const F=fam(a.tip),p=[];
  if(a.mat&&matOf(a.mat)?.da_verificare)p.push("materiale "+a.mat+" da verificare");
  if(!a.mat&&!F)p.push("materiale mancante");
  if(!a.cod)p.push("codice mancante");
+ if(a.verifica)p.push("da controllare: "+a.verifica);
  if(a.cod){const d=ARTS.filter(x=>x.id!==a.id&&x.cod===a.cod&&(x.lotto||"")===(a.lotto||""));if(d.length)p.push(`stesso codice di «${d[0].n}»${d.length>1?` e altri ${d.length-1}`:""}: aggiungi il lotto o una variante`)}
  return p}
 const conNome=(t,v)=>v?v+(cdN(t,v)?" — "+cdN(t,v):""):null;
@@ -228,7 +229,7 @@ function scheda(a){const m=matOf(a.mat);
  <div>${problemi(a).length?`<div class="kobox"><b>Da sistemare</b><ul>${problemi(a).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}<dl class="fl"><dt>Codice</dt><dd>${a.cod?`<span class="codbox">${esc(a.cod)}</span>`:miss}${a.cod_sito&&a.cod_sito!==a.cod?`<br><small class="csito">codice sito / precedente: ${esc(a.cod_sito)}</small>`:""}</dd><dt>Dimensioni</dt><dd>${dimT(a)?esc(dimT(a)):miss}</dd>
  <dt>Materiale</dt><dd>${a.mat?`<button class="matlink" data-gomat="${esc(a.mat)}">${esc(a.mat)}${m?.nome?` <span>${esc(m.nome)}</span>`:""} →</button>`:miss}</dd><dt>Finitura</dt><dd>${a.fin?esc(a.fin)+(a.finit?` (${esc(a.finit)})`:""):a.finit?esc(a.finit):miss}</dd>
  ${codRows(a)}
- ${a.lotto&&P.staff()?`<dt>Lotto</dt><dd>${esc(a.lotto)}</dd>`:""}${a.rif_forn&&P.staff()?`<dt>Rif. fornitore</dt><dd>${esc(a.rif_forn)}</dd>`:""}${a.sc&&P.staff()?`<dt>Annotazione vecchia</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd>${P.staff()?`<dt>Scorta minima</dt><dd>${minA(a)>0?`${fmt(minA(a))} ${esc(umL(a.um))}${riord(a)>0?` <span class="rio">sotto scorta: riordinare ${fmt(riord(a))}</span>`:sotto(a)?` <span class="rio ok">sotto scorta, già ordinato</span>`:""}`:'<span class="miss">non impostata</span>'}</dd>`:""}</dl>
+ ${a.verifica&&P.staff()&&!P.adm()?`<dt>Da controllare</dt><dd class="err">${esc(a.verifica)}</dd>`:""}${a.lotto&&P.staff()?`<dt>Lotto</dt><dd>${esc(a.lotto)}</dd>`:""}${a.rif_forn&&P.staff()?`<dt>Rif. fornitore</dt><dd>${esc(a.rif_forn)}</dd>`:""}${a.sc&&P.staff()?`<dt>Annotazione vecchia</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd>${P.staff()?`<dt>Scorta minima</dt><dd>${minA(a)>0?`${fmt(minA(a))} ${esc(umL(a.um))}${riord(a)>0?` <span class="rio">sotto scorta: riordinare ${fmt(riord(a))}</span>`:sotto(a)?` <span class="rio ok">sotto scorta, già ordinato</span>`:""}`:'<span class="miss">non impostata</span>'}</dd>`:""}</dl>
  ${a.link?`<div class="btnrow">${linkBtn(a.link)}</div>`:""}
  ${P.staff()?`<div class="btnrow"><button class="sm" id="edB">Modifica scheda</button>${P.adm()?`<button class="sm" id="delB" style="border-color:var(--sca);color:var(--sca)">Elimina articolo</button>`:""}</div><div id="delBox"></div>`:""}
  ${fornLinks("a",a.id,"Fornitori")}
@@ -255,6 +256,7 @@ function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String
  <div><label for="eU">Unità di misura</label><select id="eU">${[...new Set([...UMS,a.um].filter(Boolean))].map(u=>`<option ${u===a.um?"selected":""}>${esc(u)}</option>`).join("")}</select></div></div>
  <div class="row2"><div><label for="eMin">Scorta minima (facoltativa)</label><input id="eMin" inputmode="decimal" placeholder="es. 10" value="${v(a.minimo)}"></div><div><p class="note" style="margin:30px 0 0">Sotto questa quantità disponibile l'articolo va riordinato.</p></div></div>
  <label for="eC">Codice</label><input id="eC" value="${esc(a.cod||"")}" placeholder="si compone dai campi della codifica" data-man="${a.cod&&a.cod!==compCod(a)?1:""}"><p class="note" id="eCn" style="margin:4px 0 0"></p>
+ <label for="eVe">Da controllare (nota per lo staff; vuoto = tutto a posto)</label><input id="eVe" value="${esc(a.verifica||"")}" placeholder="es. misura da verificare col fornitore">
  <div class="row2"><div><label for="eLo">Lotto (facoltativo)</label><input id="eLo" value="${esc(a.lotto||"")}" placeholder="es. arrivo 03/2026"></div><div><label for="eRf">Rif. scelta del fornitore</label><input id="eRf" value="${esc(a.rif_forn||"")}" placeholder="es. Cemar 106"></div></div>
  <label for="eSc">Annotazione vecchia (scelta / fornitore)</label><input id="eSc" value="${esc(a.sc||"")}">
  <label for="eLk">Link al sito (facoltativo)</label><input id="eLk" type="url" inputmode="url" value="${esc(a.link||"")}" placeholder="https://www.pietredirapolano.com/…">
@@ -290,7 +292,7 @@ const pN=x=>{const s=x.replace(/\s/g,"").replace(",",".");return s===""?null:(is
 async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.find(x=>x.id===sel);const E=$("eE");E.textContent="";
  const k=leggiCod(),F=fam(k.tip);
  const f={n:$("eN").value.trim(),cod:$("eC").value.trim(),tip:leggiSel("eT"),l:pN($("eL").value),h:pN($("eH").value),sp:pN($("eS").value),mat:$("eM").value,fin:F?(k.finit?cdN("finitura",k.finit)||k.finit:null):leggiSel("eF"),um:$("eU").value,sc:$("eSc").value.trim(),link:normLink($("eLk").value),minimo:pN($("eMin").value),
-  cod_sito:$("eCs").value.trim(),lotto:$("eLo").value.trim(),rif_forn:$("eRf").value.trim(),scelta:k.scelta,formato:k.formato,spess:k.spess,finit:k.finit,modello:k.modello,variante:k.variante};
+  cod_sito:$("eCs").value.trim(),lotto:$("eLo").value.trim(),rif_forn:$("eRf").value.trim(),verifica:$("eVe")?$("eVe").value.trim():undefined,scelta:k.scelta,formato:k.formato,spess:k.spess,finit:k.finit,modello:k.modello,variante:k.variante};
  if(F&&!f.cod)f.cod=compCod({...k,mat:f.mat==="__new"?k.mat:f.mat})||"";
  if(!f.n){E.textContent="Il nome è obbligatorio.";return}
  if([f.l,f.h,f.sp].some(Number.isNaN)){E.textContent="Le dimensioni devono essere numeri (es. 30,5).";return}
@@ -302,7 +304,7 @@ async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.f
    if(!c){E.textContent="Scrivi il codice del nuovo materiale.";return}
    if(!matOf(c)){const{error}=await sb.from("materiali").insert({cod:c,nome:nn});if(error)throw error}
    f.mat=c}
-  for(const x of ["cod","tip","mat","fin","sc","cod_sito","lotto","rif_forn"])if(f[x]==="")f[x]=null;
+  for(const x of ["cod","tip","mat","fin","sc","cod_sito","lotto","rif_forn","verifica"])if(f[x]==="")f[x]=null;if(f.verifica===undefined)delete f.verifica;
   if(!a){const id="n"+rid(),riga=Math.max(0,...ARTS.map(x=>+x.riga||0))+1;
    const{error}=await sb.from("articoli").insert({id,riga,...f});if(error)throw error;
    sel=id;edit=false;toast("Articolo creato");await loadAll();detail();return}
@@ -328,7 +330,7 @@ async function eliminaOk(){const a=ARTS.find(x=>x.id===sel);if(!a)return;const b
 function rimuoviFoto(){$("fotoBox").innerHTML=`<div class="prev" style="border:1px solid var(--sca);margin-top:8px"><b style="font-size:15px;font-family:inherit">Rimuovere la foto?</b><p class="note" style="margin:4px 0 8px">Non si può annullare; nel registro resta chi l'ha rimossa.</p><div class="btnrow"><button class="sm" id="fotoOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, rimuovi</button><button class="sm" id="fotoNo">Annulla</button></div></div>`}
 async function rimuoviFotoOk(){const a=ARTS.find(x=>x.id===sel);if(!a||!P.adm())return;const path=a.foto;$("fotoOk").disabled=true;
  try{const{error}=await sb.from("articoli").update({foto:null}).eq("id",a.id);if(error)throw error;
-  if(path)await sb.storage.from("foto").remove([path]).catch(()=>{});
+  if(path&&!/^https?:/.test(path))await sb.storage.from("foto").remove([path]).catch(()=>{});
   toast("Foto rimossa");await loadAll();detail()}
  catch(e){toast("Non rimossa: "+errMsg(e));if($("fotoOk"))$("fotoOk").disabled=false}}
 async function shrink(file){try{const bm=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
@@ -652,12 +654,12 @@ function eliminaMat(){const m=MATS.find(x=>x.cod===matSel);if(!m||!P.adm())retur
  <div class="btnrow"><button class="sm" id="mDelOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, elimina</button><button class="sm" id="mDelNo">Annulla</button></div></div>`}
 async function eliminaMatOk(){const m=MATS.find(x=>x.cod===matSel);if(!m||!P.adm())return;const b=$("mDelOk");b.disabled=true;
  try{const{data,error}=await sb.from("materiali").delete().eq("cod",m.cod).select("cod");if(error)throw error;if(!data?.length)throw new Error("eliminazione non consentita");
-  if(m.foto)await sb.storage.from("foto").remove([m.foto]).catch(()=>{});
+  if(m.foto&&!/^https?:/.test(m.foto))await sb.storage.from("foto").remove([m.foto]).catch(()=>{});
   toast(`Materiale ${m.cod} eliminato`);matSel=null;await loadAll();matForm()}
  catch(e){toast("Non eliminato: "+errMsg(e));b.disabled=false}}
 function rimuoviFotoMat(){$("mBox").innerHTML=`<div class="prev" style="border:1px solid var(--sca);margin:0 0 8px"><b style="font-size:15px;font-family:inherit">Rimuovere la foto del materiale?</b><p class="note" style="margin:4px 0 8px">Non si può annullare; nel registro resta chi l'ha rimossa.</p><div class="btnrow"><button class="sm" id="mfotoOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, rimuovi</button><button class="sm" id="mfotoNo">Annulla</button></div></div>`}
 async function rimuoviFotoMatOk(){const m=MATS.find(x=>x.cod===matSel);if(!m||!P.adm())return;const path=m.foto;
- try{const{error}=await sb.from("materiali").update({foto:null}).eq("cod",m.cod);if(error)throw error;if(path)await sb.storage.from("foto").remove([path]).catch(()=>{});toast("Foto rimossa");await loadAll()}
+ try{const{error}=await sb.from("materiali").update({foto:null}).eq("cod",m.cod);if(error)throw error;if(path&&!/^https?:/.test(path))await sb.storage.from("foto").remove([path]).catch(()=>{});toast("Foto rimossa");await loadAll()}
  catch(e){toast("Non rimossa: "+errMsg(e))}}
 
 /* ---------- zone ---------- */
