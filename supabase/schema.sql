@@ -1093,6 +1093,8 @@ do $$ begin
 end $$;
 alter table public.articoli add column if not exists pz_conf numeric check (pz_conf is null or pz_conf > 0);   -- pezzi (o fogli) per scatola o pacco
 grant update (pz_conf) on public.articoli to authenticated;
+alter table public.articoli add column if not exists verifica text;   -- nota "da controllare" (staff)
+grant update (verifica) on public.articoli to authenticated;
 
 drop view if exists public.v_articoli;
 create view public.v_articoli as
@@ -1107,7 +1109,8 @@ create view public.v_articoli as
     a.cod_sito, a.scelta, a.formato, a.spess, a.finit, a.modello, a.variante,
     case when public.is_staff() then a.lotto end as lotto,
     case when public.is_staff() then a.rif_forn end as rif_forn,
-    a.pz_conf
+    a.pz_conf,
+    case when public.is_staff() then a.verifica end as verifica
   from public.articoli a
   cross join lateral (select
     (select coalesce(sum(value::numeric), 0) from jsonb_each_text(a.g)) as fis,
@@ -1287,4 +1290,3 @@ end $$;
 -- nota "da controllare" sull'articolo (solo staff)
 alter table public.articoli add column if not exists verifica text;
 grant update (verifica) on public.articoli to authenticated;
--- (v_articoli espone verifica allo staff: vedi la definizione aggiornata nelle migrazioni)
