@@ -224,10 +224,21 @@ function list(){const qq=$("q").value.trim().toLowerCase().split(/\s+/).filter(B
 
 /* ---------- scheda articolo ---------- */
 const miss='<span class="miss">da aggiungere</span>';
+const eur=v=>v==null?"":new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(v);
+function prezziH(a){
+ const ag=P.adm()?` <button class="sm" id="sitoAgg" title="Rilegge prezzi e prodotti dallo shop">↻ Aggiorna dal sito</button>`:"";
+ if(a.prezzo_shop==null)return P.adm()?`<dt>Prezzo shop</dt><dd><span class="miss">${a.wc_id?"senza prezzo sul sito":"non collegato al sito"}</span>${ag}</dd>`:"";
+ return `<dt>Prezzo shop</dt><dd>${a.prezzo_shop_scontato!=null?`<s>${esc(eur(a.prezzo_shop))}</s>`:esc(eur(a.prezzo_shop))} <small>IVA inclusa</small>${ag}</dd>${a.prezzo_shop_scontato!=null?`<dt>Prezzo scontato shop</dt><dd><b>${esc(eur(a.prezzo_shop_scontato))}</b> <small>IVA inclusa</small></dd>`:""}<dt>Prezzo rivenditore</dt><dd><b>${esc(eur(a.prezzo_riv))}</b> +iva</dd>`}
+async function sitoAggiorna(b){b.disabled=true;const t0=b.textContent;b.textContent="Aggiornamento…";
+ try{let r=await sb.rpc("sito_aggiorna",{avvia:true});if(r.error)throw r.error;
+  for(let i=0;i<40;i++){await new Promise(z=>setTimeout(z,2500));r=await sb.rpc("sito_aggiorna",{avvia:false});if(r.error)throw r.error;if(r.data?.stato==="fatto")break}
+  if(r.data?.stato!=="fatto")toast("Il sito risponde lentamente: riprova tra poco");else{toast("Prezzi aggiornati dal sito");await loadAll()}}
+ catch(e){toast("Aggiornamento non riuscito: "+errMsg(e))}finally{b.disabled=false;b.textContent=t0}}
 function scheda(a){const m=matOf(a.mat);
  const up=P.staff()?`<div class="fotobtn"><label class="sm fb" title="Scatta una foto con la fotocamera">📷 Scatta<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="sm fb" title="Carica una foto dal dispositivo">🖼 Da file<input type="file" accept="image/*" hidden data-up></label>${a.foto&&P.adm()?`<button class="sm rm" id="fotoX">Rimuovi foto</button>`:""}</div><div id="fotoBox"></div>`:"";
  return `<div class="sch"><div><div class="ph" id="ph">${a.foto?`<img src="${esc(a.fotoU)}" alt="Foto di ${esc(a.n)}" id="phI">`:`<span>Nessuna foto</span>`}</div>${up}</div>
  <div>${problemi(a).length?`<div class="kobox"><b>Da sistemare</b><ul>${problemi(a).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}<dl class="fl"><dt>Codice</dt><dd>${a.cod?`<span class="codbox">${esc(a.cod)}</span>`:miss}${a.cod_sito&&a.cod_sito!==a.cod?`<br><small class="csito">codice sito / precedente: ${esc(a.cod_sito)}</small>`:""}</dd><dt>Dimensioni</dt><dd>${dimT(a)?esc(dimT(a)):miss}</dd>
+ ${prezziH(a)}
  ${a.mat||catOf(a.tip)!=="acc"?`<dt>Materiale</dt><dd>${a.mat?`<button class="matlink" data-gomat="${esc(a.mat)}">${esc(a.mat)}${m?.nome?` <span>${esc(m.nome)}</span>`:""} →</button>`:miss}</dd>`:""}${a.fin||a.finit||catOf(a.tip)!=="acc"?`<dt>Finitura</dt><dd>${a.fin?esc(a.fin)+(a.finit?` (${esc(a.finit)})`:""):a.finit?esc(a.finit):miss}</dd>`:""}
  ${codRows(a)}
  ${a.verifica&&P.staff()&&!P.adm()?`<dt>Da controllare</dt><dd class="err">${esc(a.verifica)}</dd>`:""}${a.lotto&&P.staff()?`<dt>Lotto</dt><dd>${esc(a.lotto)}</dd>`:""}${a.rif_forn&&P.staff()?`<dt>Rif. fornitore</dt><dd>${esc(a.rif_forn)}</dd>`:""}${a.sc&&P.staff()?`<dt>Annotazione vecchia</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd>${P.staff()?`<dt>Scorta minima</dt><dd>${minA(a)>0?`${fmt(minA(a))} ${esc(umL(a.um))}${riord(a)>0?` <span class="rio">sotto scorta: riordinare ${fmt(riord(a))}</span>`:sotto(a)?` <span class="rio ok">sotto scorta, già ordinato</span>`:""}`:'<span class="miss">non impostata</span>'}</dd>`:""}</dl>
@@ -1153,6 +1164,7 @@ $("colR").addEventListener("click",e=>{const t=e.target;
  if(t.closest("#phI")){const l=$("lb");l.querySelector("img").src=t.closest("#phI").src;l.hidden=false;return}
  const gm=t.closest("[data-gomat]");if(gm){matSel=gm.dataset.gomat;matDisp=false;$("qm").value="";tab("T");if(innerWidth<900)$("matF").scrollIntoView();else document.querySelector(`[data-m="${CSS.escape(matSel)}"]`)?.scrollIntoView({block:"center"});return}
  if(t.closest("#edB")){edit=true;detail();return}
+ if(t.closest("#sitoAgg")){sitoAggiorna(t.closest("#sitoAgg"));return}
  if(t.closest("#delB")){eliminaArt();return}
  if(t.closest("#fotoX")){rimuoviFoto();return}
  if(t.closest("#fotoNo")){$("fotoBox").innerHTML="";return}

@@ -1290,3 +1290,10 @@ end $$;
 -- nota "da controllare" sull'articolo (solo staff)
 alter table public.articoli add column if not exists verifica text;
 grant update (verifica) on public.articoli to authenticated;
+
+-- ===== Sito WooCommerce: catalogo, abbinamento e prezzi (dic 2026) =====
+-- tabelle sito_prodotti (wc_id pk, padre, tipo, sku, nome, link, img, categorie, attributi, prezzo, prezzo_pieno, prezzo_saldo, disponibile, stock, agg)
+-- articoli.wc_id ; sito_richieste (code pg_net)
+-- funzioni _sito_upsert(jsonb), sito_aggiorna(avvia boolean) [solo admin, legge la Store API pubblica]
+-- v_articoli: + wc_id, prezzo_shop, prezzo_shop_scontato, prezzo_riv = round(prezzo_pieno/1.22*0.70,2)
+-- (definizioni complete nella migrazione Supabase "sito_prezzi")
