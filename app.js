@@ -624,7 +624,17 @@ function matForm(){const m=MATS.find(x=>x.cod===matSel);
  <p class="note" style="margin:4px 0 0">In Google Foto: apri l'album → Condividi → Crea link, poi incollalo qui.</p>
  <p class="err" id="mE"></p>
  <button class="go" id="mOk">${m?"Salva materiale":"Aggiungi materiale"}</button>${m?'<button class="go alt" id="mNo">Nuovo materiale</button>':""}${m&&P.adm()?'<button class="go alt" id="mDel" style="border-color:var(--sca);color:var(--sca)">Elimina materiale</button><div id="mDelBox"></div>':""}${m?fornLinks("m",m.cod,"Fornitori del materiale")+matArts(m):""}`;
- if(m)$("matF").insertAdjacentHTML("afterbegin",`<div id="mBox"></div>`+matFoto(m))}
+ if(m)$("matF").insertAdjacentHTML("afterbegin",`<div id="mBox"></div>`+matFoto(m)+scBox(m))}
+/* nuova scelta di un materiale (solo amministratore): crea PDR067 + sigla, annidata sotto il principale */
+function scBox(m){if(!P.adm()||matPadre(m.cod)||!/^PDR\d{3}$/.test(m.cod))return"";const gia=new Set(matFigli(m.cod).map(f=>matPadre(f.cod).s)),L=CD("scelta").filter(c=>c.attiva&&!gia.has(c.sig));
+ return `<details class="scbox"><summary>+ Nuova scelta di ${esc(m.cod)}</summary><div class="row2"><div><label for="scS">Scelta</label><select id="scS"><option value="">— scegli —</option>${L.map(c=>`<option value="${esc(c.sig)}">${esc(c.sig)} — ${esc(c.nome)}</option>`).join("")}</select></div>
+ <div><label for="scN">Nome (facoltativo)</label><input id="scN" placeholder="${esc((m.nome||m.cod)+" – …")}"></div></div>
+ <p class="note" style="margin:4px 0">Crea il materiale <b id="scC">${esc(m.cod)}…</b>, annidato sotto ${esc(m.cod)}: foto e link al sito, se mancano, sono quelli del principale. Manca la sigla che ti serve? <button class="matlink" id="scNuova">Aggiungila nelle Codifiche</button></p>
+ <p class="err" id="scE"></p><button class="go" id="scOk">Crea scelta</button></details>`}
+async function scCrea(){const m=MATS.find(x=>x.cod===matSel),E=$("scE");E.textContent="";const s=$("scS").value;if(!m||!s){E.textContent="Scegli la sigla della scelta.";return}
+ const cod=m.cod+s;if(matOf(cod)){E.textContent=cod+" esiste già.";return}
+ const nome=$("scN").value.trim()||`${m.nome||m.cod} – ${cdN("scelta",s)||s}`;
+ const b=$("scOk");b.disabled=true;try{const{error}=await sb.from("materiali").insert({cod,nome,note:`Scelta ${s} di ${m.cod}`});if(error)throw error;toast(`Scelta ${cod} creata`);await loadAll();mats()}catch(e){E.textContent=errMsg(e);b.disabled=false}}
 async function saveMat(){if(!P.staff())return;const E=$("mE");E.textContent="";const m=MATS.find(x=>x.cod===matSel);
  const cod=$("mC").value.trim().toUpperCase(),nome=$("mN").value.trim(),note=$("mO").value.trim(),link=normLink($("mL").value),album=normLink($("mA").value);
  if(!cod){E.textContent="Il codice è obbligatorio.";return}
@@ -1189,7 +1199,8 @@ $("fF").addEventListener("click",e=>{const t=e.target;if(t.closest("[data-fx],[d
  const gm=t.closest("[data-gomat]");if(gm){matSel=gm.dataset.gomat;matDisp=false;$("qm").value="";tab("T");if(innerWidth<900)$("matF").scrollIntoView();return}
  const ar=t.closest("[data-fart]");if(ar){posSel="";apri(ar.dataset.fart)}});
 $("mchips").addEventListener("click",e=>{let b;if(e.target.closest("[data-mdisp]")){mDisp=!mDisp;mats();return}if(b=e.target.closest("[data-c]")){if(mCat!==b.dataset.c)mTip="";mCat=b.dataset.c}else if(b=e.target.closest("[data-mt]"))mTip=b.dataset.mt;else return;mats()});
-$("matF").addEventListener("click",e=>{const g2=e.target.closest("[data-gomat2]");if(g2){matSel=g2.dataset.gomat2;mats();return}const c=e.target.closest("[data-mct]");if(c){mcTip=c.dataset.mct;matForm();return}const b=e.target.closest("[data-mt]");if(!b)return;mTip=b.dataset.mt;mats()});
+$("matF").addEventListener("change",e=>{if(e.target.id==="scS"){const m=MATS.find(x=>x.cod===matSel);$("scC").textContent=(m?.cod||"")+(e.target.value||"…")}});
+$("matF").addEventListener("click",e=>{if(e.target.closest("#scOk")){scCrea();return}if(e.target.closest("#scNuova")){kTipo="scelta";kSel="__new";tab("K");return}const g2=e.target.closest("[data-gomat2]");if(g2){matSel=g2.dataset.gomat2;mats();return}const c=e.target.closest("[data-mct]");if(c){mcTip=c.dataset.mct;matForm();return}const b=e.target.closest("[data-mt]");if(!b)return;mTip=b.dataset.mt;mats()});
 $("mats").addEventListener("click",e=>{const r=e.target.closest("[data-m]");if(!r)return;matSel=r.dataset.m;matForm();if(innerWidth<900)$("matF").scrollIntoView({behavior:"smooth"})});
 $("matF").addEventListener("click",e=>{const t=e.target;if(t.closest("[data-gof],[data-fx],[data-fadd]"))return;if(t.closest("#mOk"))saveMat();if(t.closest("#mNo")){matSel=null;matForm()}
  if(t.closest("#mphI")){const l=$("lb");l.querySelector("img").src=t.closest("#mphI").src;l.hidden=false}
