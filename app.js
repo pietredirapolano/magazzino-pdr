@@ -3,7 +3,7 @@
 let POS=[["MOSTRA","MOSTRA"],["H01","H01"],["H02","H02"],["H03","H03"],["H04","H04"],["H05","H05"],["H06","H06"],["H06UP","H06UP"],["H07","H07"],["H07UP","H07UP"],["H08","H08"],["H08UP","H08UP"],["H09","H09"],["H09UP","H09UP"],["H10","H10"],["H10UP","H10UP"],["H11","H11"],["H11UP","H11UP"],["H12","H12"],["H13","H13"],["H13UP","H13UP"],["H14","H14"],["H15","H15"],["H15UP","H15UP"],["H16","H16"],["H17","H17"],["H17UP","H17UP"],["H18","H18"],["H_A","H-A"],["H_B","H-B"],["HANGAR_CASSA_20","HANGAR CASSA 20"],["HANGAR_CASSA_21","HANGAR CASSA 21"],["HANGAR_CASSA_22","HANGAR CASSA 22"],["HANGAR_CASSA_23","HANGAR CASSA 23"],["HANGAR_CASSA_24","HANGAR CASSA 24"],["HANGAR_CASSA_25","HANGAR CASSA 25"],["CAPANNO_ATTREZZI","CAPANNO ATTREZZI"],["LOGGIA_1","LOGGIA#1"],["LOGGIA_2","LOGGIA#2"],["LOGGIA_3","LOGGIA#3"],["LOGGIA_4","LOGGIA#4"],["LOGGIA_5","LOGGIA#5"],["LOGGIA_6","LOGGIA#6"],["LOGGIA_7","LOGGIA#7"],["LOGGIA_8","LOGGIA#8"],["LOGGIA_9","LOGGIA#9"],["LOGGIA_10","LOGGIA#10"],["LOGGIA_11","LOGGIA#11"],["LOGGIA_12","LOGGIA#12"],["PIAZZALE","PIAZZALE"],["A","A"],["TIVOLI","TIVOLI (sede)"]];
 let PL=Object.fromEntries(POS),ZONE=[];
 const VEND=["Neri","Roberto","Lorenzo","Claudio","Federico","Michela","Paola","Caterina","Angelo","Teresa"];
-const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore:"Rivenditore",attesa:"In attesa"};
+const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore:"Rivenditore",progettista:"Progettista",cliente:"Cliente",attesa:"In attesa"};
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
@@ -20,13 +20,13 @@ const errMsg=e=>(e&&(e.message||e.error_description||e.msg))||String(e||"errore"
 
 /* ---------- stato ---------- */
 let SIM=null;const RR=()=>SIM||ROLE;
-const SOTTO={admin:["pdr","agente","rivenditore"],pdr:["agente","rivenditore"],agente:["rivenditore"],rivenditore:[]};
+const SOTTO={admin:["pdr","agente","rivenditore","progettista","cliente"],pdr:["agente","rivenditore","progettista","cliente"],agente:["rivenditore","progettista","cliente"],rivenditore:["cliente"],progettista:["cliente"],cliente:[]};
 let sb=null,me=null,MYNAME="",ROLE="attesa",PROF=[],ARTS=[],MATS=[],IMPS=[],ORDS=[],MOVS=[],REG=[];
 let FORN=[],FM=[],FA=[],fSel=null;
 let COD=[],kTipo="finitura",kSel=null;
 let sel=null,filt="",tipo="carico",posSel="",edit=false,matSel=null,zSel=null,busy=false;
 const P={ops:()=>({admin:["carico","scarico","impegnativa","ordine","conta"],pdr:["carico","scarico","impegnativa","ordine","conta"],agente:["impegnativa"]}[RR()]||[]),
- staff:()=>RR()==="admin"||RR()==="pdr",code:()=>RR()==="admin",imp:()=>["admin","pdr","agente"].includes(RR()),adm:()=>RR()==="admin"};
+ staff:()=>RR()==="admin"||RR()==="pdr",code:()=>RR()==="admin",imp:()=>["admin","pdr","agente"].includes(RR()),adm:()=>RR()==="admin",utenti:()=>RR()==="admin"||RR()==="pdr"};
 
 const fis=a=>Object.values(a.g||{}).reduce((s,v)=>s+(+v||0),0);
 const fisFI=a=>Object.entries(a.g||{}).reduce((s,[k,v])=>s+(k==="TIVOLI"?0:+v||0),0);
@@ -104,7 +104,7 @@ const MANUALI=[["admin","amministratore","Amministratore","#1b1a19","Tutte le fu
  ["pdr","utente-pdr","Utente PDR","#7A4E1D","Giacenze e posizioni, carico, scarico, conta, ordini e arrivi, impegnative, etichette e inventario."],
  ["agente","agente","Agente","#33508F","Cercare gli articoli, leggere la disponibilità, fare e annullare le impegnative per i clienti."],
  ["rivenditore","rivenditore","Rivenditore","#0E7C7B","Cercare gli articoli per categoria o codice, leggere la disponibilità, scansionare e condividere."]];
-const manVisibili=()=>{const r=RR() in SOTTO?RR():"rivenditore";return MANUALI.filter(m=>m[0]===r||(SOTTO[r]||[]).includes(m[0]))};
+const manVisibili=()=>{const r=["progettista","cliente"].includes(RR())||!(RR() in SOTTO)?"rivenditore":RR();return MANUALI.filter(m=>m[0]===r||(SOTTO[r]||[]).includes(m[0]))};
 const absU=u=>new URL(u,location.href).href;
 async function condividiFile(u,t){try{if(navigator.share){await navigator.share({title:t,url:absU(u)});return}await navigator.clipboard.writeText(absU(u));toast("Link copiato")}catch(e){if(e?.name!=="AbortError")prompt("Copia il link:",absU(u))}}
 function manCard(f,nome,col,desc,mio){return `<div class="mcard" style="--mc:${col}"><div class="mct"><b>Manuale ${esc(nome)}</b>${mio?'<span class="pill" style="background:var(--mc);color:#fff">il tuo</span>':""}</div><p>${esc(desc)}</p>
@@ -112,7 +112,7 @@ function manCard(f,nome,col,desc,mio){return `<div class="mcard" style="--mc:${c
 async function guida(){const B=$("gdBody");
  document.querySelectorAll("[data-gp]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.gp===gParte));
  const man=gParte==="manuale";$("gdPdf").hidden=man;$("gdAll").hidden=true;
- if(man){const L=manVisibili(),r=RR() in SOTTO?RR():"rivenditore";
+ if(man){const L=manVisibili(),r=["progettista","cliente"].includes(RR())||!(RR() in SOTTO)?"rivenditore":RR();
   B.innerHTML=`<p class="note" style="margin:8px 0 12px">${L.length>1?"Il tuo manuale e quelli dei ruoli sotto il tuo, per aiutare i colleghi: puoi leggerli, scaricarli o condividerli.":"Il manuale a colori, da leggere qui, scaricare o condividere."}</p><div class="mgrid">${L.map(m=>manCard(m[1],m[2],m[3],m[4],m[0]===r)).join("")}
   ${["admin","pdr"].includes(r)?manCard("inventario","inventario","#1F5F7A","Inventario per zona con la scansione: etichette, casse, conta, chiusura, foglio della zona.",false):""}</div>`;return}
  $("gdPdf").href="guida/codici.pdf";$("gdPdf").textContent="Scarica PDF codici";
@@ -128,11 +128,11 @@ function loginForm(mode){const m=mode||"in";
  const t={in:"Accedi",up:"Registrati",rec:"Recupera la password",nuova:"Nuova password"}[m];
  $("lf").innerHTML=`<h2 style="font-size:28px">${t}</h2>
  ${m==="in"?`<p class="note" style="margin:6px 0 4px">Entra con l'email e la password con cui ti sei registrato.</p>`:""}
- ${m==="up"?`<p class="note" style="margin:6px 0 4px">Dopo la registrazione entri subito; vedrai i dati quando l'amministratore ti avrà assegnato il ruolo.</p>`:""}
+ ${m==="up"?`<p class="note" style="margin:6px 0 4px">I clienti privati vedono subito articoli, disponibilità e prezzi dello shop. Progettisti e rivenditori vedono i loro prezzi dopo l'approvazione di Pietre di Rapolano.</p>`:""}
  ${m==="rec"?`<p class="note" style="margin:6px 0 4px">Ti mandiamo un'email con il link per impostare una nuova password. Se non arriva, chiedi all'amministratore una password temporanea.</p>`:""}
  ${m==="nuova"?`<p class="note" style="margin:6px 0 4px">Scegli la tua nuova password personale.</p>`:""}
  <form id="lform">
- ${m==="up"?`<label for="lN">Nome e cognome</label><input id="lN" autocomplete="name" required>`:""}
+ ${m==="up"?`<label for="lN">Nome e cognome</label><input id="lN" autocomplete="name" required><label for="lT">Chi sei</label><select id="lT" required><option value="cliente">Cliente privato</option><option value="progettista">Progettista (architetto, designer…)</option><option value="rivenditore">Rivenditore</option><option value="altro">Collaboratore o agente PDR</option></select>`:""}
  ${m!=="nuova"?`<label for="lE">Email</label><input id="lE" type="email" autocomplete="email" required>`:""}
  ${m!=="rec"?`<label for="lP">Password${m==="up"||m==="nuova"?" (almeno 8 caratteri)":""}</label><input id="lP" type="password" autocomplete="${m==="in"?"current-password":"new-password"}" required minlength="${m==="in"?1:8}">`:""}
  <p class="err" id="lErr"></p><p class="note" id="lOk"></p>
@@ -141,7 +141,7 @@ function loginForm(mode){const m=mode||"in";
  $("lform").onsubmit=async ev=>{ev.preventDefault();$("lErr").textContent="";$("lOk").textContent="";const b=ev.submitter||$("lform").querySelector("button");b.disabled=true;
   try{const email=$("lE")?.value.trim(),pw=$("lP")?.value;
    if(m==="in"){const{error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
-   else if(m==="up"){const{data,error}=await sb.auth.signUp({email,password:pw,options:{data:{nome:$("lN").value.trim()},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data?.session){location.reload();return}$("lOk").textContent="Fatto. Controlla la tua email e apri il link di conferma, poi accedi.";}
+   else if(m==="up"){const{data,error}=await sb.auth.signUp({email,password:pw,options:{data:{nome:$("lN").value.trim(),tipo:$("lT").value},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data?.session){location.reload();return}$("lOk").textContent="Fatto. Controlla la tua email e apri il link di conferma, poi accedi.";}
    else if(m==="rec"){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;$("lOk").textContent="Se l'email è registrata e il servizio di invio lo permette, arriverà un link. Se non arriva entro qualche minuto, chiedi all'amministratore: può impostarti una password temporanea.";}
    else{const{error}=await sb.auth.updateUser({password:pw});if(error)throw error;toast("Password aggiornata");start()}
   }catch(e){$("lErr").textContent=traduci(errMsg(e))}finally{b.disabled=false}};
@@ -161,10 +161,10 @@ async function loadAll(){
  if(P.staff()){[MOVS,REG]=await Promise.all([q(sb.from("movimenti").select("*").order("ts",{ascending:false}).limit(300)),q(sb.from("registro").select("*").order("ts",{ascending:false}).limit(300))])}
  if(P.staff()){[FORN,FM,FA]=await Promise.all([q(sb.from("fornitori").select("*")).catch(()=>[]),q(sb.from("fornitore_materiali").select("*")).catch(()=>[]),q(sb.from("fornitore_articoli").select("*")).catch(()=>[])]);FORN.sort((x,y)=>x.nome.localeCompare(y.nome,"it",{numeric:true}))}
  if(P.staff()){[CONTE,CRIGHE]=await Promise.all([q(sb.from("conte").select("*")).catch(()=>[]),q(sb.from("conta_righe").select("*").order("id")).catch(()=>[])])}
- if(P.adm())PROF=await q(sb.from("profili").select("*").order("creato_il"));
+ if(P.utenti())PROF=await q(sb.from("profili").select("*").order("creato_il"));
  render()}
 let rt=null;const ricarica=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().catch(e=>console.error(e)),400)};
-function pendenti(){if(!P.adm())return;const n=PROF.filter(p=>p.ruolo==="attesa").length;$("tabU").innerHTML=`Utenti${n?`<span class="bdg">${n}</span>`:""}`;
+function pendenti(){if(!P.utenti())return;const n=PROF.filter(p=>p.ruolo==="attesa").length;$("tabU").innerHTML=`Utenti${n?`<span class="bdg">${n}</span>`:""}`;
  const b=$("pend");b.hidden=!n||!$("vU").hidden;if(n)b.innerHTML=`⚠ ${n===1?"C'è 1 nuovo utente":`Ci sono ${n} nuovi utenti`} in attesa di approvazione <button id="pendGo">Vai a Utenti</button>`}
 function render(){kpis();ordSel();chips();sub();list();pendenti();
  if(sel&&!busy&&!edit&&sel!=="__new"&&ARTS.some(x=>x.id===sel)){const keep=["fp","fv","fc","fq","fn","ff","fr","fd"].map(i=>[i,$(i)?.value]),km=document.querySelector("input[name=fmag]:checked")?.value;detail();keep.forEach(([i,v])=>{if($(i)&&v!=null)$(i).value=v});if(km){const r=document.querySelector(`input[name=fmag][value="${km}"]`);if(r)r.checked=true}preview()}
@@ -228,7 +228,8 @@ const eur=v=>v==null?"":new Intl.NumberFormat("it-IT",{style:"currency",currency
 function prezziH(a){
  const ag=P.adm()?` <button class="sm" id="sitoAgg" title="Rilegge prezzi e prodotti dallo shop">↻ Aggiorna dal sito</button>`:"";
  if(a.prezzo_shop==null)return P.adm()?`<dt>Prezzo shop</dt><dd><span class="miss">${a.wc_id?"senza prezzo sul sito":"non collegato al sito"}</span>${ag}</dd>`:"";
- return `<dt>Prezzo shop</dt><dd>${a.prezzo_shop_scontato!=null?`<s>${esc(eur(a.prezzo_shop))}</s>`:esc(eur(a.prezzo_shop))} <small>IVA inclusa</small>${ag}</dd>${a.prezzo_shop_scontato!=null?`<dt>Prezzo scontato shop</dt><dd><b>${esc(eur(a.prezzo_shop_scontato))}</b> <small>IVA inclusa</small></dd>`:""}<dt>Prezzo rivenditore</dt><dd class="priv"><b>${esc(eur(a.prezzo_riv))}</b> +iva</dd>`}
+ const r=RR(),vR=["admin","pdr","agente","rivenditore"].includes(r)&&a.prezzo_riv!=null,vP=["admin","pdr","agente","progettista"].includes(r)&&a.prezzo_prog!=null;
+ return `<dt>Prezzo shop</dt><dd>${a.prezzo_shop_scontato!=null?`<s>${esc(eur(a.prezzo_shop))}</s>`:esc(eur(a.prezzo_shop))} <small>IVA inclusa</small>${ag}</dd>${a.prezzo_shop_scontato!=null?`<dt>Prezzo scontato shop</dt><dd><b>${esc(eur(a.prezzo_shop_scontato))}</b> <small>IVA inclusa</small></dd>`:""}${vR?`<dt>Prezzo rivenditore</dt><dd class="priv"><b>${esc(eur(a.prezzo_riv))}</b> +iva</dd>`:""}${vP?`<dt>Prezzo progettista</dt><dd class="priv"><b>${esc(eur(a.prezzo_prog))}</b> <small>IVA inclusa</small></dd>`:""}`}
 async function sitoAggiorna(b){b.disabled=true;const t0=b.textContent;b.textContent="Aggiornamento…";
  try{let r=await sb.rpc("sito_aggiorna",{avvia:true});if(r.error)throw r.error;
   for(let i=0;i<40;i++){await new Promise(z=>setTimeout(z,2500));r=await sb.rpc("sito_aggiorna",{avvia:false});if(r.error)throw r.error;if(r.data?.stato==="fatto")break}
@@ -763,12 +764,12 @@ function movs(){
  $("reg").innerHTML=REG.map(r=>`<tr><td>${when(r.ts)}</td><td>${esc(r.chi||"")}</td><td>${esc(COSA[r.cosa]||r.cosa)}${r.n?`<br><span class="note">${esc(r.n)}</span>`:""}</td><td>${esc(r.det)}</td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessuna modifica ancora.</td></tr>`}
 
 /* ---------- utenti ---------- */
-const rSel=(p)=>`<select data-ru="${esc(p.id)}" style="min-width:150px" ${p.id===me?"disabled":""}>${["attesa","pdr","agente","rivenditore","admin"].map(r=>`<option value="${r}" ${r===p.ruolo?"selected":""}>${RUOLI[r]}</option>`).join("")}</select>`;
-function utenti(){if(!P.adm())return;$("uurl").textContent=location.origin+location.pathname;$("imp").hidden=false;
+const rSel=(p)=>`<select data-ru="${esc(p.id)}" style="min-width:150px" ${p.id===me?"disabled":""}>${(P.adm()?["attesa","cliente","progettista","rivenditore","agente","pdr","admin"]:["attesa","cliente","progettista"]).map(r=>`<option value="${r}" ${r===p.ruolo?"selected":""}>${RUOLI[r]}</option>`).join("")}</select>`;
+function utenti(){if(!P.utenti())return;$("uurl").textContent=location.origin+location.pathname;$("imp").hidden=!P.adm();
  const att=PROF.filter(p=>p.ruolo==="attesa");
- $("ureq").innerHTML=att.length?`<h3 style="margin:0 0 6px">In attesa di ruolo</h3><ul class="list" style="margin-bottom:16px">${att.map(p=>`<li class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span><b>${esc(p.nome||p.email)}</b><br><span class="note">${esc(p.email)} · registrato il ${when(p.creato_il)}</span></span><span class="btnrow" style="margin:0">${rSel(p)}${pwBtn(p)}</span></li>`).join("")}</ul>`:"";
+ $("ureq").innerHTML=att.length?`<h3 style="margin:0 0 6px">In attesa di ruolo</h3><ul class="list" style="margin-bottom:16px">${att.map(p=>`<li class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span><b>${esc(p.nome||p.email)}</b><br><span class="note">${esc(p.email)} · registrato il ${when(p.creato_il)}${p.richiesta?` · chiede: <b>${esc(RUOLI[p.richiesta]||"collaboratore")}</b>`:""}</span></span><span class="btnrow" style="margin:0">${rSel(p)}${pwBtn(p)}</span></li>`).join("")}</ul>`:"";
  $("ulist").innerHTML=PROF.filter(p=>p.ruolo!=="attesa").sort((a,b)=>String(a.nome).localeCompare(String(b.nome))).map(p=>`<tr><td>${esc(p.nome||"—")}${p.id===me?' <span class="note">(tu)</span>':""}</td><td>${esc(p.email)}</td><td>${rSel(p)}</td><td>${pwBtn(p)}</td></tr><tr hidden data-pwrow="${esc(p.id)}"><td colspan="4"></td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessuno ancora.</td></tr>`}
-const pwBtn=p=>p.id===me?"":`<button class="sm" data-pw="${esc(p.id)}">Password</button>`;
+const pwBtn=p=>p.id===me||!P.adm()?"":`<button class="sm" data-pw="${esc(p.id)}">Password</button>`;
 const pwGen=()=>{const c="abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789",a=new Uint32Array(10);crypto.getRandomValues(a);return [...a].map(x=>c[x%c.length]).join("")};
 function pwForm(uid){const p=PROF.find(x=>x.id===uid);if(!p)return;let box=document.querySelector(`[data-pwrow="${CSS.escape(uid)}"]`);
  if(!box){$("ureq").querySelectorAll(".pwbox").forEach(x=>x.remove());const li=document.querySelector(`[data-pw="${CSS.escape(uid)}"]`).closest("li");li.insertAdjacentHTML("beforeend",'<div class="pwbox" style="flex-basis:100%"></div>');box=li.querySelector(".pwbox")}else{document.querySelectorAll("[data-pwrow]").forEach(r=>{if(r!==box)r.hidden=true});box.hidden=false;box=box.firstElementChild}
@@ -1256,10 +1257,10 @@ $("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci();if(
 /* ---------- ruolo visibile (l'amministratore può simulare le altre viste) ---------- */
 let EXPT=null;
 function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousElementSibling.textContent];
- $("nav").hidden=false;$("fabScan").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("tabK").hidden=!P.adm();$("tabG").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.adm();$("expR").hidden=!P.staff();$("newA").hidden=!P.staff();
+ $("nav").hidden=false;$("fabScan").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("tabK").hidden=!P.adm();$("tabG").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.utenti();$("expR").hidden=!P.staff();$("newA").hidden=!P.staff();
  $("tabE").hidden=!P.staff();$("tabQ").hidden=!P.staff();$("tabI").hidden=!P.staff();$("tabO").hidden=!P.staff();$("tabZ").hidden=!P.staff();
  E.textContent=P.staff()?EXPT[0]:"Scarica Excel disponibilità";E.previousElementSibling.textContent=P.staff()?EXPT[1]:"Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi.";
- document.body.classList.toggle("adm",P.adm());if(!P.adm())$("pend").hidden=true;
+ document.body.classList.toggle("adm",P.adm());if(!P.utenti())$("pend").hidden=true;
  const b=$("simbar");b.hidden=!SIM;b.innerHTML=SIM?`Stai vedendo l'app come la vede un <b>${esc(RUOLI[SIM])}</b>. I dati sono quelli veri: quello che registri resta a tuo nome. <button id="simX">Torna alla tua vista</button>`:""}
 function simula(r){SIM=r&&r!==ROLE&&(SOTTO[ROLE]||[]).includes(r)?r:null;sel=null;edit=false;filt="";cat="";svc="";SUB={};mCat="";mTip="";$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||ROLE;applyRole();tab("A");render();scrollTo(0,0)}
 

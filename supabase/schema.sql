@@ -1297,3 +1297,9 @@ grant update (verifica) on public.articoli to authenticated;
 -- funzioni _sito_upsert(jsonb), sito_aggiorna(avvia boolean) [solo admin, legge la Store API pubblica]
 -- v_articoli: + wc_id, prezzo_shop, prezzo_shop_scontato, prezzo_riv = round(prezzo_pieno/1.22*0.70,2)
 -- (definizioni complete nella migrazione Supabase "sito_prezzi")
+
+-- ===== Ruoli progettista e cliente (dic 2026) — migrazione "ruoli_progettista_cliente" =====
+-- profili.ruolo + 'progettista','cliente'; profili.richiesta (tipo scelto alla registrazione)
+-- nuovo_utente(): tipo=cliente -> ruolo cliente subito; altri -> attesa con richiesta
+-- profili_sel: pdr vede attesa/cliente/progettista; set_ruolo: pdr assegna solo attesa/cliente/progettista
+-- v_articoli: prezzo_riv solo admin/pdr/agente/rivenditore; prezzo_prog = least(shop*0.9, scontato) solo admin/pdr/agente/progettista
