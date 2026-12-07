@@ -268,13 +268,13 @@ function finField(a,F,fins){if(F){const L=CD("finitura").filter(c=>c.attiva||c.s
 const dlC=(id,t)=>dl_(id,CD(t).filter(c=>c.attiva).map(c=>c.sig));
 function codFields(a,F){if(!F)return"";
  if(F==="M"){const sc=CD("scelta").filter(c=>c.attiva||c.sig===a.scelta),st=spStd(leggiTip()||a.tip);
-  return `<div class="row3"><div><label for="eSel">Scelta</label><select id="eSel" data-cc="1"><option value="">— nessuna —</option>${sc.map(c=>`<option value="${esc(c.sig)}" ${c.sig===a.scelta?"selected":""}>${esc(c.sig)} — ${esc(c.nome)}</option>`).join("")}</select></div>
+  return `<div class="row3"><div><label for="eSel">Scelta</label><select id="eSel" data-cc="1"><option value="">— nessuna —</option>${sc.map(c=>`<option value="${esc(c.sig)}" ${c.sig===a.scelta?"selected":""}>${esc(c.sig)} — ${esc(c.nome)}</option>`).join("")}${P.adm()?'<option value="__nsc">+ Nuova scelta…</option>':""}</select></div>
   <div><label for="eFo">Formato</label><input id="eFo" data-cc="1" list="dlFo" value="${esc(a.formato||"")}" placeholder="es. 1224">${dlC("dlFo","formato")}</div>
   <div><label for="eSp">Spessore mm</label><input id="eSp" data-cc="1" inputmode="numeric" value="${esc(a.spess??"")}" placeholder="${st?st+" standard":"es. 12"}"></div></div>`}
  if(F==="L")return `<div class="row2"><div><label for="eMo">Modello</label><input id="eMo" data-cc="1" list="dlMo" value="${esc(a.modello||"")}" placeholder="es. VA052">${dlC("dlMo","modello")}</div>
   <div><label for="eVa">Variante (facoltativa)</label><input id="eVa" data-cc="1" list="dlVa" value="${esc(a.variante||"")}" placeholder="es. SL, 080120">${dlC("dlVa","variante")}</div></div>`;
  if(F==="B"){const sc=CD("scelta").filter(c=>c.attiva||c.sig===a.scelta);
-  return `<div class="row2"><div><label for="eSel">Scelta</label><select id="eSel" data-cc="1"><option value="">— nessuna —</option>${sc.map(c=>`<option value="${esc(c.sig)}" ${c.sig===a.scelta?"selected":""}>${esc(c.sig)} — ${esc(c.nome)}</option>`).join("")}</select></div>
+  return `<div class="row2"><div><label for="eSel">Scelta</label><select id="eSel" data-cc="1"><option value="">— nessuna —</option>${sc.map(c=>`<option value="${esc(c.sig)}" ${c.sig===a.scelta?"selected":""}>${esc(c.sig)} — ${esc(c.nome)}</option>`).join("")}${P.adm()?'<option value="__nsc">+ Nuova scelta…</option>':""}</select></div>
   <div><label for="eFo">Pezzo e misure</label><input id="eFo" data-cc="1" value="${esc(a.formato||"")}" placeholder="es. BO020020, BT0316, BP1324T/30"></div></div>
   <p class="note" style="margin:4px 0 0">Pezzi: ${esc(CD("pezzo").map(c=>c.sig+" "+c.nome.toLowerCase()).join(", "))}. Torelli e corner: sezione in mm a 3 cifre. Battiscopa e bordo piscina: pollici, /spessore in mm se serve, T se c'è il toro.</p>`}
  return `<label for="eFo">Formato mosaico (disegno + misure mm + posa)</label><input id="eFo" data-cc="1" value="${esc(a.formato||"")}" placeholder="es. QU050050S, RE025050B, SP020075, EX048048">
@@ -625,9 +625,22 @@ function matForm(){const m=MATS.find(x=>x.cod===matSel);
  <p class="err" id="mE"></p>
  <button class="go" id="mOk">${m?"Salva materiale":"Aggiungi materiale"}</button>${m?'<button class="go alt" id="mNo">Nuovo materiale</button>':""}${m&&P.adm()?'<button class="go alt" id="mDel" style="border-color:var(--sca);color:var(--sca)">Elimina materiale</button><div id="mDelBox"></div>':""}${m?fornLinks("m",m.cod,"Fornitori del materiale")+matArts(m):""}`;
  if(m)$("matF").insertAdjacentHTML("afterbegin",`<div id="mBox"></div>`+matFoto(m)+scBox(m))}
+/* nuova sigla di scelta direttamente dai menu (solo amministratore) */
+document.addEventListener("change",e=>{const s=e.target;if(s.tagName!=="SELECT"||s.value!=="__nsc")return;s.value="";if(document.getElementById("nscBox"))return;
+ s.insertAdjacentHTML("afterend",`<div id="nscBox" class="nscbox"><div class="row2"><div><label for="nscS">Sigla</label><input id="nscS" maxlength="4" placeholder="es. EX" style="text-transform:uppercase"></div><div><label for="nscN">Nome</label><input id="nscN" placeholder="es. Extra"></div></div><label for="nscD">Descrizione (facoltativa)</label><input id="nscD" placeholder="es. Scelta superiore alla Premium"><p class="err" id="nscE"></p><div class="btns2"><button type="button" class="go" id="nscOk">Aggiungi scelta</button><button type="button" class="go alt" id="nscNo">Annulla</button></div></div>`);
+ $("nscBox").dataset.sel=s.id;$("nscS").focus()},true);
+document.addEventListener("click",async e=>{if(e.target.closest("#nscNo")){$("nscBox")?.remove();return}if(!e.target.closest("#nscOk"))return;
+ const sig=$("nscS").value.trim().toUpperCase(),nome=$("nscN").value.trim(),descr=$("nscD").value.trim(),E=$("nscE"),selId=$("nscBox").dataset.sel;
+ if(!/^[A-Z0-9]{1,4}$/.test(sig)){E.textContent="Sigla: da 1 a 4 lettere o cifre.";return}if(!nome){E.textContent="Scrivi il nome della scelta.";return}
+ if(CD("scelta").some(c=>c.sig===sig)){E.textContent="La sigla "+sig+" esiste già.";return}
+ const ord=Math.max(0,...CD("scelta").map(c=>+c.ord||0))+1;
+ const{error}=await sb.from("codifiche").insert({tipo:"scelta",sig,nome,descr,ord,mod_chi:MYNAME,mod_il:new Date().toISOString()});if(error){E.textContent=errMsg(e=error);return}
+ COD.push({tipo:"scelta",sig,nome,descr,ord,attiva:true});toast("Scelta "+sig+" aggiunta");
+ const sel=$(selId),box=$("nscBox");if(sel){sel.querySelector('option[value="__nsc"]')?.insertAdjacentHTML("beforebegin",`<option value="${esc(sig)}">${esc(sig)} — ${esc(nome)}</option>`);sel.value=sig;sel.dispatchEvent(new Event("change",{bubbles:true}));sel.dispatchEvent(new Event("input",{bubbles:true}))}box?.remove()});
+
 /* nuova scelta di un materiale (solo amministratore): crea PDR067 + sigla, annidata sotto il principale */
 function scBox(m){if(!P.adm()||matPadre(m.cod)||!/^PDR\d{3}$/.test(m.cod))return"";const gia=new Set(matFigli(m.cod).map(f=>matPadre(f.cod).s)),L=CD("scelta").filter(c=>c.attiva&&!gia.has(c.sig));
- return `<details class="scbox"><summary>+ Nuova scelta di ${esc(m.cod)}</summary><div class="row2"><div><label for="scS">Scelta</label><select id="scS"><option value="">— scegli —</option>${L.map(c=>`<option value="${esc(c.sig)}">${esc(c.sig)} — ${esc(c.nome)}</option>`).join("")}</select></div>
+ return `<details class="scbox"><summary>+ Nuova scelta di ${esc(m.cod)}</summary><div class="row2"><div><label for="scS">Scelta</label><select id="scS"><option value="">— scegli —</option>${L.map(c=>`<option value="${esc(c.sig)}">${esc(c.sig)} — ${esc(c.nome)}</option>`).join("")}${P.adm()?'<option value="__nsc">+ Nuova scelta…</option>':""}</select></div>
  <div><label for="scN">Nome (facoltativo)</label><input id="scN" placeholder="${esc((m.nome||m.cod)+" – …")}"></div></div>
  <p class="note" style="margin:4px 0">Crea il materiale <b id="scC">${esc(m.cod)}…</b>, annidato sotto ${esc(m.cod)}: foto e link al sito, se mancano, sono quelli del principale. Manca la sigla che ti serve? <button class="matlink" id="scNuova">Aggiungila nelle Codifiche</button></p>
  <p class="err" id="scE"></p><button class="go" id="scOk">Crea scelta</button></details>`}
