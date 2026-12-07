@@ -84,6 +84,7 @@ function problemi(a){if(!P.adm())return[];const F=fam(a.tip),p=[];
  if(!a.mat&&!F&&catOf(a.tip)!=="acc")p.push("materiale mancante");
  if(!a.cod)p.push("codice mancante");
  if(a.verifica)p.push("da controllare: "+a.verifica);
+ if(!a.foto)p.push("foto mancante");
  if(a.cod){const d=ARTS.filter(x=>x.id!==a.id&&x.cod===a.cod&&(x.lotto||"")===(a.lotto||""));if(d.length)p.push(`stesso codice di «${d[0].n}»${d.length>1?` e altri ${d.length-1}`:""}: aggiungi il lotto o una variante`)}
  return p}
 const conNome=(t,v)=>v?v+(cdN(t,v)?" — "+cdN(t,v):""):null;
