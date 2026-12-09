@@ -169,7 +169,7 @@ function pendenti(){if(!P.utenti())return;const n=PROF.filter(p=>p.ruolo==="atte
  const b=$("pend");b.hidden=!n||!$("vU").hidden;if(n)b.innerHTML=`⚠ ${n===1?"C'è 1 nuovo utente":`Ci sono ${n} nuovi utenti`} in attesa di approvazione <button id="pendGo">Vai a Utenti</button>`}
 function render(){kpis();ordSel();chips();sub();list();pendenti();
  if(sel&&!busy&&!edit&&sel!=="__new"&&ARTS.some(x=>x.id===sel)){const keep=["fp","fv","fc","fq","fn","ff","fr","fd"].map(i=>[i,$(i)?.value]),km=document.querySelector("input[name=fmag]:checked")?.value;detail();keep.forEach(([i,v])=>{if($(i)&&v!=null)$(i).value=v});if(km){const r=document.querySelector(`input[name=fmag][value="${km}"]`);if(r)r.checked=true}preview()}
- if(!$("vT").hidden)mats();if(!$("vF").hidden)forns();if(!$("vY").hidden)tipi();if(!$("vK").hidden)codif();if(!$("vG").hidden)gruppi();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti();if(!$("vI").hidden)inventario();if(!$("vQ").hidden)eAgg()}
+ if(!$("vT").hidden)mats();if(!$("vF").hidden)forns();if(!$("vY").hidden)tipi();if(!$("vK").hidden)codif();if(!$("vG").hidden)gruppi();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti();if(!$("vP").hidden)listino();if(!$("vI").hidden)inventario();if(!$("vQ").hidden)eAgg()}
 
 function kpis(){if(!P.staff()){$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>disp(a)>0).length}</b>disponibili</span>`;return}$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>fis(a)>0).length}</b>con giacenza</span><span><b>${ARTS.filter(a=>a.foto).length}</b>con foto</span><span><b>${ARTS.filter(a=>impT(a)>0).length}</b>con impegnative</span><span><b>${ARTS.filter(a=>ordT(a)>0).length}</b>in arrivo</span>`}
 /* categorie (con icona) e filtri di servizio */
@@ -784,6 +784,79 @@ async function pwOk(uid){const v=$("pwI").value.trim(),E=$("pwE");if(v.length<8)
  if(ok){b.closest(".prev").innerHTML=`<b style="font-family:inherit">Password impostata.</b> <span class="note">Comunica al collega: <code style="font-size:15px;user-select:all">${esc(v)}</code> — poi chiudi questo riquadro.</span> <button class="sm" id="pwNo">Chiudi</button>`}else b.disabled=false}
 async function setRole(uid,r){await rpc("set_ruolo",{p_uid:uid,p_ruolo:r},"Ruolo salvato")}
 
+
+/* ---------- listino ---------- */
+const LISTINO_SOLO_SHOP=false; // true = tutti vedono e stampano solo il prezzo shop
+const LT={shop:"Prezzo shop (IVA inclusa)",prog:"Prezzo progettista (IVA inclusa)",riv:"Prezzo rivenditore (+iva)"};
+let lsTipo=null;
+function lsTipi(){const r=RR();if(LISTINO_SOLO_SHOP)return["shop"];
+ if(["admin","pdr","agente"].includes(r))return["shop","prog","riv"];
+ return [{progettista:"prog",rivenditore:"riv"}[r]||"shop"]}
+function lsPrezzo(a,t){
+ if(t==="riv")return a.prezzo_riv!=null?{v:a.prezzo_riv,txt:eur(a.prezzo_riv),sub:"+iva"}:null;
+ if(t==="prog")return a.prezzo_prog!=null?{v:a.prezzo_prog,txt:eur(a.prezzo_prog),sub:"IVA inclusa"}:null;
+ if(a.prezzo_shop==null)return null;
+ return a.prezzo_shop_scontato!=null?{v:a.prezzo_shop_scontato,txt:eur(a.prezzo_shop_scontato),old:eur(a.prezzo_shop),sub:"IVA inclusa · in promozione"}:{v:a.prezzo_shop,txt:eur(a.prezzo_shop),sub:"IVA inclusa"}}
+function lsRighe(){const q=($("lsQ").value||"").toLowerCase().split(/\s+/).filter(Boolean),c=$("lsC").value,d=$("lsD").checked;
+ const ord=Object.fromEntries(CATS.map((x,i)=>[x[0],i]));
+ return ARTS.filter(a=>(!c||catOf(a.tip)===c)&&(!d||disp(a)>0)&&q.every(w=>[a.n,a.cod,a.mat,matOf(a.mat)?.nome,a.fin,a.tip].join(" ").toLowerCase().includes(w)))
+  .sort((x,y)=>(ord[catOf(x.tip)]-ord[catOf(y.tip)])||String(x.n).localeCompare(String(y.n),"it",{numeric:true}))}
+const matTxt=a=>a.mat?[a.mat,matOf(a.mat)?.nome].filter(Boolean).join(" "):"";
+const finTxt=a=>a.fin||a.finit||"";
+function listino(){const T=lsTipi();if(!T.includes(lsTipo))lsTipo=T[0];
+ const C=$("lsC");if(!C.options.length)C.innerHTML=`<option value="">Tutte le categorie</option>`+CATS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join("");
+ const S=$("lsT");S.hidden=T.length<2;S.innerHTML=T.map(t=>`<option value="${t}" ${t===lsTipo?"selected":""}>${esc(LT[t])}</option>`).join("");
+ $("lsP").textContent=LT[lsTipo]+" · aggiornato al "+new Date().toLocaleDateString("it-IT");
+ const R=lsRighe();let cur=null,h="";
+ for(const a of R){const k=catOf(a.tip);if(k!==cur){cur=k;h+=`<tr class="cat"><td colspan="7">${esc(CATS.find(x=>x[0]===k)?.[1]||"")}</td></tr>`}
+  const p=lsPrezzo(a,lsTipo);
+  h+=`<tr><td class="ft">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:`<span class="noimg"></span>`}</td><td><b>${esc(a.n)}</b>${a.solo_negozio?`<br><small class="snote">solo in negozio</small>`:""}</td><td class="cod">${esc(a.cod||"")}</td><td>${esc(dimT(a))}</td><td>${esc(matTxt(a))}</td><td>${esc(finTxt(a))}</td><td class="pz">${p?`${p.old?`<s>${esc(p.old)}</s> `:""}${esc(p.txt)}<small>${esc(p.sub)}</small>`:`<span class="sr">su richiesta</span>`}</td></tr>`}
+ $("lsN").textContent=`${R.length} ${R.length===1?"articolo":"articoli"}`;
+ $("lsB").innerHTML=R.length?`<table class="lst"><thead><tr><th></th><th>Articolo</th><th>Codice</th><th>Dimensioni</th><th>Materiale</th><th>Finitura</th><th style="text-align:right">Prezzo</th></tr></thead><tbody>${h}</tbody></table>`:`<p class="note">Nessun articolo.</p>`}
+$("lsQ").addEventListener("input",listino);$("lsC").addEventListener("change",listino);$("lsD").addEventListener("change",listino);
+$("lsT").addEventListener("change",e=>{lsTipo=e.target.value;listino()});
+/* foto per il PDF: miniatura 300x300 del sito via proxy (CORS), ridotta e compressa */
+const thumb300=u=>u.replace(/(\.(jpe?g|png|webp))$/i,"-300x300$1");
+async function fotoPdf(a){if(!a.foto)return null;const u=a.fotoU;
+ const tryGet=async src=>{let r;if(/^https:\/\/www\.pietredirapolano\.com\//.test(src)){const{data:{session}}=await sb.auth.getSession();
+   r=await fetch(`${PDR_CONFIG.SUPABASE_URL}/functions/v1/img?u=${encodeURIComponent(src)}`,{headers:{Authorization:"Bearer "+(session?.access_token||""),apikey:PDR_CONFIG.SUPABASE_ANON_KEY}})}else r=await fetch(src);
+  if(!r.ok)throw new Error(r.status);return await r.blob()};
+ let b=null;try{b=await tryGet(/^https:\/\/www\.pietredirapolano\.com\//.test(u)?thumb300(u):u)}catch{try{b=await tryGet(u)}catch{return null}}
+ try{const bm=await createImageBitmap(b),S=240,cv=document.createElement("canvas");cv.width=S;cv.height=S;const x=cv.getContext("2d");
+  const k=Math.max(S/bm.width,S/bm.height),w=bm.width*k,h=bm.height*k;x.fillStyle="#fff";x.fillRect(0,0,S,S);x.drawImage(bm,(S-w)/2,(S-h)/2,w,h);return cv.toDataURL("image/jpeg",.72)}catch{return null}}
+async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRighe();if(!R.length){toast("Nessun articolo da stampare");return}
+ b.disabled=true;const t0=b.textContent;
+ try{b.textContent="Preparo…";const L=await pdfLibs(),LOGOB=await imgData("logo.png");
+  const FT=new Array(R.length);let i=0,done=0;
+  await Promise.all(Array.from({length:6},async()=>{while(i<R.length){const j=i++;FT[j]=await fotoPdf(R[j]);done++;b.textContent=`Foto ${done}/${R.length}…`}}));
+  b.textContent="Impagino…";
+  const d=new jspdf.jsPDF({unit:"mm",format:"a4"}),W=210,M=12,RH=30,oggi=new Date().toLocaleDateString("it-IT");let y=0,pg=0,cur=null;
+  const testa=()=>{if(pg)d.addPage();pg++;d.setFillColor(27,26,25);d.rect(0,0,W,22,"F");try{d.addImage(LOGOB,"PNG",M,4.5,45,10.3)}catch{}
+   d.setTextColor(255);d.setFont("helvetica","bold");d.setFontSize(14);d.text("Listino prezzi",W-M,11,{align:"right"});d.setFont("helvetica","normal");d.setFontSize(8.5);d.text(LT[lsTipo]+" · "+oggi,W-M,16.5,{align:"right"});
+   d.setTextColor(120);d.setFontSize(7.5);d.text("Pietre di Rapolano · pietredirapolano.com · prezzi soggetti a variazione e salvo disponibilità",M,290);d.text("pag. "+pg,W-M,290,{align:"right"});d.setTextColor(30);y=28};
+  const fit=(t,w)=>{t=String(t||"");while(t&&d.getTextWidth(t)>w)t=t.slice(0,-2)+"…";return t};
+  testa();
+  R.forEach((a,j)=>{const k=catOf(a.tip);
+   if(k!==cur){if(y+8+RH>282)testa();cur=k;d.setFillColor(240,238,234);d.rect(M,y,W-2*M,7,"F");d.setFont("helvetica","bold");d.setFontSize(9);d.setTextColor(60);d.text((CATS.find(x=>x[0]===k)?.[1]||"").toUpperCase(),M+2,y+4.8);d.setTextColor(30);y+=9}
+   if(y+RH>282){testa()}
+   const f=FT[j];if(f){try{d.addImage(f,"JPEG",M,y,26,26)}catch{}}else{d.setDrawColor(200);d.setLineDashPattern([1,1],0);d.rect(M,y,26,26);d.setLineDashPattern([],0)}
+   const x=M+30,wT=W-M-x-42;
+   d.setFont("helvetica","bold");d.setFontSize(10.5);d.text(fit(a.n,wT),x,y+5);
+   d.setFont("courier","normal");d.setFontSize(9);d.text(fit(a.cod||"",wT),x,y+10.5);
+   d.setFont("helvetica","normal");d.setFontSize(8.5);d.setTextColor(80);
+   const r=[dimT(a)?"Dimensioni: "+dimT(a):"",matTxt(a)?"Materiale: "+matTxt(a):"",finTxt(a)?"Finitura: "+finTxt(a):""].filter(Boolean);
+   r.forEach((t,n)=>d.text(fit(t,wT),x,y+15.5+n*4.3));
+   if(a.solo_negozio){d.setTextColor(140,93,16);d.text("Solo in negozio",x,y+15.5+r.length*4.3)}
+   const p=lsPrezzo(a,lsTipo);d.setTextColor(30);
+   if(p){d.setFont("helvetica","bold");d.setFontSize(12.5);d.text(p.txt.replace(/ /g," "),W-M,y+7,{align:"right"});
+    d.setFont("helvetica","normal");d.setFontSize(8);d.setTextColor(110);d.text(p.sub,W-M,y+11.5,{align:"right"});
+    if(p.old){const o=p.old.replace(/ /g," ");d.text(o,W-M,y+15.5,{align:"right"});const ow=d.getTextWidth(o);d.setDrawColor(110);d.line(W-M-ow,y+14.6,W-M,y+14.6)}}
+   else{d.setFont("helvetica","italic");d.setFontSize(9.5);d.setTextColor(110);d.text("su richiesta",W-M,y+7,{align:"right"})}
+   d.setTextColor(30);d.setDrawColor(225);d.line(M,y+RH-1.5,W-M,y+RH-1.5);y+=RH});
+  const nome=`Listino PDR ${({shop:"shop",prog:"progettista",riv:"rivenditore"})[lsTipo]} ${new Date().toISOString().slice(0,10)}.pdf`;
+  d.save(nome);const nf=FT.filter((x,j)=>!x&&R[j].foto).length;toast(nf?`PDF pronto (${nf} foto non caricate)`:"PDF pronto")}
+ catch(e){toast("PDF non creato: "+errMsg(e))}finally{b.disabled=false;b.textContent=t0}}
+$("lsPdf").addEventListener("click",listinoPdf);
 /* ---------- importazione dal vecchio magazzino ---------- */
 async function importa(file){if(!P.adm()||!file)return;const N=$("impN");N.textContent="Lettura del file…";
  try{const zip=await JSZip.loadAsync(file);const dj=zip.file("dati.json");if(!dj)throw new Error("Nel file manca dati.json");
@@ -863,9 +936,9 @@ $("expT").onclick=()=>{const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.
  xlScarica("Materiali PDR "+dataF(),fogli)};
 
 /* ---------- navigazione ed eventi ---------- */
-const VIEWS=[["A","vA"],["T","vT"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["I","vI"],["Q","vQ"],["H","vH"],["U","vU"]];
+const VIEWS=[["A","vA"],["T","vT"],["P","vP"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["I","vI"],["Q","vQ"],["H","vH"],["U","vU"]];
 function views(w){curV=w;$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
-const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:etichette,I:inventario})[w]?.();pendenti()};
+const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:etichette,I:inventario,P:listino})[w]?.();pendenti()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("q").addEventListener("input",list);$("ord").addEventListener("change",e=>{ORD=e.target.value;list()});$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
 $("chips").addEventListener("click",e=>{const t=e.target;let b;
@@ -1122,7 +1195,7 @@ function iCercaList(){const qq=$("iQ").value.trim().toLowerCase().split(/\s+/).f
 let cbArm=null;function confirmBox(id,msg){if(cbArm===id){cbArm=null;return true}cbArm=id;toast(msg+" Tocca di nuovo per confermare.");setTimeout(()=>{if(cbArm===id)cbArm=null},4000);return false}
 
 /* ---------- indirizzi: ogni pagina ha il suo link ---------- */
-const VN={I:"inventario",Q:"etichette",A:"articoli",T:"materiali",F:"fornitori",Y:"tipologie",K:"codifiche",G:"gruppi",Z:"zone",O:"arrivi",M:"movimenti",E:"esporta",H:"guida",U:"utenti"};
+const VN={P:"listino",I:"inventario",Q:"etichette",A:"articoli",T:"materiali",F:"fornitori",Y:"tipologie",K:"codifiche",G:"gruppi",Z:"zone",O:"arrivi",M:"movimenti",E:"esporta",H:"guida",U:"utenti"};
 let curV="A",routing=false;
 function hashOf(){const v=curV,p=[VN[v]],q=new URLSearchParams();if(!p[0])return location.hash;
  if(v==="A"){if(sel&&sel!=="__new")p.push(sel);if(cat)q.set("cat",cat);if(filt)q.set("tip",filt);if(svc)q.set("f",svc.slice(1));if(soloDisp)q.set("disp","1")}

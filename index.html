@@ -266,13 +266,20 @@ header{position:relative}
  .tot b{font-size:20px}
 }
 .priv,.priv b{color:var(--sca)}.snote{font-weight:500;color:var(--imp)}
+.lsthd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.lstf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.lstf input[type=search]{flex:1 1 220px;min-width:0}.lstf select{flex:0 1 auto;width:auto}.lstf .chk{display:flex;gap:6px;align-items:center;font-size:14px;margin:0}
+.lst{width:100%;border-collapse:collapse}.lst td,.lst th{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left}.lst th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:500}
+.lst img,.lst .noimg{width:64px;height:64px;object-fit:cover;border-radius:2px;background:var(--bg);display:block}.lst .noimg{border:1px dashed var(--line)}
+.lst .pz{text-align:right;white-space:nowrap;font-weight:700}.lst .pz small{display:block;font-weight:400;color:var(--mut)}.lst .pz s{font-weight:400;color:var(--mut)}.lst .cod{font-family:ui-monospace,monospace;font-size:13px}.lst .sr{color:var(--mut);font-weight:400}
+.lst tr.cat td{background:var(--bg);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+@media(max-width:700px){.lst thead{display:none}.lst,.lst tbody{display:block}.lst tr:not(.cat){display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}.lst tr:not(.cat) td{border:0;padding:0;grid-column:2;font-size:14px}.lst tr:not(.cat) td.ft{grid-column:1;grid-row:1/span 6}.lst tr:not(.cat) td.pz{grid-column:3;grid-row:1/span 3}.lst td.cod{font-size:12px;word-break:break-all}.lst tr.cat{display:block}.lst tr.cat td{display:block}.lst td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header>
  <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div><div class="kp" id="kp"><span>Collegamento in corso…</span></div></div>
  <p class="who" id="whoami" hidden></p>
 
 </header>
-<nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabI" aria-pressed="false" hidden>Inventario</button><button id="tabQ" aria-pressed="false" hidden>Etichette</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
+<nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabP" aria-pressed="false">Listino</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabI" aria-pressed="false" hidden>Inventario</button><button id="tabQ" aria-pressed="false" hidden>Etichette</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
 <div id="pend" class="pend" hidden></div><div id="simbar" class="pend simbar" hidden></div>
 
 <main id="vL" hidden><section class="card" style="max-width:440px;margin:24px auto;width:100%">
@@ -364,6 +371,10 @@ header{position:relative}
   <button class="go" id="ePdf">Crea PDF</button>
   <details class="ecal"><summary>Le etichette escono spostate?</summary><p class="note">Stampa il foglio di prova su carta normale e appoggialo controluce su un foglio di etichette. Se i riquadri non coincidono, sposta la stampa di qualche millimetro (positivo = destra / giù). Il valore resta salvato su questo dispositivo.</p>
   <button class="go alt" id="eProva">Foglio di prova</button><div class="row2"><div><label for="eCx">Sposta a destra (mm)</label><input id="eCx" inputmode="decimal"></div><div><label for="eCy">Sposta in basso (mm)</label><input id="eCy" inputmode="decimal"></div></div></details></section></main>
+<main id="vP" hidden><section class="card" style="max-width:1100px;margin:0 auto;width:100%">
+ <div class="lsthd"><div><h2 style="font-size:24px">Listino prezzi</h2><p class="note" id="lsP" style="margin:2px 0 0"></p></div><button class="go pdfbtn" id="lsPdf">Scarica PDF</button></div>
+ <div class="lstf"><input id="lsQ" type="search" class="srch" placeholder="Cerca nome, codice, materiale"><select id="lsC"></select><select id="lsT" hidden></select><label class="chk"><input type="checkbox" id="lsD"> Solo disponibili</label></div>
+ <p class="note" id="lsN" style="margin:8px 0"></p><div id="lsB"></div></section></main>
 <main id="vH" hidden><section class="card gd" style="max-width:860px;margin:0 auto;width:100%">
  <div class="gdtop"><div class="gseg" id="gseg" role="group" aria-label="Sezione della guida"><button data-gp="manuale" aria-pressed="true">Manuali</button><button data-gp="codici" aria-pressed="false">Come leggere i codici</button></div>
  <a class="go pdfbtn" id="gdPdf" href="guida/codici.pdf" download>Scarica PDF</a></div>
@@ -384,5 +395,5 @@ header{position:relative}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=prz1"></script>
+<script src="app.js?v=lst2"></script>
 </body></html>
