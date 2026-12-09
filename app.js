@@ -835,15 +835,16 @@ function lsCard(R){const out=[],idx=new Map();
  for(const a of R){const fam1=["bag","cuc","doc","vas"].includes(catOf(a.tip))&&a.modello;
   const k=fam1?[catOf(a.tip),famMat(a),a.mat,a.modello,a.finit].join("|"):"#"+a.id;
   if(idx.has(k))out[idx.get(k)].items.push(a);else{idx.set(k,out.length);out.push({k,items:[a]})}}
- return out}
+ const dimO=(p,q)=>((+p.L||0)-(+q.L||0))||((+p.H||0)-(+q.H||0))||((+p.SP||0)-(+q.SP||0));
+ return out.flatMap(C=>{const it=[...C.items].sort(dimO);if(it.length<=2)return [{...C,items:it}];const r=[];for(let i=0;i<it.length;i+=2)r.push({k:C.k+"#"+i,items:it.slice(i,i+2)});return r})}
 const cardTit=C=>{const a=C.items[0],mn=["bag","cuc","doc","vas"].includes(catOf(a.tip))&&a.modello?cdN("modello",a.modello):"";return C.items.length>1?(mn||a.n)+" ["+a.modello+"]":mn?mn+" ["+(a.cod_sito||a.modello)+"]":a.n};
 const fE=v=>v%1?v.toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2}):v.toLocaleString("it-IT");
 async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRighe();if(!R.length){toast("Nessun articolo da stampare");return}
  b.disabled=true;const t0=b.textContent;
  try{b.textContent="Preparo…";const L=await pdfLibs(),LOGOB=await imgData("logo.png");
   const CARDS=lsCard(R).sort((x,y)=>{const a=x.items[0],c=y.items[0],o=Object.fromEntries(CATS.map((q,i)=>[q[0],i]));return (o[catOf(a.tip)]-o[catOf(c.tip)])||famMat(a).localeCompare(famMat(c))||cardTit(x).localeCompare(cardTit(y),"it",{numeric:true})});
-  const FT=new Array(CARDS.length);let i=0,done=0;
-  await Promise.all(Array.from({length:6},async()=>{while(i<CARDS.length){const j=i++;const f=CARDS[j].items.find(a=>a.foto)||CARDS[j].items[0];FT[j]=await fotoPdf(f);done++;b.textContent=`Foto ${done}/${CARDS.length}…`}}));
+  const FT=new Array(CARDS.length),FC={};let i=0,done=0;
+  await Promise.all(Array.from({length:6},async()=>{while(i<CARDS.length){const j=i++;const f=CARDS[j].items.find(a=>a.foto)||CARDS[j].items[0];const fk=f.foto||f.id;FT[j]=await (FC[fk]||(FC[fk]=fotoPdf(f)));done++;b.textContent=`Foto ${done}/${CARDS.length}…`}}));
   b.textContent="Impagino…";
   const d=new jspdf.jsPDF({unit:"mm",format:"a4",orientation:"landscape"}),W=297,H=210,M=10,G=5,COLS=4,ROWS=2,TOP=24,BOT=16;
   const CW=(W-2*M-(COLS-1)*G)/COLS,CH=(H-TOP-BOT-4-(ROWS-1)*G)/ROWS,oggi=new Date().toLocaleDateString("it-IT"),nb=t=>String(t).replace(/ /g," ");
