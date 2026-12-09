@@ -83,6 +83,7 @@ function problemi(a){if(!P.adm())return[];const F=fam(a.tip),p=[];
  if(a.mat&&matOf(a.mat)?.da_verificare)p.push("materiale "+a.mat+" da verificare");
  if(!a.mat&&!F&&catOf(a.tip)!=="acc")p.push("materiale mancante");
  if(a.prezzo_shop==null)p.push("prezzo mancante");
+ if(a.tip&&tipIdx(a.tip)===99)p.push("tipologia «"+a.tip+"» non in elenco");else if(!a.tip)p.push("tipologia mancante");
  if(!a.cod)p.push("codice mancante");
  if(a.verifica)p.push("da controllare: "+a.verifica);
  if(!a.foto)p.push("foto mancante");
@@ -182,8 +183,13 @@ const IC={pav:'<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width=
  bor:'<path d="M3 20h18"/><path d="M3 20V9h12a5 5 0 0 1 5 5v6"/>',
  acc:'<path d="M9 3h6M10 3v4l-3 4v9a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-9l-3-4V3"/><path d="M7 14h10"/>',
  all:'<circle cx="7" cy="7" r="3.2"/><circle cx="17" cy="7" r="3.2"/><circle cx="7" cy="17" r="3.2"/><circle cx="17" cy="17" r="3.2"/>'};
-const CATS=[["pav","Pavimenti e rivestimenti",/^(mattonell|torell|battiscop|bordo piscin|grigli)/i],["mos","Mosaici",/^mosaic/i],["cuc","Lavabi da cucina",/^(lavabo cucina|lavell)/i],["bag","Lavabi da bagno",/^lavab/i],["vas","Vasche",/^vasc/i],["doc","Piatti doccia",/^piatt/i],["acc","Accessori da bagno",/./]];
-const catOf=t=>(CATS.find(c=>c[2].test(t||""))||CATS[CATS.length-1])[0];
+/* tipologie ufficiali, nell'ordine di stampa: [macro categoria, tipologia] */
+const TIPOLOGIE=[["pav","Mattonelle Travertino"],["pav","Mattonelle Marmo"],["pav","Mattonelle Pietra"],["pav","Battiscopa"],["pav","Torelli"],["pav","Bordo Piscina"],["pav","Griglie in travertino"],
+ ["mos","Mosaici Travertino"],["mos","Mosaici Marmo"],["bag","Lavabi da Bagno"],["cuc","Lavabi da Cucina"],["doc","Piatto doccia"],["vas","Vasche da bagno"],["acc","Pilette e Rubinetti"],["acc","Trattamento e Pulizia"]];
+const CATS=[["pav","Pavimenti e Rivestimenti",/^(mattonell|torell|battiscop|bordo piscin|grigli)/i],["mos","Mosaici",/^mosaic/i],["bag","Lavabi da Bagno",/^lavab/i],["cuc","Lavabi da Cucina",/^(lavab[oi] (da )?cucina|lavell)/i],["doc","Piatto doccia",/^piatt/i],["vas","Vasche da bagno",/^vasc/i],["acc","Accessori",/./]];
+const TIPK=Object.fromEntries(TIPOLOGIE.map(([c,t])=>[t.toLowerCase(),c]));
+const tipIdx=t=>{const i=TIPOLOGIE.findIndex(x=>x[1].toLowerCase()===String(t||"").toLowerCase());return i<0?99:i};
+const catOf=t=>TIPK[String(t||"").toLowerCase()]||(["pav","mos","cuc","bag","doc","vas"].map(k=>CATS.find(c=>c[0]===k)).find(c=>c[2].test(t||""))||CATS[CATS.length-1])[0];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const tipCorto=(t,c)=>{const b=String(t).replace(/^(mattonelle|mosaici|lavabo|lavabi)\s+/i,"");return b?b[0].toUpperCase()+b.slice(1):t};
 const SVC=()=>[...(P.adm()?[["!sys","Da sistemare"]]:[]),...(P.staff()?[["!rio","Da riordinare"],["!min","Sotto scorta"],["!ord","In arrivo"],["!foto","Senza foto"]]:[]),...(P.adm()?[["!prz","Senza prezzo"]]:[])];
@@ -250,6 +256,8 @@ function scheda(a){const m=matOf(a.mat);
  ${P.staff()?`<p class="note" style="margin:8px 0 0">${a.mod_il?`Scheda modificata da ${esc(a.mod_chi||"—")} il ${when(a.mod_il)}`:a.creato_chi?`Creato da ${esc(a.creato_chi)} il ${when(a.creato_il)}`:"Dati dal foglio Magazzino"}${a.foto_il?` · foto di ${esc(a.foto_chi||"—")} del ${new Date(a.foto_il).toLocaleDateString("it-IT")}`:""}</p>`:""}</div></div>`}
 const selNew=(id,label,vals,cur,nuovo)=>{const all=[...new Set([...vals,cur].filter(Boolean))].sort((x,y)=>x.localeCompare(y,"it"));
  return `<label for="${id}">${label}</label><select id="${id}" data-nuovo="${id}N"><option value="">— nessuna —</option>${all.map(v=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(v)}</option>`).join("")}<option value="__new">+ ${nuovo}…</option></select><input id="${id}N" hidden placeholder="Scrivi ${nuovo.toLowerCase()}" style="margin-top:6px">`};
+const tipSel=cur=>{const off=TIPOLOGIE.some(x=>x[1]===cur);
+ return `<label for="eT">Tipologia</label><select id="eT" data-nuovo="eTN"><option value="">— nessuna —</option>${CATS.map(([k,l])=>{const T=TIPOLOGIE.filter(x=>x[0]===k);return T.length?`<optgroup label="${esc(l)}">${T.map(([,t])=>`<option value="${esc(t)}" ${t===cur?"selected":""}>${esc(t)}</option>`).join("")}</optgroup>`:""}).join("")}${cur&&!off?`<option value="${esc(cur)}" selected>${esc(cur)} (da sistemare)</option>`:""}${P.adm()?'<option value="__new">+ Nuova tipologia…</option>':""}</select><input id="eTN" hidden placeholder="Scrivi nuova tipologia" style="margin-top:6px">`};
 const leggiSel=id=>$(id).value==="__new"?$(id+"N").value.trim():$(id).value;
 const linkOk=u=>/^https:\/\/[^\s]+$/i.test(u||"");
 const linkBtn=(u,t)=>linkOk(u)?`<a class="sm sitebtn" href="${esc(u)}" target="_blank" rel="noopener">${t||"Vedi sul sito"} ↗</a>`:"";
@@ -260,7 +268,7 @@ function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String
  return `<div class="card"><button class="sm back" id="bk">← Elenco</button><h2 style="font-size:22px">${nu?"Nuovo articolo":"Modifica scheda"}</h2>${nu?"":`<p class="note" style="margin:4px 0 0">${esc(a.n)}</p>`}
  <form id="ef">
  <label for="eN">Nome articolo</label><input id="eN" value="${esc(a.n||"")}" required>
- <div class="row2"><div>${selNew("eT","Tipologia",tips,a.tip||"","Nuova tipologia")}</div>
+ <div class="row2"><div>${tipSel(a.tip||"")}</div>
  <div><label for="eCs">Codice sito / precedente</label><input id="eCs" value="${esc(a.cod_sito||"")}" placeholder="es. VA052CH"></div></div>
  <label>Dimensioni</label><div class="row3"><input id="eL" inputmode="decimal" placeholder="L" aria-label="Lunghezza" value="${v(a.L)}"><input id="eH" inputmode="decimal" placeholder="H" aria-label="Altezza" value="${v(a.H)}"><input id="eS" inputmode="decimal" placeholder="SP" aria-label="Spessore" value="${v(a.SP)}"></div>
  <label for="eM">Materiale</label><select id="eM"><option value="">— nessuno —</option>${MATS.map(m=>`<option value="${esc(m.cod)}" ${m.cod===a.mat?"selected":""}>${esc(m.cod)}${m.nome?" — "+esc(m.nome):""}</option>`).join("")}<option value="__new">+ Nuovo materiale…</option></select>
@@ -801,18 +809,20 @@ function lsPrezzo0(a,t){
  if(t==="prog")return a.prezzo_prog!=null?{v:a.prezzo_prog,txt:eur(a.prezzo_prog),sub:"IVA inclusa"}:null;
  if(a.prezzo_shop==null)return null;
  return a.prezzo_shop_scontato!=null?{v:a.prezzo_shop_scontato,txt:eur(a.prezzo_shop_scontato),old:eur(a.prezzo_shop),sub:"IVA inclusa · in promozione"}:{v:a.prezzo_shop,txt:eur(a.prezzo_shop),sub:"IVA inclusa"}}
+const tipGrp=a=>{const i=tipIdx(a.tip);return i<99?TIPOLOGIE[i][1]:(CATS.find(x=>x[0]===catOf(a.tip))?.[1]||"")};
+const ordA=a=>{const i=tipIdx(a.tip);return i<99?i:50+CATS.findIndex(x=>x[0]===catOf(a.tip))};
 function lsRighe(){const q=($("lsQ").value||"").toLowerCase().split(/\s+/).filter(Boolean),c=$("lsC").value,d=$("lsD").checked;
- const ord=Object.fromEntries(CATS.map((x,i)=>[x[0],i]));
- return ARTS.filter(a=>(!c||catOf(a.tip)===c)&&(!d||disp(a)>0)&&q.every(w=>[a.n,a.cod,a.mat,matOf(a.mat)?.nome,a.fin,a.tip].join(" ").toLowerCase().includes(w)))
-  .sort((x,y)=>(ord[catOf(x.tip)]-ord[catOf(y.tip)])||String(x.n).localeCompare(String(y.n),"it",{numeric:true}))}
+ const okC=a=>!c||(c.startsWith("c:")?catOf(a.tip)===c.slice(2):c.startsWith("t:")?String(a.tip||"").toLowerCase()===c.slice(2).toLowerCase():catOf(a.tip)===c);
+ return ARTS.filter(a=>okC(a)&&(!d||disp(a)>0)&&q.every(w=>[a.n,a.cod,a.mat,matOf(a.mat)?.nome,a.fin,a.tip].join(" ").toLowerCase().includes(w)))
+  .sort((x,y)=>(ordA(x)-ordA(y))||String(x.n).localeCompare(String(y.n),"it",{numeric:true}))}
 const matTxt=a=>a.mat?[a.mat,matOf(a.mat)?.nome].filter(Boolean).join(" "):"";
 const finTxt=a=>a.fin||a.finit||"";
 function listino(){const T=lsTipi();if(!T.includes(lsTipo))lsTipo=T[0];
- const C=$("lsC");if(!C.options.length)C.innerHTML=`<option value="">Tutte le categorie</option>`+CATS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join("");
+ const C=$("lsC");if(!C.options.length)C.innerHTML=`<option value="">Tutte le categorie</option>`+CATS.map(([k,l])=>{const T=TIPOLOGIE.filter(x=>x[0]===k&&x[1]!==l);return T.length?`<optgroup label="${esc(l)}"><option value="c:${k}">${esc(l)} — tutto</option>${T.map(([,t])=>`<option value="t:${esc(t)}">${esc(t)}</option>`).join("")}</optgroup>`:`<option value="c:${k}">${esc(l)}</option>`}).join("");
  const S=$("lsT");S.hidden=T.length<2;S.innerHTML=T.map(t=>`<option value="${t}" ${t===lsTipo?"selected":""}>${esc(LT[t])}</option>`).join("");
  $("lsP").textContent="Prezzi di listino IVA esclusa"+(lsTipo!=="listino"?" · con prezzo "+LT2[lsTipo].toLowerCase():"")+" · aggiornato al "+new Date().toLocaleDateString("it-IT");
  const R=lsRighe();let cur=null,h="";
- for(const a of R){const k=catOf(a.tip);if(k!==cur){cur=k;h+=`<tr class="cat"><td colspan="7">${esc(CATS.find(x=>x[0]===k)?.[1]||"")}</td></tr>`}
+ for(const a of R){const k=tipGrp(a);if(k!==cur){cur=k;const ml=CATS.find(x=>x[0]===catOf(a.tip))?.[1]||"";h+=`<tr class="cat"><td colspan="7">${esc(ml===k?k:ml+" · "+k)}</td></tr>`}
   const p=lsPrezzo(a,"listino"),p2=lsTipo!=="listino"?lsPrezzo(a,lsTipo):null;
   h+=`<tr><td class="ft">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:`<span class="noimg"></span>`}</td><td><b>${esc(a.n)}</b>${a.solo_negozio?`<br><small class="snote">solo in negozio</small>`:""}</td><td class="cod">${esc(a.cod||"")}</td><td>${esc(dimT(a))}</td><td>${esc(matTxt(a))}</td><td>${esc(finTxt(a))}</td><td class="pz">${p?`${esc(p.txt)}<small>${esc(p.sub)}</small>`:`<span class="sr">su richiesta</span>`}${p2?`<small class="p2">${esc(LT2[lsTipo])}: ${p2.old?`<s>${esc(p2.old)}</s> `:""}<b>${esc(p2.txt)}</b> ${esc(p2.sub.replace(" · in promozione",""))}</small>`:""}</td></tr>`}
  $("lsN").textContent=`${R.length} ${R.length===1?"articolo":"articoli"}`;
@@ -854,7 +864,7 @@ const dimCat=a=>{const L=[["",a.L],["",a.H],["h",a.SP]].filter(x=>x[1]!=null);re
 /* raggruppa per card: stesso modello, materiale e finitura (es. Akei grande e piccolo) */
 function lsCard(R){const out=[],idx=new Map();
  for(const a of R){const fam1=["bag","cuc","doc","vas"].includes(catOf(a.tip))&&a.modello;
-  const k=fam1?[catOf(a.tip),famMat(a),a.mat,a.modello,a.finit].join("|"):"#"+a.id;
+  const k=fam1?[a.tip,famMat(a),a.mat,a.modello,a.finit].join("|"):"#"+a.id;
   if(idx.has(k))out[idx.get(k)].items.push(a);else{idx.set(k,out.length);out.push({k,items:[a]})}}
  const dimO=(p,q)=>((+p.L||0)-(+q.L||0))||((+p.H||0)-(+q.H||0))||((+p.SP||0)-(+q.SP||0));
  return out.flatMap(C=>{const it=[...C.items].sort(dimO);if(it.length<=2)return [{...C,items:it}];const r=[];for(let i=0;i<it.length;i+=2)r.push({k:C.k+"#"+i,items:it.slice(i,i+2)});return r})}
@@ -863,7 +873,7 @@ const fE=v=>v%1?v.toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractio
 async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRighe();if(!R.length){toast("Nessun articolo da stampare");return}
  b.disabled=true;const t0=b.textContent;
  try{b.textContent="Preparo…";const L=await pdfLibs(),LOGOB=await imgData("logo.png");
-  const CARDS=lsCard(R).sort((x,y)=>{const a=x.items[0],c=y.items[0],o=Object.fromEntries(CATS.map((q,i)=>[q[0],i]));return (o[catOf(a.tip)]-o[catOf(c.tip)])||famMat(a).localeCompare(famMat(c))||cardTit(x).localeCompare(cardTit(y),"it",{numeric:true})});
+  const CARDS=lsCard(R).sort((x,y)=>{const a=x.items[0],c=y.items[0];return (ordA(a)-ordA(c))||famMat(a).localeCompare(famMat(c))||cardTit(x).localeCompare(cardTit(y),"it",{numeric:true})});
   const FT=new Array(CARDS.length),FC={};let i=0,done=0;
   await Promise.all(Array.from({length:6},async()=>{while(i<CARDS.length){const j=i++;const f=CARDS[j].items.find(a=>a.foto)||CARDS[j].items[0];const fk=f.foto||f.id;FT[j]=await (FC[fk]||(FC[fk]=fotoPdf(f)));done++;b.textContent=`Foto ${done}/${CARDS.length}…`}}));
   b.textContent="Impagino…";
@@ -871,16 +881,16 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
   const CW=(W-2*M-(COLS-1)*G)/COLS,CH=(H-TOP-BOT-4-(ROWS-1)*G)/ROWS,oggi=new Date().toLocaleDateString("it-IT"),nb=t=>String(t).replace(/ /g," ");
   const fit=(t,w)=>{t=String(t||"");while(t&&d.getTextWidth(t)>w)t=t.slice(0,-2)+"…";return t};
   let pg=0,slot=COLS*ROWS,curK=null;
-  const pagina=(cat,fm)=>{if(pg)d.addPage();pg++;slot=0;
+  const pagina=(cat,fm,tg)=>{if(pg)d.addPage();pg++;slot=0;
    d.setFillColor(27,26,25);d.rect(0,0,W,16,"F");try{d.addImage(LOGOB,"PNG",W-M-48,3.2,48,11)}catch{}
    d.setTextColor(255);d.setFont("helvetica","bold");d.setFontSize(15);d.text((CATS.find(x=>x[0]===cat)?.[1]||"").toUpperCase(),M,10.5);
    d.setFont("helvetica","normal");d.setFontSize(8);d.text("Listino prezzi IVA esclusa"+(lsTipo!=="listino"?" · con prezzo "+LT2[lsTipo].toLowerCase():"")+" · "+oggi,M,14);
    d.setFillColor(86,84,92);d.rect(M,H-BOT+2,W-2*M,9,"F");d.setFont("helvetica","bold");d.setFontSize(11);
-   d.text(((CATS.find(x=>x[0]===cat)?.[1]||"")+(fm?" - "+fm:"")).toUpperCase(),W/2,H-BOT+8,{align:"center"});
+   const ml=CATS.find(x=>x[0]===cat)?.[1]||"";d.text((tg&&tg!==ml?tg:ml+(fm?" - "+fm:"")).toUpperCase(),W/2,H-BOT+8,{align:"center"});
    d.setFont("helvetica","normal");d.setFontSize(7);d.text(String(pg),W-M-2,H-BOT+8,{align:"right"});
    d.setTextColor(120);d.setFontSize(6.5);d.text("Pietre di Rapolano · pietredirapolano.com · prezzi soggetti a variazione e salvo disponibilità",M,H-2.5);d.setTextColor(30)};
-  CARDS.forEach((C,j)=>{const a=C.items[0],cat=catOf(a.tip),fm=famMat(a),k=cat+"|"+fm;
-   if(k!==curK||slot>=COLS*ROWS){curK=k;pagina(cat,fm)}
+  CARDS.forEach((C,j)=>{const a=C.items[0],cat=catOf(a.tip),tg=tipGrp(a),ml=CATS.find(x=>x[0]===cat)?.[1]||"",fm=tg!==ml?"":famMat(a),k=tg+"|"+fm;
+   if(k!==curK||slot>=COLS*ROWS){curK=k;pagina(cat,fm,tg)}
    const c=slot%COLS,r=Math.floor(slot/COLS),x=M+c*(CW+G),y=TOP+r*(CH+G);slot++;
    d.setDrawColor(200);d.setLineWidth(.3);d.rect(x,y,CW,CH);
    // testata
