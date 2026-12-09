@@ -1303,3 +1303,7 @@ grant update (verifica) on public.articoli to authenticated;
 -- nuovo_utente(): tipo=cliente -> ruolo cliente subito; altri -> attesa con richiesta
 -- profili_sel: pdr vede attesa/cliente/progettista; set_ruolo: pdr assegna solo attesa/cliente/progettista
 -- v_articoli: prezzo_riv solo admin/pdr/agente/rivenditore; prezzo_prog = least(shop*0.9, scontato) solo admin/pdr/agente/progettista
+
+-- ===== Prezzo manuale (dic 2026) — migrazione "prezzo_manuale" =====
+-- articoli.prezzo_man (prezzo shop IVA inclusa inserito dall'amministratore, trigger prezzo_man_admin)
+-- v_articoli: prezzo_shop = coalesce(prezzo sito, prezzo_man); solo_negozio = nessun prezzo sul sito ma prezzo manuale

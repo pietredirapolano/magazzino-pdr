@@ -82,6 +82,7 @@ function problemi(a){if(!P.adm())return[];const F=fam(a.tip),p=[];
   if(a.tip==="Mattonelle Marmo"&&!a.spess)p.push("spessore da indicare")}
  if(a.mat&&matOf(a.mat)?.da_verificare)p.push("materiale "+a.mat+" da verificare");
  if(!a.mat&&!F&&catOf(a.tip)!=="acc")p.push("materiale mancante");
+ if(a.prezzo_shop==null)p.push("prezzo mancante");
  if(!a.cod)p.push("codice mancante");
  if(a.verifica)p.push("da controllare: "+a.verifica);
  if(!a.foto)p.push("foto mancante");
@@ -185,8 +186,8 @@ const CATS=[["pav","Pavimenti e rivestimenti",/^(mattonell|torell|battiscop|bord
 const catOf=t=>(CATS.find(c=>c[2].test(t||""))||CATS[CATS.length-1])[0];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const tipCorto=(t,c)=>{const b=String(t).replace(/^(mattonelle|mosaici|lavabo|lavabi)\s+/i,"");return b?b[0].toUpperCase()+b.slice(1):t};
-const SVC=()=>[...(P.adm()?[["!sys","Da sistemare"]]:[]),...(P.staff()?[["!rio","Da riordinare"],["!min","Sotto scorta"],["!ord","In arrivo"],["!foto","Senza foto"]]:[])];
-const svcOk=a=>!svc||(svc==="!foto"?!a.foto:svc==="!ord"?ordT(a)>0:svc==="!rio"?riord(a)>0:svc==="!min"?sotto(a):svc==="!sys"?problemi(a).length>0:true);
+const SVC=()=>[...(P.adm()?[["!sys","Da sistemare"]]:[]),...(P.staff()?[["!rio","Da riordinare"],["!min","Sotto scorta"],["!ord","In arrivo"],["!foto","Senza foto"]]:[]),...(P.adm()?[["!prz","Senza prezzo"]]:[])];
+const svcOk=a=>!svc||(svc==="!prz"?a.prezzo_shop==null:svc==="!foto"?!a.foto:svc==="!ord"?ordT(a)>0:svc==="!rio"?riord(a)>0:svc==="!min"?sotto(a):svc==="!sys"?problemi(a).length>0:true);
 function catBar(cur,cs,nOf,tot){return `<div class="cats" role="group" aria-label="Categorie">${[["","Tutti"],...cs].map(([k,l])=>`<button data-c="${k}" aria-pressed="${k===cur}" title="${l}">${ico(k||"all")}<span>${l}</span><small>${k?nOf(k):tot}</small></button>`).join("")}</div>`}
 function chips(){if(cat&&!ARTS.some(a=>catOf(a.tip)===cat)){cat="";filt=""}
  const pre=ARTS.filter(a=>(!soloDisp||disp(a)>0)&&svcOk(a)),n=k=>pre.filter(a=>catOf(a.tip)===k).length;
@@ -229,7 +230,7 @@ function prezziH(a){
  const ag=P.adm()?` <button class="sm" id="sitoAgg" title="Rilegge prezzi e prodotti dallo shop">↻ Aggiorna dal sito</button>`:"";
  if(a.prezzo_shop==null)return P.adm()?`<dt>Prezzo shop</dt><dd><span class="miss">${a.wc_id?"senza prezzo sul sito":"non collegato al sito"}</span>${ag}</dd>`:"";
  const r=RR(),vR=["admin","pdr","agente","rivenditore"].includes(r)&&a.prezzo_riv!=null,vP=["admin","pdr","agente","progettista"].includes(r)&&a.prezzo_prog!=null;
- return `<dt>Prezzo shop</dt><dd>${a.prezzo_shop_scontato!=null?`<s>${esc(eur(a.prezzo_shop))}</s>`:esc(eur(a.prezzo_shop))} <small>IVA inclusa</small>${ag}</dd>${a.prezzo_shop_scontato!=null?`<dt>Prezzo scontato shop</dt><dd><b>${esc(eur(a.prezzo_shop_scontato))}</b> <small>IVA inclusa</small></dd>`:""}${vR?`<dt>Prezzo rivenditore</dt><dd class="priv"><b>${esc(eur(a.prezzo_riv))}</b> +iva</dd>`:""}${vP?`<dt>Prezzo progettista</dt><dd class="priv"><b>${esc(eur(a.prezzo_prog))}</b> <small>IVA inclusa</small></dd>`:""}`}
+ return `<dt>Prezzo shop</dt><dd>${a.prezzo_shop_scontato!=null?`<s>${esc(eur(a.prezzo_shop))}</s>`:esc(eur(a.prezzo_shop))} <small>IVA inclusa</small>${ag}</dd>${a.prezzo_shop_scontato!=null?`<dt>Prezzo scontato shop</dt><dd><b>${esc(eur(a.prezzo_shop_scontato))}</b> <small>IVA inclusa</small></dd>`:""}${vR?`<dt>Prezzo rivenditore</dt><dd class="priv"><b>${esc(eur(a.prezzo_riv))}</b> +iva</dd>`:""}${vP?`<dt>Prezzo progettista</dt><dd class="priv"><b>${esc(eur(a.prezzo_prog))}</b> <small>IVA inclusa</small></dd>`:""}${a.solo_negozio?`<dt></dt><dd class="snote">Disponibile solo in negozio, non online</dd>`:""}`}
 async function sitoAggiorna(b){b.disabled=true;const t0=b.textContent;b.textContent="Aggiornamento…";
  try{let r=await sb.rpc("sito_aggiorna",{avvia:true});if(r.error)throw r.error;
   for(let i=0;i<40;i++){await new Promise(z=>setTimeout(z,2500));r=await sb.rpc("sito_aggiorna",{avvia:false});if(r.error)throw r.error;if(r.data?.stato==="fatto")break}
@@ -269,6 +270,7 @@ function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String
  <div><label for="eU">Unità di misura</label><select id="eU">${[...new Set([...UMS,a.um].filter(Boolean))].map(u=>`<option ${u===a.um?"selected":""}>${esc(u)}</option>`).join("")}</select></div></div>
  <div class="row2"><div><label for="eMin">Scorta minima (facoltativa)</label><input id="eMin" inputmode="decimal" placeholder="es. 10" value="${v(a.minimo)}"></div><div><p class="note" style="margin:30px 0 0">Sotto questa quantità disponibile l'articolo va riordinato.</p></div></div>
  <label for="eC">Codice</label><input id="eC" value="${esc(a.cod||"")}" placeholder="si compone dai campi della codifica" data-man="${a.cod&&a.cod!==compCod(a)?1:""}"><p class="note" id="eCn" style="margin:4px 0 0"></p>
+ ${P.adm()?`<div class="row2"><div><label for="eMp">Prezzo shop manuale (€, IVA inclusa)</label><input id="eMp" inputmode="decimal" placeholder="es. 450" value="${v(a.prezzo_man)}"></div><div><p class="note" style="margin:30px 0 0">${a.wc_id&&a.prezzo_shop!=null&&!a.solo_negozio?`Il sito ha già il prezzo (${esc(eur(a.prezzo_shop))}): conta quello. Il manuale vale solo se il sito non ce l'ha.`:"Per articoli senza prezzo sul sito: comparirà «Disponibile solo in negozio, non online». Rivenditore e progettista si calcolano da qui."}</p></div></div>`:""}
  <label for="eVe">Da controllare (nota per lo staff; vuoto = tutto a posto)</label><input id="eVe" value="${esc(a.verifica||"")}" placeholder="es. misura da verificare col fornitore">
  <div class="row2"><div><label for="eLo">Lotto (facoltativo)</label><input id="eLo" value="${esc(a.lotto||"")}" placeholder="es. arrivo 03/2026"></div><div><label for="eRf">Rif. scelta del fornitore</label><input id="eRf" value="${esc(a.rif_forn||"")}" placeholder="es. Cemar 106"></div></div>
  <label for="eSc">Annotazione vecchia (scelta / fornitore)</label><input id="eSc" value="${esc(a.sc||"")}">
@@ -312,6 +314,7 @@ async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.f
  if(Number.isNaN(f.spess)){E.textContent="Lo spessore va scritto in millimetri, solo numero (es. 12).";return}
  if(Number.isNaN(f.minimo)||f.minimo<0){E.textContent="La scorta minima deve essere un numero (es. 10).";return}if(f.minimo===0)f.minimo=null;
  if(f.link&&!linkOk(f.link)){E.textContent="Il link al sito non è valido.";return}
+ if($("eMp")){f.prezzo_man=pN($("eMp").value);if(Number.isNaN(f.prezzo_man)||f.prezzo_man<0){E.textContent="Il prezzo deve essere un numero in euro (es. 450 o 450,50).";return}if(f.prezzo_man===0)f.prezzo_man=null}
  const b=$("eOk");b.disabled=true;
  try{if(f.mat==="__new"){const c=$("nmC").value.trim().toUpperCase(),nn=$("nmN").value.trim();
    if(!c){E.textContent="Scrivi il codice del nuovo materiale.";return}
