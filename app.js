@@ -865,7 +865,8 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
    d.setFillColor(214,213,218);d.rect(x,y,CW,8,"F");d.setTextColor(30);d.setFont("helvetica","bold");d.setFontSize(8.5);
    const tit=cardTit(C);d.text(fit(tit,CW-4),x+CW/2,y+5.4,{align:"center"});
    // foto
-   const PH=CH*0.5,f=FT[j];if(f){try{d.addImage(f,"JPEG",x+.3,y+8,CW-.6,PH)}catch{}}else{d.setFillColor(244,243,240);d.rect(x+.3,y+8,CW-.6,PH,"F");d.setFontSize(7);d.setTextColor(150);d.setFont("helvetica","normal");d.text("foto non disponibile",x+CW/2,y+8+PH/2,{align:"center"})}
+   const VAR=C.items.length>1,NC=VAR&&C.items.length>5?2:1,MAXR=7,its=VAR?[...C.items].sort((p,q)=>((+p.L||0)-(+q.L||0))||((+p.H||0)-(+q.H||0))).slice(0,NC*MAXR):[],NR=Math.ceil(its.length/NC),RH=7.4;
+   const PH=VAR?Math.max(18,CH-8-4.6-3.8-NR*RH-5):CH*0.5,f=FT[j];if(f){try{d.addImage(f,"JPEG",x+.3,y+8,CW-.6,PH)}catch{}}else{d.setFillColor(244,243,240);d.rect(x+.3,y+8,CW-.6,PH,"F");d.setFontSize(7);d.setTextColor(150);d.setFont("helvetica","normal");d.text("foto non disponibile",x+CW/2,y+8+PH/2,{align:"center"})}
    let yy=y+8+PH;d.setFillColor(232,231,235);d.rect(x+.3,yy,CW-.6,CH-(yy-y)-.3,"F");yy+=4.6;
    const mf=[matTxt(a),finTxt(a)].filter(Boolean).join(" · ");
    d.setTextColor(60);d.setFont("helvetica","normal");d.setFontSize(6.8);if(mf){d.text(fit(mf,CW-4),x+CW/2,yy,{align:"center"});yy+=3.8}
@@ -879,13 +880,16 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
     if(p&&p2){d.setFont("helvetica","bold");d.setFontSize(9);d.setTextColor(176,30,30);d.text("€ "+fE(p2.v),x+CW*3/4,by+5.6,{align:"center"});d.setFont("helvetica","normal");d.setFontSize(5.8);d.text(LT2[lsTipo]+" "+p2.sub.replace(" · in promozione","").replace("IVA inclusa","IVA incl."),x+CW*3/4,by+8.8,{align:"center"})}
     if(a.solo_negozio){d.setFontSize(5.8);d.setTextColor(140,93,16);d.text("solo in negozio",x+CW-3,by-1,{align:"right"})}
    }else{
-    const rows=C.items.slice(0,5),rh=Math.min(6,(y+CH-1.5-yy)/rows.length);
-    rows.forEach((it,n)=>{const ry=yy-2.2+n*rh;d.setFillColor(255,255,255);d.rect(x+2,ry,CW-4,rh-.8,"F");
-     const p=lsPrezzo(it,"listino"),p2=lsTipo!=="listino"?lsPrezzo(it,lsTipo):null;
-     d.setFont("helvetica","bold");d.setFontSize(7);d.setTextColor(40);d.text(fit((dimCat(it)||it.variante||it.n)+"",CW*0.5),x+3.5,ry+rh/2+.6);
-     d.setFont("courier","normal");d.setFontSize(5.5);d.setTextColor(110);d.text(fit(it.cod||"",CW*0.5),x+3.5,ry+rh/2+2.9);
-     d.setFont("helvetica","bold");d.setFontSize(9);d.setTextColor(30);d.text(p?"€ "+fE(p.v):"su richiesta",x+CW-(p2?17:3.5),ry+rh/2+1,{align:"right"});
-     if(p2){d.setFontSize(7.5);d.setTextColor(176,30,30);d.text("€ "+fE(p2.v),x+CW-3.5,ry+rh/2+1,{align:"right"})}});
+    const cw=(CW-4-(NC-1)*1.5)/NC;yy-=1.6;
+    its.forEach((it,n)=>{const c2=n%NC,r2=Math.floor(n/NC),rx=x+2+c2*(cw+1.5),ry=yy+r2*RH;d.setFillColor(255,255,255);d.rect(rx,ry,cw,RH-.9,"F");
+     const p=lsPrezzo(it,"listino"),p2=lsTipo!=="listino"?lsPrezzo(it,lsTipo):null,fs=NC>1?.82:1;
+     d.setFont("helvetica","bold");d.setFontSize(9*fs);d.setTextColor(30);const pt=p?"€ "+fE(p.v):"";
+     if(p)d.text(pt,rx+cw-1.2,ry+(p2?2.9:3.9),{align:"right"});else{d.setFont("helvetica","italic");d.setFontSize(6.5*fs);d.setTextColor(110);d.text("su richiesta",rx+cw-1.2,ry+3.9,{align:"right"})}
+     d.setFont("helvetica","bold");const pw=p?(d.setFontSize(9*fs),d.getTextWidth(pt)):(d.setFontSize(6.5*fs),d.getTextWidth("su richiesta"));
+     let p2w=0;if(p2){d.setFont("helvetica","bold");d.setFontSize(6.8*fs);d.setTextColor(176,30,30);d.text("€ "+fE(p2.v),rx+cw-1.2,ry+5.7,{align:"right"});p2w=d.getTextWidth("€ "+fE(p2.v))+2}
+     const wl=cw-pw-3.5;d.setFont("helvetica","bold");d.setFontSize(7*fs);d.setTextColor(40);d.text(fit((dimCat(it)||it.variante||it.n)+"",wl),rx+1.2,ry+2.9);
+     d.setFont("courier","normal");d.setFontSize(5*fs);d.setTextColor(110);d.text(fit(it.cod||"",cw-2.4-p2w),rx+1.2,ry+5.5)});
+    if(C.items.length>its.length){d.setFont("helvetica","italic");d.setFontSize(5.8);d.setTextColor(110);d.text("+ altre "+(C.items.length-its.length)+" misure nell'app",x+CW-2.5,y+CH-1.2,{align:"right"})}
     d.setFont("helvetica","normal");d.setFontSize(5.8);d.setTextColor(110);d.text("prezzi listino +iva"+(lsTipo!=="listino"?" · in rosso "+LT2[lsTipo].toLowerCase():""),x+CW/2,y+CH-1.2,{align:"center"})}
   });
   const nome=`Listino PDR${lsTipo!=="listino"?" "+({shop:"shop",prog:"progettista",riv:"rivenditore"})[lsTipo]:""} ${new Date().toISOString().slice(0,10)}.pdf`;
