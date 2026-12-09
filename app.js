@@ -906,7 +906,7 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
    d.setTextColor(60);d.setFont("helvetica","normal");d.setFontSize(6.8);if(mf){d.text(fit(mf,CW-4),x+CW/2,yy,{align:"center"});yy+=3.8}
    if(C.items.length===1){
     if(dimCat(a)){d.setFont("helvetica","bold");d.setFontSize(8);d.setTextColor(40);d.text(fit("Dimensioni: "+dimCat(a),CW-4),x+CW/2,yy,{align:"center"});yy+=3.8}
-    if(a.cod){d.setFont("courier","bold");d.setFontSize(8);const t=fit(a.cod,CW-10),tw=d.getTextWidth(t)+5;d.setFillColor(27,26,25);d.roundedRect(x+CW/2-tw/2,yy-3.3,tw,4.8,.8,.8,"F");d.setTextColor(255);d.text(t,x+CW/2,yy,{align:"center"})}
+    if(a.cod){d.setFont("courier","bold");d.setFontSize(6.5);const t=fit(a.cod,CW-10),tw=d.getTextWidth(t)+4;d.setFillColor(196,195,200);d.roundedRect(x+CW/2-tw/2,yy-2.8,tw,4,.7,.7,"F");d.setTextColor(30);d.text(t,x+CW/2,yy,{align:"center"})}
     // riquadro prezzo
     const by=y+CH-12.5;d.setFillColor(255,255,255);d.rect(x+2,by,CW-4,10.5,"F");const p=lsPrezzo(a,"listino"),p2=lsTipo!=="listino"?lsPrezzo(a,lsTipo):null;
     if(p){d.setFont("helvetica","bold");d.setFontSize(13);d.setTextColor(30);d.text("€ "+fE(p.v)+(p.v%1?"":""),x+CW/2-(p2?CW/4:0),by+6.4,{align:"center"});d.setFont("helvetica","normal");d.setFontSize(6);d.setTextColor(110);d.text(p.sub,x+CW/2-(p2?CW/4:0),by+9.4,{align:"center"})}
