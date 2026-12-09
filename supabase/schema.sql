@@ -1312,3 +1312,4 @@ grant update (verifica) on public.articoli to authenticated;
 -- prezzo_listino(shop, tip) = shop / 0.85 / 1.22 (IVA esclusa); lavabi, lavelli e piatti doccia arrotondati a 10 €
 -- v_articoli + prezzo_listino
 -- sito_aggiorna: 'delete from public.sito_richieste where true' (Supabase blocca DELETE senza WHERE dalle API)
+-- sito_img_media: sito_prodotti.img_m (immagine media dal srcset), v_articoli.foto_m per il PDF del listino

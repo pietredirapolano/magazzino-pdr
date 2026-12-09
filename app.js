@@ -821,13 +821,34 @@ $("lsQ").addEventListener("input",listino);$("lsC").addEventListener("change",li
 $("lsT").addEventListener("change",e=>{lsTipo=e.target.value;listino()});
 /* foto per il PDF: miniatura 300x300 del sito via proxy (CORS), ridotta e compressa */
 const thumb300=u=>u.replace(/(\.(jpe?g|png|webp))$/i,"-300x300$1");
-async function fotoPdf(a){if(!a.foto)return null;const u=a.fotoU;
- const tryGet=async src=>{let r;if(/^https:\/\/www\.pietredirapolano\.com\//.test(src)){const{data:{session}}=await sb.auth.getSession();
+/* inquadratura: trova l'oggetto (zona con più dettaglio) e lo centra nel riquadro; fondo = foto sfocata */
+function inquadra(bm,CW,CH){const W=bm.width,H=bm.height,S=96,sw=S,sh=Math.max(8,Math.round(S*H/W)),c0=document.createElement("canvas");c0.width=sw;c0.height=sh;
+ const g0=c0.getContext("2d",{willReadFrequently:true});g0.drawImage(bm,0,0,sw,sh);const D=g0.getImageData(0,0,sw,sh).data,Lm=new Float32Array(sw*sh);
+ for(let k=0;k<sw*sh;k++)Lm[k]=.299*D[k*4]+.587*D[k*4+1]+.114*D[k*4+2];
+ const E=new Float32Array(sw*sh);let tot=0;const bx=Math.round(sw*.03),by=Math.round(sh*.03);
+ for(let y=1+by;y<sh-1-by;y++)for(let x=1+bx;x<sw-1-bx;x++){const k=y*sw+x,gx=Lm[k+1]-Lm[k-1],gy=Lm[k+sw]-Lm[k-sw],e=gx*gx+gy*gy;E[k]=e;tot+=e}
+ /* toglie linee che attraversano tutta la foto (bordo mensola, fughe del muro): resta l'oggetto */
+ {const med=v=>{const t=[...v].sort((p,q)=>p-q);return t[Math.floor(t.length*.6)]};const rm=new Float32Array(sh),cm=new Float32Array(sw);
+  for(let y=0;y<sh;y++)rm[y]=med(E.subarray(y*sw,y*sw+sw));for(let x=0;x<sw;x++){const col=new Float32Array(sh);for(let y=0;y<sh;y++)col[y]=E[y*sw+x];cm[x]=med(col)}
+  tot=0;for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){const k=y*sw+x,v=Math.max(0,E[k]-rm[y]-cm[x]);E[k]=v;tot+=v}}
+ let ox=W/2,oy=H/2,ow=W,oh=H;
+ if(tot>0){const cx=new Float32Array(sw),cy=new Float32Array(sh);for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){cx[x]+=E[y*sw+x];cy[y]+=E[y*sw+x]}
+  const q=(arr,f)=>{let acc=0;for(let k=0;k<arr.length;k++){acc+=arr[k];if(acc>=tot*f)return k}return arr.length-1};
+  const x0=q(cx,.08),x1=q(cx,.92),y0=q(cy,.08),y1=q(cy,.92);
+  ox=(x0+x1+1)/2*W/sw;oy=(y0+y1+1)/2*H/sh;ow=Math.max(W*.25,(x1-x0+1)*W/sw);oh=Math.max(H*.25,(y1-y0+1)*H/sh)}
+ const cover=Math.max(CW/W,CH/H),contain=Math.min(CW/W,CH/H);let k=Math.min(.86*CW/ow,.86*CH/oh);k=Math.max(contain,Math.min(cover*1.6,k));
+ let dx=CW/2-ox*k,dy=CH/2-oy*k;const iw=W*k,ih=H*k;
+ dx=iw>=CW?Math.min(0,Math.max(CW-iw,dx)):(CW-iw)/2;dy=ih>=CH?Math.min(0,Math.max(CH-ih,dy)):(CH-ih)/2;
+ const cv=document.createElement("canvas");cv.width=CW;cv.height=CH;const x=cv.getContext("2d");
+ if(iw<CW||ih<CH){x.filter="blur(14px)";const kc=cover*1.1;x.drawImage(bm,(CW-W*kc)/2,(CH-H*kc)/2,W*kc,H*kc);x.filter="none";x.fillStyle="rgba(255,255,255,.25)";x.fillRect(0,0,CW,CH)}
+ x.drawImage(bm,dx,dy,iw,ih);return cv.toDataURL("image/jpeg",.8)}
+async function fotoPdf(a){if(!a.foto)return null;const u=a.fotoU,sito=v=>/^https:\/\/www\.pietredirapolano\.com\//.test(v);
+ const tryGet=async src=>{let r;if(sito(src)){const{data:{session}}=await sb.auth.getSession();
    r=await fetch(`${PDR_CONFIG.SUPABASE_URL}/functions/v1/img?u=${encodeURIComponent(src)}`,{headers:{Authorization:"Bearer "+(session?.access_token||""),apikey:PDR_CONFIG.SUPABASE_ANON_KEY}})}else r=await fetch(src);
   if(!r.ok)throw new Error(r.status);return await r.blob()};
- let b=null;try{b=await tryGet(/^https:\/\/www\.pietredirapolano\.com\//.test(u)?thumb300(u):u)}catch{try{b=await tryGet(u)}catch{return null}}
- try{const bm=await createImageBitmap(b),CW=400,CH=260,cv=document.createElement("canvas");cv.width=CW;cv.height=CH;const x=cv.getContext("2d");
-  const k=Math.max(CW/bm.width,CH/bm.height),w=bm.width*k,h=bm.height*k;x.fillStyle="#fff";x.fillRect(0,0,CW,CH);x.drawImage(bm,(CW-w)/2,(CH-h)/2,w,h);return cv.toDataURL("image/jpeg",.75)}catch{return null}}
+ const prove=sito(u)?[a.foto_m,u,thumb300(u)].filter(Boolean):[u];let b=null;
+ for(const src of prove){try{b=await tryGet(src);break}catch{}}if(!b)return null;
+ try{const bm=await createImageBitmap(b);return inquadra(bm,480,300)}catch{return null}}
 const famMat=a=>{const n=(matOf(a.mat)?.nome||"")+" "+(a.tip||"");return /travertin/i.test(n)?"Travertino":/marm/i.test(n)?"Marmo":/basalt|pietra|ceppo|onice|ardesia|quarz/i.test(n)?"Pietra":""};
 const dimCat=a=>{const L=[["",a.L],["",a.H],["h",a.SP]].filter(x=>x[1]!=null);return L.length?L.map(([p,v])=>p+fmt(v)).join("×")+" cm":""};
 /* raggruppa per card: stesso modello, materiale e finitura (es. Akei grande e piccolo) */
@@ -867,7 +888,7 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
    const tit=cardTit(C);d.text(fit(tit,CW-4),x+CW/2,y+5.4,{align:"center"});
    // foto
    const VAR=C.items.length>1,NC=VAR&&C.items.length>5?2:1,MAXR=7,its=VAR?[...C.items].sort((p,q)=>((+p.L||0)-(+q.L||0))||((+p.H||0)-(+q.H||0))).slice(0,NC*MAXR):[],NR=Math.ceil(its.length/NC),RH=7.4;
-   const PH=VAR?Math.max(18,CH-8-4.6-3.8-NR*RH-5):CH*0.5,f=FT[j];if(f){try{d.addImage(f,"JPEG",x+.3,y+8,CW-.6,PH)}catch{}}else{d.setFillColor(244,243,240);d.rect(x+.3,y+8,CW-.6,PH,"F");d.setFontSize(7);d.setTextColor(150);d.setFont("helvetica","normal");d.text("foto non disponibile",x+CW/2,y+8+PH/2,{align:"center"})}
+   const PH=Math.min(CH*0.5,CH-8-4.6-3.8-2*RH-5),f=FT[j];if(f){try{d.addImage(f,"JPEG",x+.3,y+8,CW-.6,PH)}catch{}}else{d.setFillColor(244,243,240);d.rect(x+.3,y+8,CW-.6,PH,"F");d.setFontSize(7);d.setTextColor(150);d.setFont("helvetica","normal");d.text("foto non disponibile",x+CW/2,y+8+PH/2,{align:"center"})}
    let yy=y+8+PH;d.setFillColor(232,231,235);d.rect(x+.3,yy,CW-.6,CH-(yy-y)-.3,"F");yy+=4.6;
    const mf=[matTxt(a),finTxt(a)].filter(Boolean).join(" · ");
    d.setTextColor(60);d.setFont("helvetica","normal");d.setFontSize(6.8);if(mf){d.text(fit(mf,CW-4),x+CW/2,yy,{align:"center"});yy+=3.8}
