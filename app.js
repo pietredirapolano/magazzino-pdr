@@ -924,6 +924,20 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
     if(C.items.length>its.length){d.setFont("helvetica","italic");d.setFontSize(5.8);d.setTextColor(110);d.text("+ altre "+(C.items.length-its.length)+" misure nell'app",x+CW-2.5,y+CH-1.2,{align:"right"})}
     d.setFont("helvetica","normal");d.setFontSize(5.8);d.setTextColor(110);d.text("prezzi listino +iva"+(lsTipo!=="listino"?" · in rosso "+LT2[lsTipo].toLowerCase():""),x+CW/2,y+CH-1.2,{align:"center"})}
   });
+  // ultima pagina: dati aziendali
+  d.addPage();d.setFillColor(27,26,25);d.rect(0,0,W,H,"F");try{d.addImage(LOGOB,"PNG",W/2-45,30,90,20.6)}catch{}
+  d.setDrawColor(90);d.setLineWidth(.3);d.line(W/2-60,62,W/2+60,62);
+  d.setTextColor(255);d.setFont("helvetica","bold");d.setFontSize(13);d.text("PDR srl PIETRE DI RAPOLANO",W/2,74,{align:"center"});
+  d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(210);
+  d.text("P.IVA IT05909170481  ·  PEC: pdr.srl@pec.it  ·  Iscrizione REA 585110  ·  SDI: fatture.pdr@pec.it",W/2,81,{align:"center"});
+  d.text("www.pietredirapolano.com  ·  info@pietredirapolano.com",W/2,87,{align:"center"});
+  const sedi=[["Sede / Sala Mostra",["Via delle Cinque Vie 71/E","50125 Firenze (FI)","Tel. +39 055 232 6120","Tel. +39 335 662 3300"]],
+   ["Deposito",["Via dei Catinai 88","50125 Firenze (FI)"]],
+   ["Deposito / Esposizione Lazio",["Via Lago del Trasimeno 2","00010 Tivoli (RM)","Tel. +39 0774 190 7044"]]];
+  const cw3=(W-2*M-2*10)/3;sedi.forEach(([t,r],n)=>{const x0=M+n*(cw3+10);d.setDrawColor(80);d.rect(x0,104,cw3,46);
+   d.setTextColor(255);d.setFont("helvetica","bold");d.setFontSize(11);d.text(t,x0+cw3/2,114,{align:"center"});
+   d.setFont("helvetica","normal");d.setFontSize(9.5);d.setTextColor(215);r.forEach((l,k)=>d.text(l,x0+cw3/2,123+k*6,{align:"center"}))});
+  d.setFontSize(7);d.setTextColor(140);d.text("Listino prezzi IVA esclusa · "+oggi+" · prezzi soggetti a variazione e salvo disponibilità",W/2,H-10,{align:"center"});
   const nome=`Listino PDR${lsTipo!=="listino"?" "+({shop:"shop",prog:"progettista",riv:"rivenditore"})[lsTipo]:""} ${new Date().toISOString().slice(0,10)}.pdf`;
   d.save(nome);const nf=FT.filter((x,j)=>!x&&CARDS[j].items.some(a=>a.foto)).length;toast(nf?`PDF pronto (${nf} foto non caricate)`:"PDF pronto")}
  catch(e){toast("PDF non creato: "+errMsg(e))}finally{b.disabled=false;b.textContent=t0}}
