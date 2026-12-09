@@ -270,7 +270,7 @@ header{position:relative}
 .lstf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.lstf input[type=search]{flex:1 1 220px;min-width:0}.lstf select{flex:0 1 auto;width:auto}.lstf .chk{display:flex;gap:6px;align-items:center;font-size:14px;margin:0}
 .lst{width:100%;border-collapse:collapse}.lst td,.lst th{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left}.lst th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:500}
 .lst img,.lst .noimg{width:64px;height:64px;object-fit:cover;border-radius:2px;background:var(--bg);display:block}.lst .noimg{border:1px dashed var(--line)}
-.lst .pz{text-align:right;white-space:nowrap;font-weight:700}.lst .pz small{display:block;font-weight:400;color:var(--mut)}.lst .pz s{font-weight:400;color:var(--mut)}.lst .cod{font-family:ui-monospace,monospace;font-size:13px}.lst .sr{color:var(--mut);font-weight:400}
+.lst .pz{text-align:right;white-space:nowrap;font-weight:700}.lst .pz small{display:block;font-weight:400;color:var(--mut)}.lst .pz s{font-weight:400;color:var(--mut)}.lst .pz small.p2{color:var(--sca);margin-top:3px}.lst .pz small.p2 b{color:var(--sca)}.lst .cod{font-family:ui-monospace,monospace;font-size:13px}.lst .sr{color:var(--mut);font-weight:400}
 .lst tr.cat td{background:var(--bg);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
 @media(max-width:700px){.lst thead{display:none}.lst,.lst tbody{display:block}.lst tr:not(.cat){display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}.lst tr:not(.cat) td{border:0;padding:0;grid-column:2;font-size:14px}.lst tr:not(.cat) td.ft{grid-column:1;grid-row:1/span 6}.lst tr:not(.cat) td.pz{grid-column:3;grid-row:1/span 3}.lst td.cod{font-size:12px;word-break:break-all}.lst tr.cat{display:block}.lst tr.cat td{display:block}.lst td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
@@ -395,5 +395,5 @@ header{position:relative}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=lst2"></script>
+<script src="app.js?v=lst3"></script>
 </body></html>

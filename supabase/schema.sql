@@ -1307,3 +1307,7 @@ grant update (verifica) on public.articoli to authenticated;
 -- ===== Prezzo manuale (dic 2026) — migrazione "prezzo_manuale" =====
 -- articoli.prezzo_man (prezzo shop IVA inclusa inserito dall'amministratore, trigger prezzo_man_admin)
 -- v_articoli: prezzo_shop = coalesce(prezzo sito, prezzo_man); solo_negozio = nessun prezzo sul sito ma prezzo manuale
+
+-- ===== Prezzo listino (dic 2026) — migrazione "prezzo_listino" =====
+-- prezzo_listino(shop, tip) = shop / 0.85 / 1.22 (IVA esclusa); lavabi, lavelli e piatti doccia arrotondati a 10 €
+-- v_articoli + prezzo_listino
