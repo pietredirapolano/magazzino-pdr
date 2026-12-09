@@ -1313,3 +1313,4 @@ grant update (verifica) on public.articoli to authenticated;
 -- v_articoli + prezzo_listino
 -- sito_aggiorna: 'delete from public.sito_richieste where true' (Supabase blocca DELETE senza WHERE dalle API)
 -- sito_img_media: sito_prodotti.img_m (immagine media dal srcset), v_articoli.foto_m per il PDF del listino
+-- collega_sito: trigger su articoli (link/cod_sito) che imposta wc_id cercando lo SKU o il link in sito_prodotti

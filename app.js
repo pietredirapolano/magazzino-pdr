@@ -283,6 +283,7 @@ function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String
  <div class="row2"><div><label for="eLo">Lotto (facoltativo)</label><input id="eLo" value="${esc(a.lotto||"")}" placeholder="es. arrivo 03/2026"></div><div><label for="eRf">Rif. scelta del fornitore</label><input id="eRf" value="${esc(a.rif_forn||"")}" placeholder="es. Cemar 106"></div></div>
  <label for="eSc">Annotazione vecchia (scelta / fornitore)</label><input id="eSc" value="${esc(a.sc||"")}">
  <label for="eLk">Link al sito (facoltativo)</label><input id="eLk" type="url" inputmode="url" value="${esc(a.link||"")}" placeholder="https://www.pietredirapolano.com/…">
+ ${P.staff()?`<p class="note" style="margin:4px 0 0">${a.wc_id?"✓ Collegato al prodotto del sito: prezzi e disponibilità arrivano da lì.":"Non collegato al sito. Incolla il link della pagina prodotto (o scrivi il codice sito, es. TR017BA) e salva: l'app lo collega da sola. Se il prodotto è nuovo sul sito, prima premi «↻ Aggiorna dal sito»."}</p>`:""}
  <p class="err" id="eE"></p>
  <button type="button" class="go" id="eOk">${nu?"Crea articolo":"Salva scheda"}</button><button type="button" class="go alt" id="eNo">Annulla</button></form></div>`}
 function finField(a,F,fins){if(F){const L=CD("finitura").filter(c=>c.attiva||c.sig===a.finit);
