@@ -1348,3 +1348,10 @@ grant update (verifica) on public.articoli to authenticated;
 -- mio_agente(): agente del cliente collegato; miei_clienti(): clienti dell'agente
 -- rivenditori_sconti(): l'agente vede solo i rivenditori a lui assegnati
 -- contatto_email: profili.email_ct (email di contatto, se diversa da quella di accesso); set_contatto(..., p_email)
+
+-- ===== Colli fase 1 (dic 2026) — migrazione "colli_fase1" =====
+-- zone.tipo: zona | cassa | pallet | legaccio | pacco | scatola (codice C####, etichetta "COLLO")
+-- zone.dentro può puntare a un altro collo (colli annidati); zona_di() risale fino alla zona
+-- op_collo(n, tipo, dove): registra/sposta/cambia tipo, impedisce i cicli; op_cassa = wrapper
+-- articoli.imb (imballi standard [{tipo,q,u:'pz'|'um'}]) e articoli.comp (pacco composto [[n,l,h],...]); in v_articoli
+-- op_conta_riga/op_conta_chiudi: posizioni della zona = tutti i colli con zona_di = zona

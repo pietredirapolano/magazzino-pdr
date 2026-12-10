@@ -303,7 +303,7 @@ async function sitoAggiorna(b){b.disabled=true;const t0=b.textContent;b.textCont
 function scheda(a){const m=matOf(a.mat);
  const up=P.staff()?`<div class="fotobtn"><label class="sm fb" title="Scatta una foto con la fotocamera">📷 Scatta<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="sm fb" title="Carica una foto dal dispositivo">🖼 Da file<input type="file" accept="image/*" hidden data-up></label>${a.foto&&P.adm()?`<button class="sm rm" id="fotoX">Rimuovi foto</button>`:""}</div><div id="fotoBox"></div>`:"";
  return `<div class="sch"><div><div class="ph" id="ph">${a.foto?`<img src="${esc(a.fotoU)}" alt="Foto di ${esc(a.n)}" id="phI">`:`<span>Nessuna foto</span>`}</div>${up}</div>
- <div>${prezziH(a)}${problemi(a).length?`<div class="kobox"><b>Da sistemare</b><ul>${problemi(a).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}<dl class="fl"><dt>Codice</dt><dd>${a.cod?`<span class="codbox">${esc(a.cod)}</span>`:miss}${a.cod_sito&&a.cod_sito!==a.cod?`<br><small class="csito">codice sito / precedente: ${esc(a.cod_sito)}</small>`:""}</dd><dt>Dimensioni</dt><dd>${dimT(a)?esc(dimT(a)):miss}</dd>${(()=>{const w=pesoA(a);return w?`<dt>Peso</dt><dd>${w.pz!=null?`<b>${kg(w.pz)} kg</b> al pezzo · `:""}${kg(w.m2)} kg/m² <small class="note">circa${a.tip&&/^mosaic/i.test(a.tip)?", fughe comprese":""}</small></dd>`:""})()}
+ <div>${prezziH(a)}${problemi(a).length?`<div class="kobox"><b>Da sistemare</b><ul>${problemi(a).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}<dl class="fl"><dt>Codice</dt><dd>${a.cod?`<span class="codbox">${esc(a.cod)}</span>`:miss}${a.cod_sito&&a.cod_sito!==a.cod?`<br><small class="csito">codice sito / precedente: ${esc(a.cod_sito)}</small>`:""}</dd><dt>Dimensioni</dt><dd>${dimT(a)?esc(dimT(a)):miss}</dd>${(()=>{const w=pesoA(a);return w?`<dt>Peso</dt><dd>${w.pz!=null?`<b>${kg(w.pz)} kg</b> al pezzo · `:""}${kg(w.m2)} kg/m² <small class="note">circa${a.tip&&/^mosaic/i.test(a.tip)?", fughe comprese":""}</small></dd>`:""})()}${(()=>{const L=(Array.isArray(a.imb)?a.imb:[]).map(lv=>imbTxt(a,lv)).filter(Boolean),pm=m2Pacco(a),ch=P.staff()?colliH(a):"";return (L.length||pm?`<dt>Imballo standard</dt><dd>${pm!=null?`Pacco: ${a.comp.map(([n,l,h])=>`${fmt(+n)} pz ${fmt(+l)}×${fmt(+h)}`).join(" + ")} = ${fmt(Math.round(pm*1000)/1000)} m²${pesoA(a)?` · ${kg(pm*pesoA(a).m2)} kg`:""}${L.length?"<br>":""}`:""}${L.join("<br>")}</dd>`:"")+(ch?`<dt>Nei colli</dt><dd>${ch}</dd>`:"")})()}
  ${a.mat||catOf(a.tip)!=="acc"?`<dt>Materiale</dt><dd>${a.mat?`<button class="matlink" data-gomat="${esc(a.mat)}">${esc(a.mat)}${m?.nome?` <span>${esc(m.nome)}</span>`:""} →</button>`:miss}</dd>`:""}${a.fin||a.finit||catOf(a.tip)!=="acc"?`<dt>Finitura</dt><dd>${a.fin?esc(a.fin)+(a.finit?` (${esc(a.finit)})`:""):a.finit?esc(a.finit):miss}</dd>`:""}
  ${codRows(a)}
  ${a.verifica&&P.staff()&&!P.adm()?`<dt>Da controllare</dt><dd class="err">${esc(a.verifica)}</dd>`:""}${a.lotto&&P.staff()?`<dt>Lotto</dt><dd>${esc(a.lotto)}</dd>`:""}${a.rif_forn&&P.staff()?`<dt>Rif. fornitore</dt><dd>${esc(a.rif_forn)}</dd>`:""}${a.sc&&P.staff()?`<dt>Annotazione vecchia</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd>${P.staff()?`<dt>Scorta minima</dt><dd>${minA(a)>0?`${fmt(minA(a))} ${esc(umL(a.um))}${riord(a)>0?` <span class="rio">sotto scorta: riordinare ${fmt(riord(a))}</span>`:sotto(a)?` <span class="rio ok">sotto scorta, già ordinato</span>`:""}`:'<span class="miss">non impostata</span>'}</dd>`:""}</dl>
@@ -313,6 +313,14 @@ function scheda(a){const m=matOf(a.mat);
  ${P.staff()?`<p class="note" style="margin:8px 0 0">${a.mod_il?`Scheda modificata da ${esc(a.mod_chi||"—")} il ${when(a.mod_il)}`:a.creato_chi?`Creato da ${esc(a.creato_chi)} il ${when(a.creato_il)}`:"Dati dal foglio Magazzino"}${a.foto_il?` · foto di ${esc(a.foto_chi||"—")} del ${new Date(a.foto_il).toLocaleDateString("it-IT")}`:""}</p>`:""}</div></div>`}
 const selNew=(id,label,vals,cur,nuovo)=>{const all=[...new Set([...vals,cur].filter(Boolean))].sort((x,y)=>x.localeCompare(y,"it"));
  return `<label for="${id}">${label}</label><select id="${id}" data-nuovo="${id}N"><option value="">— nessuna —</option>${all.map(v=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(v)}</option>`).join("")}<option value="__new">+ ${nuovo}…</option></select><input id="${id}N" hidden placeholder="Scrivi ${nuovo.toLowerCase()}" style="margin-top:6px">`};
+function imbForm(a){const L=Array.isArray(a.imb)?a.imb:[],r=i=>{const lv=L[i]||{};return `<div class="imbr"><select data-imt="${i}"><option value="">—</option>${TIPICOLLO.map(([k,l])=>`<option value="${k}" ${lv.tipo===k?"selected":""}>${l}</option>`).join("")}</select><input data-imq="${i}" inputmode="decimal" placeholder="quantità" value="${lv.q!=null?String(lv.q).replace(".",","):""}"><select data-imu="${i}"><option value="pz" ${lv.u!=="um"?"selected":""}>pezzi</option><option value="um" ${lv.u==="um"?"selected":""}>${esc(umL(a.um||"PZ"))}</option></select></div>`};
+ const cp=Array.isArray(a.comp)?a.comp.map(([n,l,h])=>`${fmt(+n)}×${fmt(+l)}×${fmt(+h)}`).join("; "):"";
+ return `<div class="imbbox"><b>Imballi standard</b><p class="note" style="margin:2px 0 6px">Quanto contiene un collo pieno: es. Cassa 160 pezzi; Scatola 10 ${esc(umL(a.um||"PZ"))}; per i pacchi composti, Cassa 52 ${esc(umL(a.um||"PZ"))}.</p>${[0,1,2].map(r).join("")}
+ <label for="eComp">Composizione del pacco (solo pacchi misti)</label><input id="eComp" value="${esc(cp)}" placeholder="es. 2×20,3×20,3; 1×20,3×40,6; 2×40,6×40,6; 1×40,6×61"></div>`}
+function leggiImb(){const out=[];for(const i of [0,1,2]){const t=document.querySelector(`[data-imt="${i}"]`)?.value,q=pN(document.querySelector(`[data-imq="${i}"]`)?.value||""),u=document.querySelector(`[data-imu="${i}"]`)?.value;
+  if(!t&&(q==null))continue;if(!t||q==null||Number.isNaN(q)||q<=0)return{err:"Imballi standard: scegli il tipo e scrivi una quantità maggiore di zero."};if(out.some(x=>x.tipo===t))return{err:"Imballi standard: ogni tipo una volta sola."};out.push({tipo:t,q,u})}
+ const c=($("eComp")?.value||"").trim();let comp=null;if(c){comp=[];for(const part of c.split(/[;\n]+/).map(x=>x.trim()).filter(Boolean)){const m=part.replace(/,/g,".").match(/^(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)$/i);if(!m)return{err:"Composizione del pacco: scrivi pezzi×lato×lato separati da punto e virgola (es. 2×20,3×20,3)."};comp.push([+m[1],+m[2],+m[3]])}}
+ return{imb:out.length?out:null,comp}}
 const tipSel=cur=>{const off=TIPOLOGIE.some(x=>x[1]===cur);
  return `<label for="eT">Tipologia</label><select id="eT" data-nuovo="eTN"><option value="">— nessuna —</option>${CATS.map(([k,l])=>{const T=TIPOLOGIE.filter(x=>x[0]===k);return T.length?`<optgroup label="${esc(l)}">${T.map(([,t])=>`<option value="${esc(t)}" ${t===cur?"selected":""}>${esc(t)}</option>`).join("")}</optgroup>`:""}).join("")}${cur&&!off?`<option value="${esc(cur)}" selected>${esc(cur)} (da sistemare)</option>`:""}${P.adm()?'<option value="__new">+ Nuova tipologia…</option>':""}</select><input id="eTN" hidden placeholder="Scrivi nuova tipologia" style="margin-top:6px">`};
 const leggiSel=id=>$(id).value==="__new"?$(id+"N").value.trim():$(id).value;
@@ -341,6 +349,7 @@ function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String
  <label for="eVe">Da controllare (nota per lo staff; vuoto = tutto a posto)</label><input id="eVe" value="${esc(a.verifica||"")}" placeholder="es. misura da verificare col fornitore">
  <div class="row2"><div><label for="eLo">Lotto (facoltativo)</label><input id="eLo" value="${esc(a.lotto||"")}" placeholder="es. arrivo 03/2026"></div><div><label for="eRf">Rif. scelta del fornitore</label><input id="eRf" value="${esc(a.rif_forn||"")}" placeholder="es. Cemar 106"></div></div>
  <label for="eSc">Annotazione vecchia (scelta / fornitore)</label><input id="eSc" value="${esc(a.sc||"")}">
+ ${P.staff()?imbForm(a):""}
  <label for="eLk">Link al sito (facoltativo)</label><input id="eLk" type="url" inputmode="url" value="${esc(a.link||"")}" placeholder="https://www.pietredirapolano.com/…">
  ${P.staff()?`<p class="note" style="margin:4px 0 0">${a.wc_id?"✓ Collegato al prodotto del sito: prezzi e disponibilità arrivano da lì.":"Non collegato al sito. Incolla il link della pagina prodotto (o scrivi il codice sito, es. TR017BA) e salva: l'app lo collega da sola. Se il prodotto è nuovo sul sito, prima premi «↻ Aggiorna dal sito»."}</p>`:""}
  <p class="err" id="eE"></p>
@@ -383,6 +392,7 @@ async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.f
  if(Number.isNaN(f.minimo)||f.minimo<0){E.textContent="La scorta minima deve essere un numero (es. 10).";return}if(f.minimo===0)f.minimo=null;
  if(f.link&&!linkOk(f.link)){E.textContent="Il link al sito non è valido.";return}
  for(const[id,k]of[["eLi","listino"],["eSh","shop"]])if($(id)){f[k]=pN($(id).value);if(Number.isNaN(f[k])||f[k]<0){E.textContent="Il prezzo deve essere un numero in euro (es. 450 o 450,50).";return}if(f[k]===0)f[k]=null}
+ if(P.staff()&&document.querySelector("[data-imt]")){const im=leggiImb();if(im.err){E.textContent=im.err;return}f.imb=im.imb;f.comp=im.comp}
  if($("eMp")){f.prezzo_man=pN($("eMp").value);if(Number.isNaN(f.prezzo_man)||f.prezzo_man<0){E.textContent="Il prezzo deve essere un numero in euro (es. 450 o 450,50).";return}if(f.prezzo_man===0)f.prezzo_man=null}
  const b=$("eOk");b.disabled=true;
  try{if(f.mat==="__new"){const c=$("nmC").value.trim().toUpperCase(),nn=$("nmN").value.trim();
@@ -393,7 +403,7 @@ async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.f
   if(!a){const id="n"+rid(),riga=Math.max(0,...ARTS.map(x=>+x.riga||0))+1;
    const{error}=await sb.from("articoli").insert({id,riga,...f});if(error)throw error;
    sel=id;edit=false;toast("Articolo creato");await loadAll();detail();return}
-  const ch={};for(const k in f){const o=a[k]??null,nv=f[k];if((o==null?null:String(o))!==(nv==null?null:String(nv)))ch[k]=nv}
+  const S_=v=>v==null?null:typeof v==="object"?JSON.stringify(v):String(v);const ch={};for(const k in f){const o=a[k]??null,nv=f[k];if(S_(o)!==S_(nv))ch[k]=nv}
   if(!Object.keys(ch).length){edit=false;detail();return}
   const{error}=await sb.from("articoli").update(ch).eq("id",a.id);if(error)throw error;
   edit=false;toast("Scheda salvata");await loadAll();detail()}
@@ -782,8 +792,9 @@ let GRUPPI=[["Mostra",k=>k==="MOSTRA"],["Scaffalature H",k=>/^H(\d|_)/.test(k)],
 /* zone dal database (tabella zone): ordine per gruppo, poi ord */
 function setZone(z){if(!z?.length)return;ZONE=z;const go=new Map();z.forEach(x=>{if(!go.has(x.gruppo)||x.ord<go.get(x.gruppo))go.set(x.gruppo,x.ord)});
  const s=z.slice().sort((x,y)=>go.get(x.gruppo)-go.get(y.gruppo)||x.ord-y.ord||x.nome.localeCompare(y.nome,"it",{numeric:true}));
- const nz=Object.fromEntries(z.map(x=>[x.cod,x.nome]));PL=Object.fromEntries(z.map(x=>[x.cod,x.tipo==="cassa"?x.nome+(x.dentro?" · "+(nz[x.dentro]||x.dentro):""):x.nome]));
- POS=s.filter(x=>x.tipo!=="cassa"||x.dentro).map(x=>[x.cod,PL[x.cod]]);const gk=Object.fromEntries(s.map(x=>[x.cod,x.gruppo]));
+ const zm=Object.fromEntries(z.map(x=>[x.cod,x]));const lab=(c,n=0)=>{const x=zm[c];if(!x)return c;return x.tipo!=="zona"&&x.dentro&&n<12?x.nome+" · "+lab(x.dentro,n+1):x.nome};
+ PL=Object.fromEntries(z.map(x=>[x.cod,lab(x.cod)]));
+ POS=s.filter(x=>x.tipo==="zona"||x.dentro).map(x=>[x.cod,PL[x.cod]]);const gk=Object.fromEntries(s.map(x=>[x.cod,x.gruppo]));
  GRUPPI=[...go.keys()].sort((x,y)=>go.get(x)-go.get(y)).map(g=>[g,k=>gk[k]===g]);
  if(zSel&&!PL[zSel])zSel=null}
 const codZona=n=>n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_+|_+$/g,"");
@@ -812,7 +823,7 @@ async function modZonaOk(){const z=ZONE.find(x=>x.cod===zSel);if(!z)return;const
  try{const{data,error}=await sb.from("zone").update({nome,gruppo}).eq("cod",z.cod).select("cod");if(error)throw error;if(!data?.length)throw new Error("modifica non consentita");
   toast(`Zona salvata: ${nome}`);await loadAll()}
  catch(e){E.textContent="Non salvata: "+errMsg(e);b.disabled=false}}
-function eliminaZona(){if($("zModBox"))$("zModBox").innerHTML="";if(!P.adm()||!zSel)return;const n=inZona(zSel).length;
+function eliminaZona(){if($("zModBox"))$("zModBox").innerHTML="";if(!P.adm()||!zSel)return;const n=inZona(zSel).length+casseIn(zSel).length;
  $("zDelBox").innerHTML=n?`<div class="prev" style="border:1px solid var(--sca)"><b style="font-size:16px;font-family:inherit">La zona ${esc(PL[zSel])} non è vuota</b><p class="note" style="margin:6px 0">Ci sono ${n} ${n===1?"articolo":"articoli"} con giacenza qui. Scarica o sposta prima la merce in un'altra zona, poi potrai eliminarla.</p><button class="sm" id="zDelNo">Ok</button></div>`
  :`<div class="prev" style="border:1px solid var(--sca)"><b style="font-size:16px;font-family:inherit">Eliminare la zona ${esc(PL[zSel])}?</b><p class="note" style="margin:6px 0">Sparirà dall'elenco delle posizioni. I movimenti passati restano nello storico e nel registro resta chi l'ha eliminata.</p>
  <div class="btnrow"><button class="sm" id="zDelOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, elimina</button><button class="sm" id="zDelNo">Annulla</button></div></div>`}
@@ -821,20 +832,34 @@ async function eliminaZonaOk(){if(!P.adm()||!zSel)return;const k=zSel,l=PL[k],b=
   toast(`Zona ${l} eliminata`);zSel=null;$("zR").innerHTML=`<h2 style="font-size:20px">Seleziona una zona</h2>`;if(innerWidth<900)$("zL").hidden=false;await loadAll()}
  catch(e){toast("Non eliminata: "+errMsg(e));b.disabled=false}}
 const inZona=k=>ARTS.filter(a=>+a.g?.[k]).map(a=>({a,q:+a.g[k]}));
-function zones(){const qq=$("qz").value.trim().toLowerCase();$("zAdd").hidden=!P.adm();
+function nuovoCollo(n){if(!P.staff())return;tab("Z");
+ $("zNew").innerHTML=`<div class="prev" style="margin:8px 0 12px"><b style="font-size:16px;font-family:inherit">Registra un collo</b>
+ <div class="row2"><div><label for="cN2">Numero dell'etichetta</label><input id="cN2" inputmode="numeric" value="${esc(n||"")}" placeholder="es. 12"></div><div><label for="cT2">Tipo</label><select id="cT2">${TIPICOLLO.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></div></div>
+ <label for="cD2">Dove si trova</label><select id="cD2"><option value="">— scegli —</option><optgroup label="Zone">${ZONE.filter(x=>x.tipo==="zona").map(x=>`<option value="${esc(x.cod)}">${esc(x.nome)}</option>`).join("")}</optgroup><optgroup label="Dentro un altro collo">${ZONE.filter(x=>x.tipo!=="zona"&&x.dentro).map(x=>`<option value="${esc(x.cod)}">${esc(PL[x.cod])}</option>`).join("")}</optgroup></select>
+ <p class="note" style="margin:6px 0 0">Poi carichi la merce nel collo dalla scheda dell'articolo (Carico → posizione: il collo).</p>
+ <p class="err" id="cE2"></p><div class="btnrow"><button class="sm" id="cOk2">Registra</button><button class="sm" id="cNo2">Annulla</button></div></div>`;$("cN2").focus()}
+async function nuovoColloOk(){const n=$("cN2").value.trim(),d=$("cD2").value,E=$("cE2");if(!/^\d{1,6}$/.test(n)){E.textContent="Scrivi il numero dell'etichetta.";return}if(!d){E.textContent="Scegli dove si trova.";return}
+ const c="C"+n.padStart(4,"0");if(zRow(c)){E.textContent="Il collo "+n.padStart(4,"0")+" esiste già: aprilo e usa «Sposta in».";return}
+ if(await rpc("op_collo",{p_n:n,p_tipo:$("cT2").value,p_dove:d},"Collo registrato")){$("zNew").innerHTML="";zSel=c;location.hash="#/zone/"+c}}
+function zones(){const qq=$("qz").value.trim().toLowerCase();$("zAdd").hidden=!P.adm();$("cAdd").hidden=!P.staff();
  $("zones").innerHTML=GRUPPI.map(([t,f])=>{const zs=POS.filter(([k,l])=>f(k)&&(!qq||l.toLowerCase().includes(qq)));if(!zs.length)return"";
   return `<h3 class="zg">${esc(t)}</h3><div class="zs">${zs.map(([k,l])=>{const n=inZona(k).length;return `<button data-z="${k}" aria-pressed="${k===zSel}" class="${n?"":"vuota"}">${esc(l)}<small>${n?n+(n===1?" articolo":" articoli"):"vuota"}</small></button>`}).join("")}</div>`}).join("")||'<p class="note">Nessuna zona trovata.</p>';
  $("cntZ").textContent=`${POS.length} zone · ${POS.filter(([k])=>inZona(k).length).length} occupate`;zona()}
 function zExtra(){const z=zRow(zSel);if(!z)return"";const c=contaDi(zSel);let h="";
- if(z.tipo==="cassa"){h+=`<p style="margin:4px 0">${z.dentro?`Si trova in <a href="#/zone/${encodeURIComponent(z.dentro)}">${esc(nomeP(z.dentro))}</a>`:"Non è in nessuna zona (vuota)"}</p>`;
-  if(P.staff())h+=`<div class="row2" style="align-items:end;margin-bottom:8px"><div><label for="zCs">Sposta la cassa in</label><select id="zCs"><option value="">— scegli —</option>${ZONE.filter(x=>x.tipo!=="cassa").map(x=>`<option value="${esc(x.cod)}">${esc(x.nome)}</option>`).join("")}</select></div><button class="go" id="zCsOk" style="margin:0">Sposta cassa</button></div>`}
+ if(z.tipo!=="zona"){const dent=discend(zSel).map(x=>x.cod),no=new Set([zSel,...dent]);
+  h+=`<p style="margin:4px 0">${z.dentro?`Si trova in <a href="#/zone/${encodeURIComponent(z.dentro)}">${esc(PL[z.dentro]||z.dentro)}</a>`:"Non è in nessuna zona (vuoto)"}</p>`;
+  const cont=[zSel,...dent].flatMap(p=>inZona(p).map(x=>({...x,p})));const kgT=cont.reduce((s,x)=>s+(kgDi(x.a,x.q)||0),0),sen=cont.filter(x=>kgDi(x.a,x.q)==null).length;
+  const righe=inZona(zSel).map(({a,q})=>{const lv=imbDi(a,z.tipo),sq=imbQ(a,lv);return `<li>${esc(a.n)} · <b>${fmt(q)} ${esc(umL(a.um))}</b> ${sq==null?"":r6(sq)===r6(q)?'<span class="pill ok">standard</span>':`<span class="pill">personalizzato (standard ${fmt(sq)})</span>`}</li>`}).join("");
+  if(righe||dent.length)h+=`<div class="prev" style="margin:6px 0"><b style="font-family:inherit">Contenuto</b><ul style="margin:6px 0;padding-left:18px">${righe||'<li class="note">nessun articolo sfuso</li>'}</ul>${casseIn(zSel).length?`<p style="margin:4px 0">Colli dentro: ${casseIn(zSel).map(x=>`<a href="#/zone/${encodeURIComponent(x.cod)}">${esc(x.nome)}</a>`).join(", ")}</p>`:""}${kgT?`<p class="note" style="margin:4px 0">Peso merce circa <b>${kg(kgT)} kg</b>${sen?` (senza ${sen} articoli di cui non so il peso)`:""}, imballo escluso.</p>`:""}</div>`;
+  if(P.staff())h+=`<div class="row2" style="align-items:end;margin-bottom:8px"><div><label for="zCt">Tipo</label><select id="zCt">${TIPICOLLO.map(([k,l])=>`<option value="${k}" ${k===z.tipo?"selected":""}>${l}</option>`).join("")}</select></div><button class="go alt" id="zCtOk" style="margin:0">Cambia tipo</button></div>
+  <div class="row2" style="align-items:end;margin-bottom:8px"><div><label for="zCs">Sposta in</label><select id="zCs"><option value="">— scegli —</option><optgroup label="Zone">${ZONE.filter(x=>x.tipo==="zona").map(x=>`<option value="${esc(x.cod)}">${esc(x.nome)}</option>`).join("")}</optgroup><optgroup label="Dentro un altro collo">${ZONE.filter(x=>x.tipo!=="zona"&&x.dentro&&!no.has(x.cod)).map(x=>`<option value="${esc(x.cod)}">${esc(PL[x.cod])}</option>`).join("")}</optgroup></select></div><button class="go" id="zCsOk" style="margin:0">Sposta</button></div>`}
  else{const cs=casseIn(zSel);if(c)h+=`<p class="note" style="margin:4px 0">${c.stato==="aperta"?`<b style="color:#C68A00">In conta</b> da ${esc(c.chi||"")}: carichi e scarichi bloccati.`:`Contata da ${esc(c.chiusa_chi||"")} il ${when(c.chiusa_il)}.`} <a href="#/inventario/${encodeURIComponent(zSel)}">Inventario</a></p>`;
-  if(cs.length)h+=`<p style="margin:6px 0 2px"><b>Casse in questa zona:</b> ${cs.map(x=>`<a href="#/zone/${encodeURIComponent(x.cod)}">${esc(x.nome)}</a>`).join(", ")}</p>`}
+  if(cs.length)h+=`<p style="margin:6px 0 2px"><b>Colli in questa zona:</b> ${cs.map(x=>`<a href="#/zone/${encodeURIComponent(x.cod)}">${esc(x.nome)}</a>`).join(", ")}</p>`}
  return h}
 function zona(){if(!zSel)return;const r=inZona(zSel).sort((x,y)=>String(x.a.n).localeCompare(String(y.a.n),"it"));
  const tot={};r.forEach(({a,q:qq})=>{const u=umL(a.um);tot[u]=(tot[u]||0)+qq});
- $("zR").innerHTML=`<button class="sm back" id="zbk">← Zone</button><h2 style="font-size:24px">${esc(PL[zSel])}</h2>${zExtra()}${P.adm()?`<div class="btnrow" style="margin:6px 0"><button class="sm" id="zMod">Modifica</button><button class="sm" id="zDel" style="border-color:var(--sca);color:var(--sca)">Elimina zona</button></div><div id="zModBox"></div><div id="zDelBox"></div>`:""}
- <p class="note" style="margin:4px 0 12px">${r.length?`${r.length} ${r.length===1?"articolo":"articoli"} · ${Object.entries(tot).map(([u,qq])=>fmt(qq)+" "+esc(u)).join(" · ")}`:"Zona vuota: nessuna giacenza registrata qui."}</p>
+ $("zR").innerHTML=`<button class="sm back" id="zbk">← Zone</button><h2 style="font-size:24px">${esc(PL[zSel])}</h2>${zExtra()}${P.adm()?`<div class="btnrow" style="margin:6px 0">${isCollo(zSel)?"":'<button class="sm" id="zMod">Modifica</button>'}<button class="sm" id="zDel" style="border-color:var(--sca);color:var(--sca)">${isCollo(zSel)?"Elimina collo":"Elimina zona"}</button></div><div id="zModBox"></div><div id="zDelBox"></div>`:""}
+ <p class="note" style="margin:4px 0 12px">${r.length?`${r.length} ${r.length===1?"articolo":"articoli"} · ${Object.entries(tot).map(([u,qq])=>fmt(qq)+" "+esc(u)).join(" · ")}`:isCollo(zSel)?"Nessun articolo sfuso in questo collo.":"Zona vuota: nessuna giacenza registrata qui."}</p>
  ${r.length?`<ul class="list">${r.map(({a,q:qq})=>`<li><button class="it${a.foto?" wf":""}" data-za="${esc(a.id)}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,form(a),a.fin].filter(Boolean).join(" · "))}</span></span><span class="q">${fmt(qq)} ${esc(umL(a.um))}<small>in questa zona</small></span></button></li>`).join("")}</ul>`:""}`}
 
 /* ---------- movimenti e registro ---------- */
@@ -1212,22 +1237,22 @@ async function ePdf(prova){const B=$("ePdf"),E=$("eErr");E.textContent="";const 
  try{const L=await pdfLibs();const d=new jspdf.jsPDF({unit:"mm",format:"a4"});const per=F.c*F.r;let pos=prova?0:eStart-1;
   for(const it of items){if(pos>=per){d.addPage();pos=0}const c=pos%F.c,r=Math.floor(pos/F.c),x=F.x+c*F.px+(+cal.x||0),y=F.y+r*F.py+(+cal.y||0);
    if(it[0]==="p"){d.setDrawColor(150);d.setLineWidth(.2);d.roundedRect(x,y,F.w,F.h,1.5,1.5,"S");d.setFontSize(7);d.setTextColor(120);d.text("prova "+(pos+1),x+2,y+4)}
-   else if(it[0]==="a")lblArt(d,x,y,it[1],L);else if(it[0]==="z")lblBig(d,x,y,"ZONA",it[2],urlZona(it[1]),"Magazzino PDR",L);else lblBig(d,x,y,"CASSA",nCassa(it[1]),urlCassa(nCassa(it[1])),"Scansiona per vedere il contenuto",L);
+   else if(it[0]==="a")lblArt(d,x,y,it[1],L);else if(it[0]==="z")lblBig(d,x,y,"ZONA",it[2],urlZona(it[1]),"Magazzino PDR",L);else lblBig(d,x,y,"COLLO",nCassa(it[1]),urlCassa(nCassa(it[1])),"Scansiona per vedere il contenuto",L);
    pos++}
   if(!prova&&eTipo==="casse")lsSet("pdr.ultimaCassa",Math.max(lsGet("pdr.ultimaCassa",0),+$("eA").value));
-  const nome=prova?"Foglio di prova":eTipo==="articoli"?"Etichette articoli":eTipo==="zone"?"Etichette zone":"Etichette casse "+nCassa($("eDa").value)+"-"+nCassa($("eA").value);
+  const nome=prova?"Foglio di prova":eTipo==="articoli"?"Etichette articoli":eTipo==="zone"?"Etichette zone":"Etichette colli "+nCassa($("eDa").value)+"-"+nCassa($("eA").value);
   const blob=d.output("blob"),u=URL.createObjectURL(blob),w=open(u,"_blank");if(!w){const l=document.createElement("a");l.href=u;l.download=nome+".pdf";l.click()}
   toast(prova?"Foglio di prova pronto: stampalo su carta normale al 100% e appoggialo su un foglio di etichette":"PDF pronto: stampa al 100% (senza adattare alla pagina)")}
  catch(e){E.textContent="PDF non creato: "+errMsg(e)}finally{B.disabled=false;B.textContent=old}}
 function etichette(){if(!P.etic())return;if(!P.staff())eTipo="articoli";const F=eFoglio(),per=F.c*F.r;if(eStart>per)eStart=1;
- $("eseg").hidden=!P.staff();$("eseg").innerHTML=[["articoli","Articoli"],["zone","Zone"],["casse","Casse"]].map(([k,l])=>`<button data-et="${k}" aria-pressed="${k===eTipo}">${l}</button>`).join("");
+ $("eseg").hidden=!P.staff();$("eseg").innerHTML=[["articoli","Articoli"],["zone","Zone"],["casse","Colli"]].map(([k,l])=>`<button data-et="${k}" aria-pressed="${k===eTipo}">${l}</button>`).join("");
  $("eFmt").textContent=F.nome;let h="";
  if(eTipo==="articoli"){const qq=eQ.toLowerCase().split(/\s+/).filter(Boolean);const L=ARTS.filter(a=>qq.every(w=>[a.n,a.cod,a.cod_sito,a.mat].join(" ").toLowerCase().includes(w))).slice(0,qq.length?80:0);
   h=`<input id="eQ" type="search" placeholder="Cerca articolo da aggiungere (nome o codice)" value="${esc(eQ)}" autocomplete="off">
   ${L.length?`<ul class="elist">${L.map(a=>`<li><button data-ea="${esc(a.id)}">${esc(a.cod||"—")} <span class="note">${esc(a.n)}</span></button></li>`).join("")}</ul>`:""}
   <h3 style="margin:14px 0 6px">Da stampare</h3>${eSel.size?`<table class="stack"><tbody>${[...eSel].map(([id,n])=>{const a=ARTS.find(x=>x.id===id);return a?`<tr><td><b>${esc(a.cod||"—")}</b><br><span class="note">${esc(a.n)}</span></td><td style="white-space:nowrap"><label class="note" for="ec_${esc(id)}">copie</label> <input id="ec_${esc(id)}" class="ecop" data-ec="${esc(id)}" inputmode="numeric" value="${n}" style="width:64px"> <button class="sm" data-ex="${esc(id)}" aria-label="Togli">×</button></td></tr>`:""}).join("")}</tbody></table>`:'<p class="note">Cerca un articolo e toccalo per aggiungerlo. Dalla scheda di un articolo c\'è anche il pulsante «Etichette».</p>'}`}
- else if(eTipo==="zone"){h=`<div class="btnrow"><button class="sm" id="eZall">Tutte</button><button class="sm" id="eZnone">Nessuna</button></div><div class="ezone">${GRUPPI.map(([g,f])=>{const zs=POS.filter(([k])=>f(k));return zs.length?`<h3>${esc(g)}</h3><div class="chips" style="flex-wrap:wrap;overflow:visible">${zs.map(([k,l])=>`<button data-ez="${esc(k)}" aria-pressed="${eZone.has(k)}">${esc(l)}</button>`).join("")}</div>`:""}).join("")}</div>`}
- else{const u=lsGet("pdr.ultimaCassa",0);h=`<p class="note">Le casse si stampano come numeri in serie: la cassa prende vita la prima volta che la scansioni in una zona. ${u?`Ultimo numero stampato da questo dispositivo: <b>${nCassa(u)}</b>.`:""}</p>
+ else if(eTipo==="zone"){h=`<div class="btnrow"><button class="sm" id="eZall">Tutte</button><button class="sm" id="eZnone">Nessuna</button></div><div class="ezone">${GRUPPI.map(([g,f])=>{const zs=POS.filter(([k])=>f(k)&&!isCollo(k));return zs.length?`<h3>${esc(g)}</h3><div class="chips" style="flex-wrap:wrap;overflow:visible">${zs.map(([k,l])=>`<button data-ez="${esc(k)}" aria-pressed="${eZone.has(k)}">${esc(l)}</button>`).join("")}</div>`:""}).join("")}</div>`}
+ else{const u=lsGet("pdr.ultimaCassa",0);h=`<p class="note">I colli (casse, pallet, legacci, pacchi, scatole) si stampano come numeri in serie: il collo prende vita la prima volta che lo scansioni (in inventario o dalla scansione: scegli tipo e posizione). ${u?`Ultimo numero stampato da questo dispositivo: <b>${nCassa(u)}</b>.`:""}</p>
   <div class="row2"><div><label for="eDa">Dal numero</label><input id="eDa" inputmode="numeric" value="${u+1}"></div><div><label for="eA">Al numero</label><input id="eA" inputmode="numeric" value="${u+F.c*F.r}"></div></div>`}
  $("eBody").innerHTML=h;
 eAgg();
@@ -1251,11 +1276,11 @@ $("ePdf").onclick=()=>ePdf(false);$("eProva").onclick=()=>ePdf(true);
 let SC=null; // {stream,timer,cb,last,lastT}
 function leggiCodice(txt){const t=String(txt||"").trim();if(!t)return null;
  const h=t.indexOf("#/");if(h>=0){const [path]=t.slice(h+2).split("?");const p=path.split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
-  if(p[0]==="articoli"&&p[1])return{k:"art",id:p[1]};if(p[0]==="zone"&&p[1])return{k:"zona",cod:p[1]};if(p[0]==="casse"&&p[1])return{k:"cassa",n:p[1].padStart(4,"0")};if(p[0]==="imp"&&p[1])return{k:"imp",n:p[1]};
+  if(p[0]==="articoli"&&p[1])return{k:"art",id:p[1]};if(p[0]==="zone"&&p[1])return{k:"zona",cod:p[1]};if((p[0]==="casse"||p[0]==="colli")&&p[1])return{k:"cassa",n:p[1].padStart(4,"0")};if(p[0]==="imp"&&p[1])return{k:"imp",n:p[1]};
   return{k:"link",hash:"#/"+t.slice(h+2)}}
  const m=t.match(/[?&]a=([^&#]+)/);if(m)return{k:"art",id:decodeURIComponent(m[1])};
  const u=t.toUpperCase().replace(/\s+/g," ");
- const cm=u.match(/^(?:CASSA\s*|C)?(\d{1,4})$/);if(cm)return{k:"cassa",n:cm[1].padStart(4,"0")};
+ const cm=u.match(/^(?:(?:CASSA|COLLO|PALLET|LEGACCIO|PACCO|SCATOLA)\s*|C)?(\d{1,6})$/);if(cm)return{k:"cassa",n:cm[1].padStart(4,"0")};
  const a=ARTS.find(x=>String(x.cod||"").toUpperCase()===u)||ARTS.find(x=>String(x.cod_sito||"").toUpperCase()===u);if(a)return{k:"art",id:a.id};
  const z=POS.find(([k,l])=>k===u.replace(/[ #-]/g,"_")||String(l).toUpperCase()===u);if(z)return{k:"zona",cod:z[0]};
  return{k:"?",t}}
@@ -1263,7 +1288,7 @@ const cassaCod=n=>"C"+n;
 function apriCodice(c){if(!c)return;
  if(c.k==="art"){if(!ARTS.some(a=>a.id===c.id)){toast("Articolo non trovato");return}location.hash="#/articoli/"+encodeURIComponent(c.id)}
  else if(c.k==="zona"){if(PL[c.cod]==null){toast("Zona "+c.cod+" non trovata");return}location.hash="#/zone/"+encodeURIComponent(c.cod)}
- else if(c.k==="cassa"){if(PL[cassaCod(c.n)]==null){toast("La cassa "+c.n+" non è ancora registrata: si registra la prima volta che la conti in una zona");return}location.hash="#/zone/"+cassaCod(c.n)}
+ else if(c.k==="cassa"){if(PL[cassaCod(c.n)]==null){if(P.staff()){nuovoCollo(String(+c.n));toast("Collo "+c.n+" nuovo: scegli tipo e posizione")}else toast("Il collo "+c.n+" non è ancora registrato");return}location.hash="#/zone/"+cassaCod(c.n)}
  else if(c.k==="link")location.hash=c.hash;
  else toast("Codice non riconosciuto: "+c.t)}
 async function scanApri(cb,titolo){const o=$("scan");o.hidden=false;$("scanT").textContent=titolo||"Inquadra il QR";$("scanM").value="";$("scanR").textContent="";$("scanE").textContent="";
@@ -1290,9 +1315,28 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&SC)scanChiudi()});
 /* ---------- inventario per zona ---------- */
 let CONTE=[],CRIGHE=[],iZona=null,iCassa=null,iForm=null,iOpen=null,iChiudi=false;
 const zRow=c=>ZONE.find(z=>z.cod===c);
-const isCassa=c=>zRow(c)?.tipo==="cassa";
-const casseIn=z=>ZONE.filter(x=>x.tipo==="cassa"&&x.dentro===z);
-const posDi=z=>[z,...casseIn(z).map(c=>c.cod)];
+const TIPICOLLO=[["cassa","Cassa"],["pallet","Pallet"],["legaccio","Legaccio"],["pacco","Pacco"],["scatola","Scatola"]];
+const tipoL=t=>(TIPICOLLO.find(x=>x[0]===t)||["","Collo"])[1];
+const isCollo=c=>{const t=zRow(c)?.tipo;return !!t&&t!=="zona"};
+const isCassa=isCollo;
+const casseIn=z=>ZONE.filter(x=>x.tipo!=="zona"&&x.dentro===z);
+const discend=c=>{const r=[],seen=new Set();const go=k=>casseIn(k).forEach(x=>{if(seen.has(x.cod))return;seen.add(x.cod);r.push(x);go(x.cod)});go(c);return r};
+const posDi=z=>[z,...discend(z).map(c=>c.cod)];
+const zonaDiF=c=>{let k=c,n=0;while(isCollo(k)&&zRow(k).dentro&&n++<12)k=zRow(k).dentro;return k};
+/* imballi standard: quantità in unità dell'articolo */
+const umU=a=>String(a.um||"").toUpperCase();
+function m2Pacco(a){const c=Array.isArray(a.comp)?a.comp:null;if(!c||!c.length)return null;return c.reduce((s,[n,l,h])=>s+(+n)*(+l)*(+h)/1e4,0)}
+function imbQ(a,lv){if(!lv||!(+lv.q>0))return null;if(lv.u==="um")return +lv.q;return pzToQ(a,+lv.q)}
+const imbDi=(a,tipo)=>(Array.isArray(a.imb)?a.imb:[]).find(x=>x.tipo===tipo)||null;
+function m2Di(a,q){const u=umU(a);if(u==="M2")return q;if(u==="PAC"){const m=m2Pacco(a);return m!=null?q*m:null}if(u==="PZ"&&dimOk(a))return q*(+a.L)*(+a.H)/1e4;return null}
+function kgDi(a,q){const w=pesoA(a);if(!w)return null;const m=m2Di(a,q);return m!=null?m*w.m2:null}
+function imbTxt(a,lv){const q=imbQ(a,lv);if(q==null)return "";const m=m2Di(a,q),k=kgDi(a,q);
+ return `${tipoL(lv.tipo)} da ${fmt(+lv.q)} ${lv.u==="um"?esc(umL(a.um)):"pz"}${umU(a)!=="PZ"&&lv.u!=="um"?` = ${fmt(q)} ${esc(umL(a.um))}`:""}${m!=null&&umU(a)!=="M2"?` · ${fmt(Math.round(m*100)/100)} m²`:""}${k!=null?` · ${kg(k)} kg`:""}`}
+/* colli dove si trova l'articolo: standard o personalizzati */
+function colliArt(a){const L=Object.entries(a.g||{}).filter(([k,v])=>+v&&isCollo(k)).map(([k,v])=>{const z=zRow(k),lv=imbDi(a,z.tipo),sq=imbQ(a,lv);return{k,z,q:+v,std:sq!=null&&r6(sq)===r6(+v)}});
+ const sf=Object.entries(a.g||{}).filter(([k,v])=>+v&&!isCollo(k)).reduce((s,[,v])=>s+(+v),0);return{L,sf}}
+function colliH(a){const{L,sf}=colliArt(a);if(!L.length)return "";const g={};L.forEach(x=>{const k=x.z.tipo+"|"+(x.std?"s":fmt(x.q));(g[k]=g[k]||{t:x.z.tipo,std:x.std,q:x.q,n:0}).n++});
+ return Object.values(g).map(x=>`${x.n} ${(x.n===1?{cassa:"cassa",pallet:"pallet",legaccio:"legaccio",pacco:"pacco",scatola:"scatola"}:{cassa:"casse",pallet:"pallet",legaccio:"legacci",pacco:"pacchi",scatola:"scatole"})[x.t]||"colli"} ${x.std?"standard":"da "+fmt(x.q)+" "+esc(umL(a.um))}`).join(", ")+(sf?`, sfusi ${fmt(sf)} ${esc(umL(a.um))}`:"")}
 const contaDi=z=>CONTE.find(c=>c.zona===z);
 const nomeP=p=>zRow(p)?.nome||p;
 /* come si conta un articolo */
@@ -1310,7 +1354,7 @@ function righeZona(z){const at=attesi(z),ct=contati(z),m=new Map();
  ct.forEach((o,k)=>{const a=ARTS.find(x=>x.id===o.art);if(!a)return;const e=m.get(k)||{a,pos:o.pos,att:0,cnt:0,righe:[]};e.cnt=o.q;e.righe=o.righe;m.set(k,e)});
  return [...m.values()].sort((x,y)=>String(x.a.n).localeCompare(String(y.a.n),"it"))}
 async function irpc(fn,args){const{data,error}=await sb.rpc(fn,args);if(error)throw error;return data}
-function inventario(){if(!P.staff())return;const zs=ZONE.filter(z=>z.tipo!=="cassa"),ch=zs.filter(z=>contaDi(z.cod)?.stato==="chiusa").length;
+function inventario(){if(!P.staff())return;const zs=ZONE.filter(z=>z.tipo==="zona"),ch=zs.filter(z=>contaDi(z.cod)?.stato==="chiusa").length;
  $("iProg").innerHTML=`<b>${ch}</b> zone contate su ${zs.length}<div class="iprog"><i style="width:${zs.length?ch/zs.length*100:0}%"></i></div>`;
  $("iZone").innerHTML=GRUPPI.map(([g,f])=>{const L=zs.filter(z=>f(z.cod));if(!L.length)return"";return `<h3>${esc(g)}</h3><div class="izg">${L.map(z=>{const c=contaDi(z.cod),st=c?.stato==="chiusa"?"ok":c?"wip":"";
   return `<button data-iz="${esc(z.cod)}" class="iz ${st}" aria-current="${z.cod===iZona}"><b>${esc(z.nome)}</b><small>${c?.stato==="chiusa"?"contata ✓":c?"in conta · "+esc(c.chi||""):"da contare"}</small></button>`}).join("")}</div>`}).join("");
@@ -1323,12 +1367,14 @@ function izona(){const el=$("iR");if(!iZona||!zRow(iZona)){el.innerHTML=`<p clas
   <p class="note">Durante la conta, carichi e scarichi in questa zona sono bloccati.</p>`;el.innerHTML=h;return}
  h+=`<p class="note" style="margin:2px 0 10px">Aperta da ${esc(c.chi||"")} ${when(c.aperta_il)} · carichi e scarichi qui sono bloccati.</p>`;
  if(iCassa){const cz=zRow(iCassa),RC=R.filter(r=>r.pos===iCassa);
-  h+=`<div class="icassa"><div class="hrow"><h3 style="margin:0">${esc(cz?.nome||iCassa)}</h3><button class="sm" id="iCassaOk">Cassa contata</button></div>
-  ${RC.length?RC.map(r=>irow(r)).join(""):'<p class="note">Cassa vuota secondo l\'app: aggiungi gli articoli che contiene.</p>'}
-  <div class="btns2"><button class="go alt" id="iAddA">+ Articolo nella cassa</button><button class="go alt" id="iScan">Scansiona</button></div></div>`}
+  const sub=casseIn(iCassa);
+  h+=`<div class="icassa"><div class="hrow"><h3 style="margin:0">${esc(cz?.nome||iCassa)}</h3><button class="sm" id="iCassaOk">${cz?.dentro&&isCollo(cz.dentro)?"Fatto: torna a "+esc(nomeP(cz.dentro)):"Collo contato"}</button></div>
+  ${sub.length?`<h3>Colli dentro (${sub.length})</h3>${sub.map(x=>{const rr=R.filter(r=>r.pos===x.cod),fatto=rr.some(r=>r.righe.length);return `<button class="irow ${fatto?"ok":""}" data-ic="${esc(x.cod)}"><span><b>${esc(x.nome)}</b><br><span class="note">${rr.length} ${rr.length===1?"articolo":"articoli"}</span></span><span class="q">${fatto?"contato ✓":"da contare"}</span></button>`}).join("")}`:""}
+  ${RC.length?RC.map(r=>irow(r)).join(""):(sub.length?"":'<p class="note">Collo vuoto secondo l\'app: aggiungi gli articoli che contiene o scansiona i colli che ci sono dentro.</p>')}
+  <div class="btns2"><button class="go alt" id="iAddA">+ Articolo</button><button class="go alt" id="iScan">Scansiona</button></div></div>`}
  else{const dir=R.filter(r=>r.pos===iZona),cs=casseIn(iZona);
   h+=`<div class="btns2"><button class="go" id="iScan">Scansiona</button><button class="go alt" id="iAddA">+ Articolo</button></div>
-  ${cs.length?`<h3>Casse (${cs.length})</h3>${cs.map(x=>{const rr=R.filter(r=>r.pos===x.cod),fatto=rr.some(r=>r.righe.length);return `<button class="irow ${fatto?"ok":""}" data-ic="${esc(x.cod)}"><span><b>${esc(x.nome)}</b><br><span class="note">${rr.length} ${rr.length===1?"articolo":"articoli"}</span></span><span class="q">${fatto?"contata ✓":"da contare"}</span></button>`}).join("")}`:""}
+  ${cs.length?`<h3>Colli (${cs.length})</h3>${cs.map(x=>{const rr=R.filter(r=>r.pos===x.cod),fatto=rr.some(r=>r.righe.length);return `<button class="irow ${fatto?"ok":""}" data-ic="${esc(x.cod)}"><span><b>${esc(x.nome)}</b><br><span class="note">${rr.length} ${rr.length===1?"articolo":"articoli"}</span></span><span class="q">${fatto?"contato ✓":"da contare"}</span></button>`}).join("")}`:""}
   <h3>Articoli (${dir.length})</h3>${dir.length?dir.map(r=>irow(r)).join(""):'<p class="note">Nessun articolo sfuso in questa zona secondo l\'app.</p>'}
   <button class="go k" id="iChiudi">Chiudi zona</button>`}
  h+=`<div id="iBox"></div>`;el.innerHTML=h;if(iForm)iFormDraw();if(iChiudi)iChiudiDraw()}
@@ -1338,6 +1384,7 @@ function irow(r){const u=esc(umL(r.a.um)),k=r.a.id+"|"+r.pos,cls=r.righe.length?
 /* modulo di conteggio */
 function iFormApri(a,pos){iForm={a,pos};iChiudi=false;izona();$("iBox").scrollIntoView({behavior:"smooth",block:"center"})}
 function iFormDraw(){const {a,pos}=iForm,m=modoConta(a),u=esc(umL(a.um)),pp=pzPacco(a,pos);let h=`<div class="ibox"><b>${esc(a.n)}</b><p class="note" style="margin:2px 0 8px">${esc(a.cod||"")} · in ${esc(nomeP(pos))}</p>`;
+ {const z=zRow(pos),lv=z&&z.tipo!=="zona"?imbDi(a,z.tipo):null,sq=imbQ(a,lv);if(sq!=null)h+=`<div class="seg2"><button class="go" id="fStd" data-q="${sq}" data-pz="${lv.u==="um"?"":lv.q}">${esc(tipoL(z.tipo))} standard · ${fmt(+lv.q)} ${lv.u==="um"?u:"pz"}</button></div><p class="note" style="margin:4px 0 8px">Se non è piena, scrivi sotto quanto contiene.</p>`}
  if(m==="pacchi"){const area=(+a.L)*(+a.H)/10000;h+=`<p class="note" style="margin:0 0 6px">${fmt(+a.L)}×${fmt(+a.H)} cm = ${fmt(area)} m² al pezzo</p><div class="icalc"><div><label for="fPa">Pacchi</label><input id="fPa" inputmode="numeric" value="0"></div><b>×</b><div><label for="fPp">Pezzi per pacco</label><input id="fPp" inputmode="numeric" value="${pp||""}"></div><b>+</b><div><label for="fSf">Sfusi</label><input id="fSf" inputmode="numeric" value="0"></div></div>`}
  else if(m==="scatola"){h+=pp?`<div class="seg2"><button class="go" id="fPiena">Scatola piena · ${fmt(pp)}</button></div><label for="fPz">Scatola aperta: quanti ne restano</label><input id="fPz" inputmode="numeric" placeholder="es. 7">`:
   `<label for="fPp">Quanti pezzi (o fogli) in una scatola piena?</label><input id="fPp" inputmode="numeric" placeholder="es. 11"><p class="note">Lo scrivo nella scheda dell'articolo: le prossime volte la scatola piena è già proposta.</p><label for="fPz">Pezzi in questa scatola (vuoto = piena)</label><input id="fPz" inputmode="numeric">`}
@@ -1351,6 +1398,9 @@ function iFormCalc(){if(!iForm||!$("fRes"))return null;const {a,pos}=iForm,m=mod
  else if(m==="scatola"){const pp=nIn("fPp")??pzPacco(a,pos),x=nIn("fPz");pz=x==null?pp:x;q=pz==null?null:pzToQ(a,pz);det={scatola:x==null?"piena":"aperta",pzscatola:pp}}
  else if(m==="m2"){q=nIn("fQ");det={m2:true}}else{pz=nIn("fPz");q=pz==null?null:pzToQ(a,pz)}
  $("fRes").textContent=q==null||isNaN(q)?"":(pz!=null&&String(a.um).toUpperCase()!=="PZ"?`${fmt(pz)} pezzi = `:"")+`${fmt(q)} ${u}`;return{q,pz,det}}
+async function iFormStd(b){const {a,pos}=iForm,q=+b.dataset.q,pz=b.dataset.pz?+b.dataset.pz:null;b.disabled=true;
+ try{const id=await irpc("op_conta_riga",{p_zona:iZona,p_pos:pos,p_art:a.id,p_q:r6(q),p_pz:pz,p_det:{collo:"standard"}});CRIGHE.push({id,zona:iZona,pos,art:a.id,q:r6(q),pz,det:{collo:"standard"},chi:MYNAME,ts:new Date().toISOString()});
+  toast(`${a.n}: +${fmt(q)} ${umL(a.um)}`);iForm=null;izona()}catch(e){$("fErr").textContent=errMsg(e);b.disabled=false}}
 async function iFormOk(piena){const {a,pos}=iForm,m=modoConta(a),E=$("fErr");E.textContent="";
  if(piena&&$("fPz"))$("fPz").value="";const v=iFormCalc();if(!v||v.q==null||isNaN(v.q)||v.q<0){E.textContent="Controlla i numeri.";return}
  const pp=nIn("fPp");
@@ -1363,7 +1413,7 @@ async function iFormOk(piena){const {a,pos}=iForm,m=modoConta(a),E=$("fErr");E.t
 /* scansione dentro la zona */
 function iScanCb(c){if(!c)return true;
  if(c.k==="zona"){if(c.cod===iZona){scanMsg("Sei già in "+nomeP(c.cod));return true}iZona=c.cod;iCassa=null;iForm=null;inventario();return false}
- if(c.k==="cassa"){(async()=>{try{const cod=await irpc("op_cassa",{p_n:c.n,p_zona:iZona});await loadAll();iCassa=cod;iForm=null;izona()}catch(e){toast(errMsg(e))}})();return false}
+ if(c.k==="cassa"){(async()=>{try{const cod=await irpc("op_collo",{p_n:c.n,p_tipo:null,p_dove:iCassa||iZona});await loadAll();iCassa=cod;iForm=null;izona()}catch(e){toast(errMsg(e))}})();return false}
  if(c.k==="art"){const a=ARTS.find(x=>x.id===c.id);if(!a){scanMsg("Articolo non trovato",false);return true}const pos=iCassa||iZona;
   if(modoConta(a)==="singolo"){(async()=>{try{const id=await irpc("op_conta_riga",{p_zona:iZona,p_pos:pos,p_art:a.id,p_q:pzToQ(a,1),p_pz:1});CRIGHE.push({id,zona:iZona,pos,art:a.id,q:pzToQ(a,1),pz:1,chi:MYNAME});
    const tot=contati(iZona).get(a.id+"|"+pos)?.q||0;scanMsg(`${a.n} +1 · contati ${fmt(tot)} ${umL(a.um)}`);izona()}catch(e){scanMsg(errMsg(e),false)}})();return true}
@@ -1398,14 +1448,14 @@ $("iR").addEventListener("click",async e=>{const t=e.target;let b;
  if(t.closest("#iApri")){t.closest("#iApri").disabled=true;try{await irpc("op_conta_apri",{p_zona:iZona});await loadAll()}catch(er){toast(errMsg(er))}return}
  if(t.closest("#iFoglio")){iFoglio();return}
  if(t.closest("#iScan")){iForm=null;scanApri(iScanCb,iCassa?"Scansiona gli articoli della "+nomeP(iCassa):"Scansiona casse, scatole e pezzi");return}
- if(t.closest("#iCassaOk")){iCassa=null;iForm=null;izona();return}
+ if(t.closest("#iCassaOk")){const cz=zRow(iCassa);iCassa=cz?.dentro&&isCollo(cz.dentro)?cz.dentro:null;iForm=null;izona();return}
  if(t.closest("#iAddA")){iCerca();return}
  if(b=t.closest("[data-ic]")){iCassa=b.dataset.ic;iForm=null;izona();return}
  if(b=t.closest("[data-io]")){iOpen=iOpen===b.dataset.io?null:b.dataset.io;izona();return}
  if(b=t.closest("[data-iadd]")){const [id,pos]=b.dataset.iadd.split("|");const a=ARTS.find(x=>x.id===id);if(a)iFormApri(a,pos);return}
  if(b=t.closest("[data-idel]")){try{await irpc("op_conta_togli",{p_id:+b.dataset.idel});CRIGHE=CRIGHE.filter(r=>r.id!=b.dataset.idel);izona()}catch(er){toast(errMsg(er))}return}
  if(b=t.closest("[data-isel]")){const a=ARTS.find(x=>x.id===b.dataset.isel);if(a)iFormApri(a,iCassa||iZona);return}
- if(t.closest("#fOk")){iFormOk(false);return}if(t.closest("#fPiena")){iFormOk(true);return}if(t.closest("#fNo")){iForm=null;izona();return}
+ if(t.closest("#fOk")){iFormOk(false);return}if(t.closest("#fPiena")){iFormOk(true);return}if(t.closest("#fStd")){iFormStd(t.closest("#fStd"));return}if(t.closest("#fNo")){iForm=null;izona();return}
  if(t.closest("#iChiudi")){iForm=null;iChiudi=true;izona();$("iBox").scrollIntoView({behavior:"smooth",block:"center"});return}
  if(t.closest("#cNo")){iChiudi=false;izona();return}if(t.closest("#cOk")){iChiudiOk();return}
  if(t.closest("#cAnn")){if(!confirmBox("cAnn","Annullare la conta? Le scansioni fatte si perdono e le giacenze restano come prima."))return;try{await irpc("op_conta_annulla",{p_zona:iZona});iChiudi=false;await loadAll()}catch(er){toast(errMsg(er))}return}});
@@ -1536,12 +1586,15 @@ $("matF").addEventListener("click",e=>{const t=e.target;if(t.closest("[data-gof]
  const a=t.closest("[data-ma]");if(a){posSel="";apri(a.dataset.ma)}});
 $("matF").addEventListener("change",e=>{if(e.target.matches("[data-mup]")&&e.target.files?.[0])upFotoMat(e.target.files[0])});
 $("zones").addEventListener("click",e=>{const b=e.target.closest("[data-z]");if(!b)return;zSel=b.dataset.z;zones();if(innerWidth<900){$("zL").hidden=true;scrollTo(0,0)}});
-$("zAdd").addEventListener("click",nuovaZona);
+$("zAdd").addEventListener("click",nuovaZona);$("cAdd").addEventListener("click",()=>nuovoCollo(""));
+$("zNew").addEventListener("click",e=>{if(e.target.closest("#cOk2"))nuovoColloOk();if(e.target.closest("#cNo2"))$("zNew").innerHTML=""});
 $("zNew").addEventListener("click",e=>{if(e.target.closest("#zOk"))nuovaZonaOk();if(e.target.closest("#zNo"))$("zNew").innerHTML=""});
 $("zNew").addEventListener("change",e=>{if(e.target.id==="zG")$("zGN").hidden=e.target.value!=="__new"});
 $("zR").addEventListener("change",e=>{if(e.target.id==="zmG")$("zmGN").hidden=e.target.value!=="__new"});
 $("zR").addEventListener("click",e=>{if(e.target.closest("#zMod")){modZona();return}if(e.target.closest("#zmOk")){modZonaOk();return}if(e.target.closest("#zmNo")){$("zModBox").innerHTML="";return}if(e.target.closest("#zDel")){eliminaZona();return}if(e.target.closest("#zDelNo")){$("zDelBox").innerHTML="";return}if(e.target.closest("#zDelOk")){eliminaZonaOk();return}
- if(e.target.closest("#zCsOk")){const d=$("zCs").value;if(!d){toast("Scegli la zona");return}rpc("op_cassa",{p_n:zSel.replace(/^C/,""),p_zona:d},"Cassa spostata");return}
+ if(e.target.closest("#zCsOk")){const d=$("zCs").value;if(!d){toast("Scegli dove spostarlo");return}rpc("op_collo",{p_n:zSel.replace(/^C/,""),p_tipo:null,p_dove:d},"Collo spostato");return}
+ if(e.target.closest("#zCtOk")){rpc("op_collo",{p_n:zSel.replace(/^C/,""),p_tipo:$("zCt").value,p_dove:null},"Tipo cambiato");return}
+ if(e.target.closest("#cOk2")){nuovoColloOk();return}if(e.target.closest("#cNo2")){$("zNew").innerHTML="";return}
  if(e.target.closest("#zbk")){$("zL").hidden=false;zSel=null;zones();$("zR").innerHTML="";return}
  const b=e.target.closest("[data-za]");if(!b)return;posSel=zSel;tipo=P.staff()?"scarico":tipo;apri(b.dataset.za)});
 $("ords").addEventListener("click",e=>{const r=e.target.closest("[data-oo]");if(r){posSel="";apri(r.dataset.oo)}});

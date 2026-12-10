@@ -370,6 +370,8 @@ nav button.fuori{display:none!important}
  body.consez .fab{bottom:calc(78px + env(safe-area-inset-bottom))}
 }
 @media print{#sez{display:none!important}}
+.imbbox{border:1px dashed var(--trav);border-radius:6px;padding:10px 12px;margin:12px 0}.imbr{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;margin:4px 0}
+.pill.ok{background:light-dark(#e3f1e5,#1e3323);color:light-dark(#24692F,#8fd19a)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header>
  <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div><div class="kp" id="kp"><span>Collegamento in corso…</span></div></div>
@@ -432,7 +434,7 @@ nav button.fuori{display:none!important}
  <section class="card" id="gF"></section>
 </main>
 <main id="vZ" class="two" hidden>
- <section id="zL"><div class="top"><input id="qz" type="search" placeholder="Cerca zona (es. H03, LOGGIA)" aria-label="Cerca zona"><button class="sm" id="zAdd" hidden>+ Zona</button></div><div id="zNew"></div><p class="note" id="cntZ"></p><div id="zones"></div></section>
+ <section id="zL"><div class="top"><input id="qz" type="search" placeholder="Cerca zona (es. H03, LOGGIA)" aria-label="Cerca zona"><button class="sm" id="cAdd" hidden>+ Collo</button><button class="sm" id="zAdd" hidden>+ Zona</button></div><div id="zNew"></div><p class="note" id="cntZ"></p><div id="zones"></div></section>
  <section class="card" id="zR"><h2 style="font-size:20px">Seleziona una zona</h2><p class="note">Tocca una zona per vedere gli articoli che ci sono fisicamente, con le quantità.</p></section>
 </main>
 <main id="vO" hidden><section class="card"><h2 style="font-size:22px">Merce in arrivo</h2><p class="note" id="cntO" style="margin:4px 0 10px"></p>
@@ -496,5 +498,5 @@ nav button.fuori{display:none!important}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=peso1"></script>
+<script src="app.js?v=colli1"></script>
 </body></html>
