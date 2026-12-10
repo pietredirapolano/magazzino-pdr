@@ -36,7 +36,7 @@ const lt2=t=>t==="riv"&&rivNome()?"Rivenditore "+rivNome():LT2[t];
 let COD=[],kTipo="finitura",kSel=null;
 let opOpen=false,sel=null,filt="",tipo="carico",posSel="",edit=false,matSel=null,zSel=null,busy=false;
 const P={ops:()=>({admin:["carico","scarico","impegnativa","ordine","conta"],pdr:["carico","scarico","impegnativa","ordine","conta"],agente:["impegnativa"]}[RR()]||[]),
- staff:()=>RR()==="admin"||RR()==="pdr",code:()=>RR()==="admin",imp:()=>["admin","pdr","agente"].includes(RR()),adm:()=>RR()==="admin",utenti:()=>RR()==="admin"||RR()==="pdr"};
+ staff:()=>RR()==="admin"||RR()==="pdr",code:()=>RR()==="admin",imp:()=>["admin","pdr","agente"].includes(RR()),etic:()=>["admin","pdr","agente"].includes(RR()),adm:()=>RR()==="admin",utenti:()=>RR()==="admin"||RR()==="pdr"};
 
 const fis=a=>Object.values(a.g||{}).reduce((s,v)=>s+(+v||0),0);
 const fisFI=a=>Object.entries(a.g||{}).reduce((s,[k,v])=>s+(k==="TIVOLI"?0:+v||0),0);
@@ -420,7 +420,7 @@ function detail0(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("c
  const needPos=tipo!=="impegnativa"&&tipo!=="ordine";
  const imps=impsOf(a),ords=ordsOf(a),oggi=isoOggi();
  $("colR").innerHTML=`<div class="card"><button class="sm back" id="bk">← Elenco</button>
- <div class="hrow"><h2 style="font-size:24px">${esc(a.n)}</h2><span class="hbtn">${P.staff()?'<button class="sm shr" data-lbl title="Stampa le etichette di questo articolo">Etichette</button>':""}<button class="sm shr" data-share title="Condividi il link di questa scheda">Condividi</button></span></div>
+ <div class="hrow"><h2 style="font-size:24px">${esc(a.n)}</h2><span class="hbtn">${P.etic()?'<button class="sm shr" data-lbl title="Stampa le etichette di questo articolo">Etichette</button>':""}<button class="sm shr" data-share title="Condividi il link di questa scheda">Condividi</button></span></div>
  ${scheda(a)}
  ${P.staff()?`<div class="tot"><div>Fisico<b>${fmt(fis(a))} ${u}</b></div><div>Impegnato<b>${fmt(impT(a))} ${u}</b></div><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div><div>Ordinato<b>${fmt(ordT(a))} ${u}</b></div></div>`:`<div class="tot" style="grid-template-columns:minmax(0,1fr)"><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div></div>`}
  ${ordT(a)&&P.staff()?`<p class="note" style="margin:-6px 0 12px">Con gli ordini in arrivo: <b>${fmt(disp(a)+ordT(a))} ${u}</b> disponibili, primo arrivo previsto il ${esc(dtL(prossimo(a)))}.</p>`:""}
@@ -1157,8 +1157,8 @@ async function ePdf(prova){const B=$("ePdf"),E=$("eErr");E.textContent="";const 
   const blob=d.output("blob"),u=URL.createObjectURL(blob),w=open(u,"_blank");if(!w){const l=document.createElement("a");l.href=u;l.download=nome+".pdf";l.click()}
   toast(prova?"Foglio di prova pronto: stampalo su carta normale al 100% e appoggialo su un foglio di etichette":"PDF pronto: stampa al 100% (senza adattare alla pagina)")}
  catch(e){E.textContent="PDF non creato: "+errMsg(e)}finally{B.disabled=false;B.textContent=old}}
-function etichette(){if(!P.staff())return;const F=eFoglio(),per=F.c*F.r;if(eStart>per)eStart=1;
- $("eseg").innerHTML=[["articoli","Articoli"],["zone","Zone"],["casse","Casse"]].map(([k,l])=>`<button data-et="${k}" aria-pressed="${k===eTipo}">${l}</button>`).join("");
+function etichette(){if(!P.etic())return;if(!P.staff())eTipo="articoli";const F=eFoglio(),per=F.c*F.r;if(eStart>per)eStart=1;
+ $("eseg").hidden=!P.staff();$("eseg").innerHTML=[["articoli","Articoli"],["zone","Zone"],["casse","Casse"]].map(([k,l])=>`<button data-et="${k}" aria-pressed="${k===eTipo}">${l}</button>`).join("");
  $("eFmt").textContent=F.nome;let h="";
  if(eTipo==="articoli"){const qq=eQ.toLowerCase().split(/\s+/).filter(Boolean);const L=ARTS.filter(a=>qq.every(w=>[a.n,a.cod,a.cod_sito,a.mat].join(" ").toLowerCase().includes(w))).slice(0,qq.length?80:0);
   h=`<input id="eQ" type="search" placeholder="Cerca articolo da aggiungere (nome o codice)" value="${esc(eQ)}" autocomplete="off">
@@ -1495,7 +1495,7 @@ $("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci();if(
 let EXPT=null;
 function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousElementSibling.textContent];
  $("nav").hidden=false;$("fabScan").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("tabK").hidden=!P.adm();$("tabG").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.utenti();$("expR").hidden=!P.staff();$("newA").hidden=!P.staff();
- $("tabE").hidden=!P.staff();$("tabQ").hidden=!P.staff();$("tabI").hidden=!P.staff();$("tabO").hidden=!P.staff();$("tabZ").hidden=!P.staff();
+ $("tabE").hidden=!P.staff();$("tabQ").hidden=!P.etic();$("tabI").hidden=!P.staff();$("tabO").hidden=!P.staff();$("tabZ").hidden=!P.staff();
  E.textContent=P.staff()?EXPT[0]:"Scarica Excel disponibilità";E.previousElementSibling.textContent=P.staff()?EXPT[1]:"Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi.";
  document.body.classList.toggle("adm",P.adm());if(!P.utenti())$("pend").hidden=true;
  const b=$("simbar");b.hidden=!SIM;b.innerHTML=SIM?`Stai vedendo l'app come la vede un <b>${esc(RUOLI[SIM])}</b>. I dati sono quelli veri: quello che registri resta a tuo nome. <button id="simX">Torna alla tua vista</button>`:""}
