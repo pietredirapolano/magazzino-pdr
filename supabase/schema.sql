@@ -1333,3 +1333,10 @@ grant update (verifica) on public.articoli to authenticated;
 -- agente: listino, shop, rivenditore (sceglie il rivenditore nell'app) · rivenditore: listino, shop, il suo
 -- impresa: listino, shop, impresa · progettista: shop, progettista (niente listino) · cliente: listino, shop
 -- v_articoli: prezzo_prog solo admin/pdr/progettista; prezzo_imp solo admin/pdr/impresa; prezzo_listino null per progettista
+
+-- ===== Prezzi del portale (dic 2026) — migrazione "prezzi_portale_listino_shop" =====
+-- articoli.listino (listino IVA esclusa deciso da PDR) e articoli.shop (prezzo shop IVA inclusa del portale), solo amministratore
+-- v_articoli: pieno = coalesce(shop portale, prezzo sito, prezzo manuale); prezzo_listino = coalesce(listino, ricavato dallo shop)
+-- v_articoli + prezzo_sito, listino_man, shop_man (solo staff); l'app segnala «prezzo da aggiornare sul sito» quando shop ≠ sito
+-- trigger prezzi_registro: ogni cambio di listino/shop/prezzo manuale finisce nel registro
+-- 10/12/2026: caricati listino per 199 articoli e shop per 58 dal file «Prezzi definitivi per il sito»

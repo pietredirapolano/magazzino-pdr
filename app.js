@@ -93,6 +93,8 @@ function problemi(a){if(!P.adm())return[];const F=fam(a.tip),p=[];
  if(a.mat&&matOf(a.mat)?.da_verificare)p.push("materiale "+a.mat+" da verificare");
  if(!a.mat&&!F&&catOf(a.tip)!=="acc")p.push("materiale mancante");
  if(a.prezzo_shop==null)p.push("prezzo mancante");
+ if(a.shop_man!=null&&a.prezzo_sito!=null&&Math.abs(a.shop_man-a.prezzo_sito)>0.004)p.push(`prezzo da aggiornare sul sito: ${eur(a.prezzo_sito)} → ${eur(a.shop_man)}`);
+ else if(a.shop_man!=null&&a.prezzo_sito==null&&a.wc_id)p.push(`prezzo da inserire sul sito: ${eur(a.shop_man)}`);
  if(a.tip&&tipIdx(a.tip)===99)p.push("tipologia «"+a.tip+"» non in elenco");else if(!a.tip)p.push("tipologia mancante");
  if(!a.cod)p.push("codice mancante");
  if(a.verifica)p.push("da controllare: "+a.verifica);
@@ -269,7 +271,8 @@ function prezziH(a){
  ${rivSelH(a,um)||(vR?pT("p-riv","Rivenditore",eur(a.prezzo_riv),"+iva"+um+" · prezzo a te riservato"):"")}
  ${vI?pT("p-imp","Impresa",eur(a.prezzo_imp),"+iva"+um+(r==="impresa"?" · prezzo a te riservato":"")):""}
  ${vP?pT("p-prog","Progettista",eur(a.prezzo_prog),"IVA inclusa"+um):""}</div>
- ${a.solo_negozio||ag?`<div class="przno">${a.solo_negozio?`<span class="snote">Disponibile solo in negozio, non online</span>`:""}${ag}</div>`:""}`}
+ ${a.solo_negozio||ag||sitoDiff(a)?`<div class="przno">${a.solo_negozio?`<span class="snote">Disponibile solo in negozio, non online</span>`:""}${sitoDiff(a)?`<span class="scwarn">Sul sito: ${esc(eur(a.prezzo_sito))} · da aggiornare</span>`:""}${ag}</div>`:""}`}
+const sitoDiff=a=>P.staff()&&a.shop_man!=null&&a.prezzo_sito!=null&&Math.abs(a.shop_man-a.prezzo_sito)>0.004;
 async function sitoAggiorna(b){b.disabled=true;const t0=b.textContent;b.textContent="Aggiornamento…";
  try{let r=await sb.rpc("sito_aggiorna",{avvia:true});if(r.error)throw r.error;
   for(let i=0;i<40;i++){await new Promise(z=>setTimeout(z,2500));r=await sb.rpc("sito_aggiorna",{avvia:false});if(r.error)throw r.error;if(r.data?.stato==="fatto")break}
@@ -310,7 +313,9 @@ function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String
  <div><label for="eU">Unità di misura</label><select id="eU">${[...new Set([...UMS,a.um].filter(Boolean))].map(u=>`<option ${u===a.um?"selected":""}>${esc(u)}</option>`).join("")}</select></div></div>
  <div class="row2"><div><label for="eMin">Scorta minima (facoltativa)</label><input id="eMin" inputmode="decimal" placeholder="es. 10" value="${v(a.minimo)}"></div><div><p class="note" style="margin:30px 0 0">Sotto questa quantità disponibile l'articolo va riordinato.</p></div></div>
  <label for="eC">Codice</label><input id="eC" value="${esc(a.cod||"")}" placeholder="si compone dai campi della codifica" data-man="${a.cod&&a.cod!==compCod(a)?1:""}"><p class="note" id="eCn" style="margin:4px 0 0"></p>
- ${P.adm()?`<div class="row2"><div><label for="eMp">Prezzo shop manuale (€, IVA inclusa)</label><input id="eMp" inputmode="decimal" placeholder="es. 450" value="${v(a.prezzo_man)}"></div><div><p class="note" style="margin:30px 0 0">${a.wc_id&&a.prezzo_shop!=null&&!a.solo_negozio?`Il sito ha già il prezzo (${esc(eur(a.prezzo_shop))}): conta quello. Il manuale vale solo se il sito non ce l'ha.`:"Per articoli senza prezzo sul sito: comparirà «Disponibile solo in negozio, non online». Rivenditore e progettista si calcolano da qui."}</p></div></div>`:""}
+ ${P.adm()?`<div class="row2"><div><label for="eLi">Prezzo listino (€, IVA esclusa)</label><input id="eLi" inputmode="decimal" placeholder="vuoto = ricavato dal prezzo shop" value="${v(a.listino_man)}"></div><div><label for="eSh">Prezzo shop del portale (€, IVA inclusa)</label><input id="eSh" inputmode="decimal" placeholder="vuoto = prezzo del sito" value="${v(a.shop_man)}"></div></div>
+ <p class="note" style="margin:-4px 0 10px">Il prezzo shop del portale vale al posto di quello del sito: se sono diversi, l'articolo compare tra le cose da sistemare finché non aggiorni il sito${a.prezzo_sito!=null?` (oggi sul sito: ${esc(eur(a.prezzo_sito))})`:""}.</p>
+ <div class="row2"><div><label for="eMp">Prezzo shop manuale (€, IVA inclusa)</label><input id="eMp" inputmode="decimal" placeholder="es. 450" value="${v(a.prezzo_man)}"></div><div><p class="note" style="margin:30px 0 0">${a.wc_id&&a.prezzo_shop!=null&&!a.solo_negozio?`Il sito ha già il prezzo (${esc(eur(a.prezzo_shop))}): conta quello. Il manuale vale solo se il sito non ce l'ha.`:"Per articoli senza prezzo sul sito: comparirà «Disponibile solo in negozio, non online». Rivenditore e progettista si calcolano da qui."}</p></div></div>`:""}
  <label for="eVe">Da controllare (nota per lo staff; vuoto = tutto a posto)</label><input id="eVe" value="${esc(a.verifica||"")}" placeholder="es. misura da verificare col fornitore">
  <div class="row2"><div><label for="eLo">Lotto (facoltativo)</label><input id="eLo" value="${esc(a.lotto||"")}" placeholder="es. arrivo 03/2026"></div><div><label for="eRf">Rif. scelta del fornitore</label><input id="eRf" value="${esc(a.rif_forn||"")}" placeholder="es. Cemar 106"></div></div>
  <label for="eSc">Annotazione vecchia (scelta / fornitore)</label><input id="eSc" value="${esc(a.sc||"")}">
@@ -355,6 +360,7 @@ async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.f
  if(Number.isNaN(f.spess)){E.textContent="Lo spessore va scritto in millimetri, solo numero (es. 12).";return}
  if(Number.isNaN(f.minimo)||f.minimo<0){E.textContent="La scorta minima deve essere un numero (es. 10).";return}if(f.minimo===0)f.minimo=null;
  if(f.link&&!linkOk(f.link)){E.textContent="Il link al sito non è valido.";return}
+ for(const[id,k]of[["eLi","listino"],["eSh","shop"]])if($(id)){f[k]=pN($(id).value);if(Number.isNaN(f[k])||f[k]<0){E.textContent="Il prezzo deve essere un numero in euro (es. 450 o 450,50).";return}if(f[k]===0)f[k]=null}
  if($("eMp")){f.prezzo_man=pN($("eMp").value);if(Number.isNaN(f.prezzo_man)||f.prezzo_man<0){E.textContent="Il prezzo deve essere un numero in euro (es. 450 o 450,50).";return}if(f.prezzo_man===0)f.prezzo_man=null}
  const b=$("eOk");b.disabled=true;
  try{if(f.mat==="__new"){const c=$("nmC").value.trim().toUpperCase(),nn=$("nmN").value.trim();
