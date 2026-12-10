@@ -139,7 +139,7 @@ VOCI={"cat":("Catalogo","Articoli · Materiali · Listino"),"cat-c":("Catalogo",
  "ct":("Contatti","il tuo agente di riferimento, i recapiti di Pietre di Rapolano e i tuoi dati"),"gd":("Guida","i manuali e la spiegazione dei codici"),
  "gest":("Gestione","Utenti · Fornitori · Tipologie · Codifiche · Gruppi · Esporta"),"gest-pdr":("Gestione","Utenti (approvi progettisti, imprese e clienti) · Fornitori · Esporta")}
 def s_menu(n,r):
-  V=[VOCI[k] for k in MENU[r]]
+  V=[VOCI[k] if k!="ct" or r in("cliente","rivenditore","impresa","progettista") else ("Contatti","i tuoi clienti, i recapiti di Pietre di Rapolano e i tuoi dati" if r=="agente" else "i recapiti di sede e depositi e i tuoi dati") for k in MENU[r]]
   ct="<p>In <b>Contatti</b> trovi per primo il tuo <b>agente di riferimento</b> (nome, ditta, telefono, email: tocca per chiamare o scrivere), poi sede, depositi e recapiti di Pietre di Rapolano. In fondo puoi correggere i <b>tuoi dati</b> (nome, azienda, telefono, email di contatto).</p>" if r in("cliente","rivenditore","impresa","progettista") else ("<p>In <b>Contatti</b> trovi <b>i tuoi clienti</b> con i loro recapiti, i recapiti di Pietre di Rapolano e <b>i tuoi dati</b>: nome, ditta, telefono ed email sono quelli che vedono i clienti che segui.</p>" if r=="agente" else "<p>In <b>Contatti</b> ci sono i recapiti di sede e depositi e i tuoi dati.</p>")
   bar=''.join(f'<span style="flex:1;text-align:center;font-size:6pt;color:#fff;{"background:#3a3835;border-radius:4px" if i==0 else "opacity:.75"}">■<br>{a}</span>' for i,(a,b) in enumerate(V))
   return f'''<h2><span class="n">{n}</span>Il menu</h2>
