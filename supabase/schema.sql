@@ -1328,3 +1328,8 @@ grant update (verifica) on public.articoli to authenticated;
 -- ===== Ruolo impresa (dic 2026) — migrazione "ruolo_impresa" =====
 -- profili.ruolo + 'impresa' (assegnato da admin o pdr, come progettista); profili_sel: pdr vede anche impresa
 -- v_articoli.prezzo_imp = round(prezzo_listino × 0,75, 2) senza IVA, visibile ad admin, pdr, agente, impresa
+
+-- ===== Prezzi visibili per ruolo (dic 2026) — migrazione "prezzi_visibili_per_ruolo" =====
+-- agente: listino, shop, rivenditore (sceglie il rivenditore nell'app) · rivenditore: listino, shop, il suo
+-- impresa: listino, shop, impresa · progettista: shop, progettista (niente listino) · cliente: listino, shop
+-- v_articoli: prezzo_prog solo admin/pdr/progettista; prezzo_imp solo admin/pdr/impresa; prezzo_listino null per progettista
