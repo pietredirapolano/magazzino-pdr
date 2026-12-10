@@ -1324,3 +1324,7 @@ grant update (verifica) on public.articoli to authenticated;
 -- ===== Registrazione con azienda e partita IVA (dic 2026) — migrazione "registrazione_azienda_piva" =====
 -- profili.azienda, profili.piva; nuovo_utente() li legge dai metadati della registrazione; nuova richiesta 'impresa'
 -- l'app li chiede (obbligatori, P.IVA controllata) a progettisti, imprese e rivenditori e li mostra nella pagina Utenti
+
+-- ===== Ruolo impresa (dic 2026) — migrazione "ruolo_impresa" =====
+-- profili.ruolo + 'impresa' (assegnato da admin o pdr, come progettista); profili_sel: pdr vede anche impresa
+-- v_articoli.prezzo_imp = round(prezzo_listino × 0,75, 2) senza IVA, visibile ad admin, pdr, agente, impresa

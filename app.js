@@ -20,7 +20,7 @@ const errMsg=e=>(e&&(e.message||e.error_description||e.msg))||String(e||"errore"
 
 /* ---------- stato ---------- */
 let SIM=null;const RR=()=>SIM||ROLE;
-const SOTTO={admin:["pdr","agente","rivenditore","progettista","cliente"],pdr:["agente","rivenditore","progettista","cliente"],agente:["rivenditore","progettista","cliente"],rivenditore:["cliente"],progettista:["cliente"],cliente:[]};
+const SOTTO={admin:["pdr","agente","rivenditore","impresa","progettista","cliente"],pdr:["agente","rivenditore","impresa","progettista","cliente"],agente:["rivenditore","impresa","progettista","cliente"],rivenditore:["cliente"],impresa:["cliente"],progettista:["cliente"],cliente:[]};
 let sb=null,me=null,MYNAME="",ROLE="attesa",PROF=[],ARTS=[],MATS=[],IMPS=[],ORDS=[],MOVS=[],REG=[];
 let FORN=[],FM=[],FA=[],fSel=null;
 /* sconti rivenditori: staff e agenti scelgono di quale rivenditore vedere il prezzo */
@@ -116,7 +116,7 @@ const MANUALI=[["admin","amministratore","Amministratore","#1b1a19","Tutte le fu
  ["pdr","utente-pdr","Utente PDR","#7A4E1D","Giacenze e posizioni, carico, scarico, conta, ordini e arrivi, impegnative, etichette e inventario."],
  ["agente","agente","Agente","#33508F","Cercare gli articoli, leggere la disponibilità, fare e annullare le impegnative per i clienti."],
  ["rivenditore","rivenditore","Rivenditore","#0E7C7B","Cercare gli articoli per categoria o codice, leggere la disponibilità, scansionare e condividere."]];
-const manVisibili=()=>{const r=["progettista","cliente"].includes(RR())||!(RR() in SOTTO)?"rivenditore":RR();return MANUALI.filter(m=>m[0]===r||(SOTTO[r]||[]).includes(m[0]))};
+const manVisibili=()=>{const r=["progettista","impresa","cliente"].includes(RR())||!(RR() in SOTTO)?"rivenditore":RR();return MANUALI.filter(m=>m[0]===r||(SOTTO[r]||[]).includes(m[0]))};
 const absU=u=>new URL(u,location.href).href;
 async function condividiFile(u,t){try{if(navigator.share){await navigator.share({title:t,url:absU(u)});return}await navigator.clipboard.writeText(absU(u));toast("Link copiato")}catch(e){if(e?.name!=="AbortError")prompt("Copia il link:",absU(u))}}
 function manCard(f,nome,col,desc,mio){return `<div class="mcard" style="--mc:${col}"><div class="mct"><b>Manuale ${esc(nome)}</b>${mio?'<span class="pill" style="background:var(--mc);color:#fff">il tuo</span>':""}</div><p>${esc(desc)}</p>
@@ -254,8 +254,8 @@ const eur=v=>v==null?"":new Intl.NumberFormat("it-IT",{style:"currency",currency
 function prezziH(a){
  const ag=P.adm()?` <button class="sm" id="sitoAgg" title="Rilegge prezzi e prodotti dallo shop">↻ Aggiorna dal sito</button>`:"";
  if(a.prezzo_shop==null)return P.adm()?`<dt>Prezzo shop</dt><dd><span class="miss">${a.wc_id?"senza prezzo sul sito":"non collegato al sito"}</span>${ag}</dd>`:"";
- const r=RR(),vR=["admin","pdr","agente","rivenditore"].includes(r)&&a.prezzo_riv!=null,vP=["admin","pdr","agente","progettista"].includes(r)&&a.prezzo_prog!=null;
- return `${a.prezzo_listino!=null?`<dt>Prezzo listino</dt><dd><b>${esc(eur(a.prezzo_listino))}</b> +iva</dd>`:""}<dt>Prezzo shop</dt><dd>${a.prezzo_shop_scontato!=null?`<s>${esc(eur(a.prezzo_shop))}</s>`:esc(eur(a.prezzo_shop))} <small>IVA inclusa</small>${ag}</dd>${a.prezzo_shop_scontato!=null?`<dt>Prezzo scontato shop</dt><dd><b>${esc(eur(a.prezzo_shop_scontato))}</b> <small>IVA inclusa</small></dd>`:""}${vR?`<dt>Prezzo rivenditore${rivNome()?` <small>${esc(rivNome())} · ${esc(rivScTxt(rivCur()))}</small>`:""}</dt><dd class="priv"><b>${esc(eur(a.prezzo_riv))}</b> +iva</dd>`:""}${vP?`<dt>Prezzo progettista</dt><dd class="priv"><b>${esc(eur(a.prezzo_prog))}</b> <small>IVA inclusa</small></dd>`:""}${a.solo_negozio?`<dt></dt><dd class="snote">Disponibile solo in negozio, non online</dd>`:""}`}
+ const r=RR(),vR=["admin","pdr","agente","rivenditore"].includes(r)&&a.prezzo_riv!=null,vP=["admin","pdr","agente","progettista"].includes(r)&&a.prezzo_prog!=null,vI=["admin","pdr","agente","impresa"].includes(r)&&a.prezzo_imp!=null;
+ return `${a.prezzo_listino!=null?`<dt>Prezzo listino</dt><dd><b>${esc(eur(a.prezzo_listino))}</b> +iva</dd>`:""}<dt>Prezzo shop</dt><dd>${a.prezzo_shop_scontato!=null?`<s>${esc(eur(a.prezzo_shop))}</s>`:esc(eur(a.prezzo_shop))} <small>IVA inclusa</small>${ag}</dd>${a.prezzo_shop_scontato!=null?`<dt>Prezzo scontato shop</dt><dd><b>${esc(eur(a.prezzo_shop_scontato))}</b> <small>IVA inclusa</small></dd>`:""}${vR?`<dt>Prezzo rivenditore${rivNome()?` <small>${esc(rivNome())} · ${esc(rivScTxt(rivCur()))}</small>`:""}</dt><dd class="priv"><b>${esc(eur(a.prezzo_riv))}</b> +iva</dd>`:""}${vI?`<dt>Prezzo impresa</dt><dd class="priv"><b>${esc(eur(a.prezzo_imp))}</b> +iva</dd>`:""}${vP?`<dt>Prezzo progettista</dt><dd class="priv"><b>${esc(eur(a.prezzo_prog))}</b> <small>IVA inclusa</small></dd>`:""}${a.solo_negozio?`<dt></dt><dd class="snote">Disponibile solo in negozio, non online</dd>`:""}`}
 async function sitoAggiorna(b){b.disabled=true;const t0=b.textContent;b.textContent="Aggiornamento…";
  try{let r=await sb.rpc("sito_aggiorna",{avvia:true});if(r.error)throw r.error;
   for(let i=0;i<40;i++){await new Promise(z=>setTimeout(z,2500));r=await sb.rpc("sito_aggiorna",{avvia:false});if(r.error)throw r.error;if(r.data?.stato==="fatto")break}
@@ -795,7 +795,7 @@ function movs(){
  $("reg").innerHTML=REG.map(r=>`<tr><td>${when(r.ts)}</td><td>${esc(r.chi||"")}</td><td>${esc(COSA[r.cosa]||r.cosa)}${r.n?`<br><span class="note">${esc(r.n)}</span>`:""}</td><td>${esc(r.det)}</td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessuna modifica ancora.</td></tr>`}
 
 /* ---------- utenti ---------- */
-const rSel=(p)=>`<select data-ru="${esc(p.id)}" style="min-width:150px" ${p.id===me?"disabled":""}>${(P.adm()?["attesa","cliente","progettista","rivenditore","agente","pdr","admin"]:["attesa","cliente","progettista"]).map(r=>`<option value="${r}" ${r===p.ruolo?"selected":""}>${RUOLI[r]}</option>`).join("")}</select>`;
+const rSel=(p)=>`<select data-ru="${esc(p.id)}" style="min-width:150px" ${p.id===me?"disabled":""}>${(P.adm()?["attesa","cliente","progettista","impresa","rivenditore","agente","pdr","admin"]:["attesa","cliente","progettista","impresa"]).map(r=>`<option value="${r}" ${r===p.ruolo?"selected":""}>${RUOLI[r]}</option>`).join("")}</select>`;
 function utenti(){if(!P.utenti())return;$("uurl").textContent=location.origin+location.pathname;$("imp").hidden=!P.adm();
  const att=PROF.filter(p=>p.ruolo==="attesa");
  $("ureq").innerHTML=att.length?`<h3 style="margin:0 0 6px">In attesa di ruolo</h3><ul class="list" style="margin-bottom:16px">${att.map(p=>`<li class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span><b>${esc(p.nome||p.email)}</b>${azTxt(p)?`<br><span class="note"><b>${esc(azTxt(p))}</b></span>`:""}<br><span class="note">${esc(p.email)} · registrato il ${when(p.creato_il)}${p.richiesta?` · chiede: <b>${esc(RUOLI[p.richiesta]||"collaboratore")}</b>`:""}</span></span><span class="btnrow" style="margin:0">${rSel(p)}${pwBtn(p)}</span></li>`).join("")}</ul>`:"";
@@ -820,17 +820,18 @@ async function setRole(uid,r){await rpc("set_ruolo",{p_uid:uid,p_ruolo:r},"Ruolo
 
 /* ---------- listino ---------- */
 const LISTINO_SOLO_SHOP=false; // true = tutti vedono e stampano solo il prezzo shop
-const LT={listino:"Solo prezzo listino",shop:"Listino + prezzo shop",prog:"Listino + prezzo progettista",riv:"Listino + prezzo rivenditore"};
-const LT2={shop:"Shop",prog:"Progettista",riv:"Rivenditore"};
+const LT={listino:"Solo prezzo listino",shop:"Listino + prezzo shop",prog:"Listino + prezzo progettista",riv:"Listino + prezzo rivenditore",imp:"Listino + prezzo impresa"};
+const LT2={shop:"Shop",prog:"Progettista",riv:"Rivenditore",imp:"Impresa"};
 let lsTipo=null;
 function lsTipi(){const r=RR();if(LISTINO_SOLO_SHOP)return["listino"];
- if(["admin","pdr","agente"].includes(r))return["listino","shop","prog","riv"];
- return [{progettista:"prog",rivenditore:"riv"}[r]||"listino"]}
+ if(["admin","pdr","agente"].includes(r))return["listino","shop","prog","imp","riv"];
+ return [{progettista:"prog",rivenditore:"riv",impresa:"imp"}[r]||"listino"]}
 const perUm=a=>a.um&&a.um!=="PZ"?" al "+umL(a.um):"";
 function lsPrezzo(a,t){const r=lsPrezzo0(a,t);if(r)r.sub+=perUm(a);return r}
 function lsPrezzo0(a,t){
  if(t==="listino")return a.prezzo_listino!=null?{v:a.prezzo_listino,txt:eur(a.prezzo_listino),sub:"+iva"}:null;
  if(t==="riv")return a.prezzo_riv!=null?{v:a.prezzo_riv,txt:eur(a.prezzo_riv),sub:"+iva"}:null;
+ if(t==="imp")return a.prezzo_imp!=null?{v:a.prezzo_imp,txt:eur(a.prezzo_imp),sub:"+iva"}:null;
  if(t==="prog")return a.prezzo_prog!=null?{v:a.prezzo_prog,txt:eur(a.prezzo_prog),sub:"IVA inclusa"}:null;
  if(a.prezzo_shop==null)return null;
  return a.prezzo_shop_scontato!=null?{v:a.prezzo_shop_scontato,txt:eur(a.prezzo_shop_scontato),old:eur(a.prezzo_shop),sub:"IVA inclusa · in promozione"}:{v:a.prezzo_shop,txt:eur(a.prezzo_shop),sub:"IVA inclusa"}}
@@ -847,7 +848,7 @@ function listino(){const T=lsTipi();if(!T.includes(lsTipo))lsTipo=T[0];
  const S=$("lsT");S.hidden=T.length<2;
  const RS=$("lsR"),RW=RIVS.filter(d=>d.sc1!=null);RS.hidden=!(lsTipo==="riv"&&["admin","pdr","agente"].includes(ROLE));
  RS.innerHTML=RW.length?RW.map(d=>`<option value="${esc(d.id)}" ${d.id===rivCur()?.id?"selected":""}>${esc(d.nome)} · ${esc(rivScTxt(d))}</option>`).join(""):`<option value="">Nessun rivenditore con sconti</option>`;S.innerHTML=T.map(t=>`<option value="${t}" ${t===lsTipo?"selected":""}>${esc(LT[t])}</option>`).join("");
- $("lsP").textContent="Prezzi di listino IVA esclusa"+(lsTipo!=="listino"?" · con prezzo "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista)$/,m=>m.toLowerCase()):"")+" · aggiornato al "+new Date().toLocaleDateString("it-IT");
+ $("lsP").textContent="Prezzi di listino IVA esclusa"+(lsTipo!=="listino"?" · con prezzo "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista|Impresa)$/,m=>m.toLowerCase()):"")+" · aggiornato al "+new Date().toLocaleDateString("it-IT");
  const R=lsRighe();let cur=null,h="";
  for(const a of R){const k=tipGrp(a);if(k!==cur){cur=k;const ml=CATS.find(x=>x[0]===catOf(a.tip))?.[1]||"";h+=`<tr class="cat"><td colspan="7">${esc(ml===k?k:ml+" · "+k)}</td></tr>`}
   const p=lsPrezzo(a,"listino"),p2=lsTipo!=="listino"?lsPrezzo(a,lsTipo):null;
@@ -914,7 +915,7 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
   const pagina=(cat,fm,tg)=>{if(pg)d.addPage();pg++;slot=0;
    d.setFillColor(27,26,25);d.rect(0,0,W,16,"F");try{d.addImage(LOGOB,"PNG",W-M-48,3.2,48,11)}catch{}
    d.setTextColor(255);d.setFont("helvetica","bold");d.setFontSize(15);d.text((CATS.find(x=>x[0]===cat)?.[1]||"").toUpperCase(),M,10.5);
-   d.setFont("helvetica","normal");d.setFontSize(8);d.text("Listino prezzi IVA esclusa"+(lsTipo!=="listino"?" · con prezzo "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista)$/,m=>m.toLowerCase()):"")+" · "+oggi,M,14);
+   d.setFont("helvetica","normal");d.setFontSize(8);d.text("Listino prezzi IVA esclusa"+(lsTipo!=="listino"?" · con prezzo "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista|Impresa)$/,m=>m.toLowerCase()):"")+" · "+oggi,M,14);
    d.setFillColor(86,84,92);d.rect(M,H-BOT+2,W-2*M,9,"F");d.setFont("helvetica","bold");d.setFontSize(11);
    const ml=CATS.find(x=>x[0]===cat)?.[1]||"";d.text((tg&&tg!==ml?tg:ml+(fm?" - "+fm:"")).toUpperCase(),W/2,H-BOT+8,{align:"center"});
    d.setFont("helvetica","normal");d.setFontSize(7);d.text(String(pg),W-M-2,H-BOT+8,{align:"right"});
@@ -952,7 +953,7 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
      const wl=cw-pw-3.5;d.setFont("helvetica","bold");d.setFontSize(7*fs);d.setTextColor(40);d.text(fit((dimCat(it)||it.variante||it.n)+"",wl),rx+1.2,ry+2.9);
      d.setFont("courier","bold");d.setFontSize(5.6*fs);d.setTextColor(27,26,25);d.text(fit(it.cod||"",cw-2.4-p2w),rx+1.2,ry+5.6)});
     if(C.items.length>its.length){d.setFont("helvetica","italic");d.setFontSize(5.8);d.setTextColor(110);d.text("+ altre "+(C.items.length-its.length)+" misure nell'app",x+CW-2.5,y+CH-1.2,{align:"right"})}
-    d.setFont("helvetica","normal");d.setFontSize(5.8);d.setTextColor(110);d.text("prezzi listino +iva"+(lsTipo!=="listino"?" · in rosso "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista)$/,m=>m.toLowerCase()):""),x+CW/2,y+CH-1.2,{align:"center"})}
+    d.setFont("helvetica","normal");d.setFontSize(5.8);d.setTextColor(110);d.text("prezzi listino +iva"+(lsTipo!=="listino"?" · in rosso "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista|Impresa)$/,m=>m.toLowerCase()):""),x+CW/2,y+CH-1.2,{align:"center"})}
   });
   // ultima pagina: dati aziendali
   d.addPage();d.setFillColor(27,26,25);d.rect(0,0,W,H,"F");try{d.addImage(LOGOB,"PNG",W/2-45,30,90,20.6)}catch{}
