@@ -79,6 +79,7 @@ ART=lab.art('a252','PDR067-VA052-MO','Fiano CH','Travertino Light Blend','sito: 
 
 # ---------------- INVENTARIO ----------------
 inv=f'''
+<div class="box"><b>Colli</b>Casse, pallet, legacci, pacchi e scatole hanno tutti l'etichetta «COLLO» con il numero. Scansioni l'etichetta nella zona (o dentro un altro collo, per esempio le scatole sopra un pallet) e il collo si registra lì; il tipo si cambia dalla sua pagina. Dentro un collo, per gli articoli con l'imballo standard c'è il pulsante <b>«Cassa standard · 160 pz»</b>: un tocco e conta la cassa piena. Se il collo è dentro un altro, <b>Fatto: torna a…</b> riporta al collo che lo contiene.</div>
 <div class="breve">
 <div><b>Una zona alla volta</b>Scansioni la zona, conti tutto quello che c'è, chiudi la zona.</div>
 <div><b>Zona in conta = bloccata</b>Finché la conti, lì niente carichi e scarichi. Le altre zone lavorano.</div>

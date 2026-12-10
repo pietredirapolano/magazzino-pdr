@@ -106,11 +106,15 @@ def s_magazzino(n):return f'''<h2><span class="n">{n}</span>Operazioni di magazz
 <tr><td><b>Conta fisica</b></td><td>Scheda → pulsante blu</td><td>la quantità contata: sostituisce il dato della posizione</td></tr>
 <tr><td><b>Ordine fornitore</b></td><td>Scheda → pulsante viola</td><td>fornitore, rif. ordine, magazzino Firenze o Tivoli, data di merce disponibile</td></tr>
 <tr><td><b>Merce arrivata</b></td><td>Magazzino → In arrivo</td><td>Arrivato → posizione; se arriva meno, il resto resta in arrivo</td></tr>
+<tr><td><b>Arrivo in colli</b></td><td>Scheda → ordine → Arrivato → <b>Arriva in colli…</b></td><td>zona, prima etichetta, quanti colli standard, contenuto dei colli personalizzati (es. 87; 45), sfusi: l'app crea i colli e propone le etichette da stampare</td></tr>
+<tr><td><b>Colli</b></td><td>Magazzino → Zone → <b>+ Collo</b>, o scansionando un'etichetta nuova</td><td>cassa, pallet, legaccio, pacco, scatola; anche uno dentro l'altro. Nella pagina del collo: contenuto (standard o personalizzato), peso, Cambia tipo, Sposta in</td></tr>
+<tr><td><b>Prepara spedizione</b></td><td>Scheda → impegnativa → <b>Prepara</b></td><td>da quale posizione, in quale collo (nuovo o già in preparazione), riferimento: la merce si sposta nel collo e resta impegnata</td></tr>
+<tr><td><b>Spedizioni</b></td><td>Magazzino → Spedizioni</td><td>colli per cliente con peso; <b>Lista colli</b> in PDF; <b>Spedita</b> scarica la merce ed evade le impegnative</td></tr>
 <tr><td><b>Etichette</b></td><td>Magazzino → Etichette</td><td>articoli (copie), zone, casse → PDF da stampare al 100%</td></tr>
 <tr><td><b>Inventario</b></td><td>Magazzino → Inventario</td><td>vedi il manuale inventario</td></tr>
 <tr><td><b>Esporta</b></td><td>Gestione → Esporta</td><td>Excel di giacenze, riordino, movimenti, materiali e fornitori</td></tr></table>
 <p>Prima di registrare, l'anteprima mostra il prima e il dopo. Ogni operazione resta nei <b>Movimenti</b> con nome, data e ora. Una zona in conta (inventario) è bloccata a carichi e scarichi.</p>
-<h3>Modificare una scheda</h3><p><b>Modifica scheda</b>: nome, dimensioni, materiale, finitura, unità di misura, scorta minima, pezzi per confezione, lotto, riferimento fornitore e le parti del codice. Il codice si compone da solo; nome e codice dei materiali li cambia solo l'amministratore. Foto: <b>Scatta</b> o <b>Da file</b>.</p>'''
+<h3>Modificare una scheda</h3><p><b>Modifica scheda</b>: nome, dimensioni, materiale, finitura, unità di misura, scorta minima, pezzi per confezione, lotto, riferimento fornitore e le parti del codice. Nel riquadro <b>Imballi standard</b> scrivi quanto contiene un collo pieno (es. Cassa 160 pezzi, Scatola 10 fogli) e, per i pacchi misti, la composizione del pacco (es. 2×20,3×20,3; 1×20,3×40,6): la scheda mostra m² e peso. Il codice si compone da solo; nome e codice dei materiali li cambia solo l'amministratore. Foto: <b>Scatta</b> o <b>Da file</b>.</p>'''
 
 def s_admin(n):return f'''<h2><span class="n">{n}</span>Amministrazione</h2>
 <p>Tutto si trova nella sezione <b>Gestione</b>.</p>
