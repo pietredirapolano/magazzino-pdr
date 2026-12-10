@@ -373,7 +373,7 @@ header{position:relative}
   <button class="go alt" id="eProva">Foglio di prova</button><div class="row2"><div><label for="eCx">Sposta a destra (mm)</label><input id="eCx" inputmode="decimal"></div><div><label for="eCy">Sposta in basso (mm)</label><input id="eCy" inputmode="decimal"></div></div></details></section></main>
 <main id="vP" hidden><section class="card" style="max-width:1100px;margin:0 auto;width:100%">
  <div class="lsthd"><div><h2 style="font-size:24px">Listino prezzi</h2><p class="note" id="lsP" style="margin:2px 0 0"></p></div><button class="go pdfbtn" id="lsPdf">Scarica PDF</button></div>
- <div class="lstf"><input id="lsQ" type="search" class="srch" placeholder="Cerca nome, codice, materiale"><select id="lsC"></select><select id="lsT" hidden></select><label class="chk"><input type="checkbox" id="lsD"> Solo disponibili</label></div>
+ <div class="lstf"><input id="lsQ" type="search" class="srch" placeholder="Cerca nome, codice, materiale"><select id="lsC"></select><select id="lsT" hidden></select><select id="lsR" hidden aria-label="Rivenditore"></select><label class="chk"><input type="checkbox" id="lsD"> Solo disponibili</label></div>
  <p class="note" id="lsN" style="margin:8px 0"></p><div id="lsB"></div></section></main>
 <main id="vH" hidden><section class="card gd" style="max-width:860px;margin:0 auto;width:100%">
  <div class="gdtop"><div class="gseg" id="gseg" role="group" aria-label="Sezione della guida"><button data-gp="manuale" aria-pressed="true">Manuali</button><button data-gp="codici" aria-pressed="false">Come leggere i codici</button></div>
@@ -395,5 +395,5 @@ header{position:relative}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=lnk1"></script>
+<script src="app.js?v=riv1"></script>
 </body></html>

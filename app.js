@@ -23,6 +23,16 @@ let SIM=null;const RR=()=>SIM||ROLE;
 const SOTTO={admin:["pdr","agente","rivenditore","progettista","cliente"],pdr:["agente","rivenditore","progettista","cliente"],agente:["rivenditore","progettista","cliente"],rivenditore:["cliente"],progettista:["cliente"],cliente:[]};
 let sb=null,me=null,MYNAME="",ROLE="attesa",PROF=[],ARTS=[],MATS=[],IMPS=[],ORDS=[],MOVS=[],REG=[];
 let FORN=[],FM=[],FA=[],fSel=null;
+/* sconti rivenditori: staff e agenti scelgono di quale rivenditore vedere il prezzo */
+let RIVS=[],RIVSEL=(()=>{try{return localStorage.getItem("pdr-rivsel")||""}catch{return ""}})();
+const pct=v=>v==null||v===""?null:+v;
+const rivCoeff=d=>!d||d.sc1==null?null:(1-d.sc1/100)*(1-(+d.sc2||0)/100)*(1-(+d.sc3||0)/100);
+const rivScTxt=d=>!d||d.sc1==null?"":[d.sc1,d.sc2,d.sc3].filter(x=>x!=null&&+x!==0).map(x=>String(+x).replace(".",",")).join("+")+"%";
+const rivCur=()=>RIVS.find(d=>d.id===RIVSEL&&d.sc1!=null)||RIVS.find(d=>d.sc1!=null)||null;
+function applyRiv(){if(!["admin","pdr","agente"].includes(ROLE))return;const d=rivCur(),k=rivCoeff(d);
+ for(const a of ARTS)a.prezzo_riv=k==null||a.prezzo_listino==null?null:Math.round(a.prezzo_listino*k*100)/100}
+const rivNome=()=>["admin","pdr","agente"].includes(ROLE)?(rivCur()?.nome||""):"";
+const lt2=t=>t==="riv"&&rivNome()?"Rivenditore "+rivNome():LT2[t];
 let COD=[],kTipo="finitura",kSel=null;
 let sel=null,filt="",tipo="carico",posSel="",edit=false,matSel=null,zSel=null,busy=false;
 const P={ops:()=>({admin:["carico","scarico","impegnativa","ordine","conta"],pdr:["carico","scarico","impegnativa","ordine","conta"],agente:["impegnativa"]}[RR()]||[]),
@@ -160,6 +170,7 @@ async function loadAll(){
  setZone(await q(sb.from("zone").select("*")).catch(()=>[]));COD=await q(sb.from("codifiche").select("*")).catch(e=>{console.error("codifiche",e);if(P.staff())toast("Sigle della codifica non caricate: "+errMsg(e));return[]});ARTS=arts.map(mapArt);MATS=mats.sort((x,y)=>String(x.cod).localeCompare(String(y.cod),"it",{numeric:true}));
  IMPS=P.imp()?await q(sb.from("impegnative").select("*").order("creato_il")):[];
  ORDS=P.staff()?await q(sb.from("ordini").select("*")):await q(sb.from("v_arrivi").select("*"));
+ if(["admin","pdr","agente"].includes(ROLE)){RIVS=await q(sb.rpc("rivenditori_sconti")).catch(e=>{console.error("rivenditori",e);return[]});applyRiv()}
  if(P.staff()){[MOVS,REG]=await Promise.all([q(sb.from("movimenti").select("*").order("ts",{ascending:false}).limit(300)),q(sb.from("registro").select("*").order("ts",{ascending:false}).limit(300))])}
  if(P.staff()){[FORN,FM,FA]=await Promise.all([q(sb.from("fornitori").select("*")).catch(()=>[]),q(sb.from("fornitore_materiali").select("*")).catch(()=>[]),q(sb.from("fornitore_articoli").select("*")).catch(()=>[])]);FORN.sort((x,y)=>x.nome.localeCompare(y.nome,"it",{numeric:true}))}
  if(P.staff()){[CONTE,CRIGHE]=await Promise.all([q(sb.from("conte").select("*")).catch(()=>[]),q(sb.from("conta_righe").select("*").order("id")).catch(()=>[])])}
@@ -236,7 +247,7 @@ function prezziH(a){
  const ag=P.adm()?` <button class="sm" id="sitoAgg" title="Rilegge prezzi e prodotti dallo shop">↻ Aggiorna dal sito</button>`:"";
  if(a.prezzo_shop==null)return P.adm()?`<dt>Prezzo shop</dt><dd><span class="miss">${a.wc_id?"senza prezzo sul sito":"non collegato al sito"}</span>${ag}</dd>`:"";
  const r=RR(),vR=["admin","pdr","agente","rivenditore"].includes(r)&&a.prezzo_riv!=null,vP=["admin","pdr","agente","progettista"].includes(r)&&a.prezzo_prog!=null;
- return `${a.prezzo_listino!=null?`<dt>Prezzo listino</dt><dd><b>${esc(eur(a.prezzo_listino))}</b> +iva</dd>`:""}<dt>Prezzo shop</dt><dd>${a.prezzo_shop_scontato!=null?`<s>${esc(eur(a.prezzo_shop))}</s>`:esc(eur(a.prezzo_shop))} <small>IVA inclusa</small>${ag}</dd>${a.prezzo_shop_scontato!=null?`<dt>Prezzo scontato shop</dt><dd><b>${esc(eur(a.prezzo_shop_scontato))}</b> <small>IVA inclusa</small></dd>`:""}${vR?`<dt>Prezzo rivenditore</dt><dd class="priv"><b>${esc(eur(a.prezzo_riv))}</b> +iva</dd>`:""}${vP?`<dt>Prezzo progettista</dt><dd class="priv"><b>${esc(eur(a.prezzo_prog))}</b> <small>IVA inclusa</small></dd>`:""}${a.solo_negozio?`<dt></dt><dd class="snote">Disponibile solo in negozio, non online</dd>`:""}`}
+ return `${a.prezzo_listino!=null?`<dt>Prezzo listino</dt><dd><b>${esc(eur(a.prezzo_listino))}</b> +iva</dd>`:""}<dt>Prezzo shop</dt><dd>${a.prezzo_shop_scontato!=null?`<s>${esc(eur(a.prezzo_shop))}</s>`:esc(eur(a.prezzo_shop))} <small>IVA inclusa</small>${ag}</dd>${a.prezzo_shop_scontato!=null?`<dt>Prezzo scontato shop</dt><dd><b>${esc(eur(a.prezzo_shop_scontato))}</b> <small>IVA inclusa</small></dd>`:""}${vR?`<dt>Prezzo rivenditore${rivNome()?` <small>${esc(rivNome())} · ${esc(rivScTxt(rivCur()))}</small>`:""}</dt><dd class="priv"><b>${esc(eur(a.prezzo_riv))}</b> +iva</dd>`:""}${vP?`<dt>Prezzo progettista</dt><dd class="priv"><b>${esc(eur(a.prezzo_prog))}</b> <small>IVA inclusa</small></dd>`:""}${a.solo_negozio?`<dt></dt><dd class="snote">Disponibile solo in negozio, non online</dd>`:""}`}
 async function sitoAggiorna(b){b.disabled=true;const t0=b.textContent;b.textContent="Aggiornamento…";
  try{let r=await sb.rpc("sito_aggiorna",{avvia:true});if(r.error)throw r.error;
   for(let i=0;i<40;i++){await new Promise(z=>setTimeout(z,2500));r=await sb.rpc("sito_aggiorna",{avvia:false});if(r.error)throw r.error;if(r.data?.stato==="fatto")break}
@@ -780,7 +791,7 @@ const rSel=(p)=>`<select data-ru="${esc(p.id)}" style="min-width:150px" ${p.id==
 function utenti(){if(!P.utenti())return;$("uurl").textContent=location.origin+location.pathname;$("imp").hidden=!P.adm();
  const att=PROF.filter(p=>p.ruolo==="attesa");
  $("ureq").innerHTML=att.length?`<h3 style="margin:0 0 6px">In attesa di ruolo</h3><ul class="list" style="margin-bottom:16px">${att.map(p=>`<li class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span><b>${esc(p.nome||p.email)}</b><br><span class="note">${esc(p.email)} · registrato il ${when(p.creato_il)}${p.richiesta?` · chiede: <b>${esc(RUOLI[p.richiesta]||"collaboratore")}</b>`:""}</span></span><span class="btnrow" style="margin:0">${rSel(p)}${pwBtn(p)}</span></li>`).join("")}</ul>`:"";
- $("ulist").innerHTML=PROF.filter(p=>p.ruolo!=="attesa").sort((a,b)=>String(a.nome).localeCompare(String(b.nome))).map(p=>`<tr><td>${esc(p.nome||"—")}${p.id===me?' <span class="note">(tu)</span>':""}</td><td>${esc(p.email)}</td><td>${rSel(p)}</td><td>${pwBtn(p)}</td></tr><tr hidden data-pwrow="${esc(p.id)}"><td colspan="4"></td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessuno ancora.</td></tr>`}
+ $("ulist").innerHTML=PROF.filter(p=>p.ruolo!=="attesa").sort((a,b)=>String(a.nome).localeCompare(String(b.nome))).map(p=>`<tr><td>${esc(p.nome||"—")}${p.id===me?' <span class="note">(tu)</span>':""}</td><td>${esc(p.email)}</td><td>${rSel(p)}${scRiv(p)}</td><td>${pwBtn(p)}</td></tr><tr hidden data-pwrow="${esc(p.id)}"><td colspan="4"></td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessuno ancora.</td></tr>`}
 const pwBtn=p=>p.id===me||!P.adm()?"":`<button class="sm" data-pw="${esc(p.id)}">Password</button>`;
 const pwGen=()=>{const c="abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789",a=new Uint32Array(10);crypto.getRandomValues(a);return [...a].map(x=>c[x%c.length]).join("")};
 function pwForm(uid){const p=PROF.find(x=>x.id===uid);if(!p)return;let box=document.querySelector(`[data-pwrow="${CSS.escape(uid)}"]`);
@@ -791,6 +802,11 @@ function pwForm(uid){const p=PROF.find(x=>x.id===uid);if(!p)return;let box=docum
 async function pwOk(uid){const v=$("pwI").value.trim(),E=$("pwE");if(v.length<8){E.textContent="Almeno 8 caratteri.";return}
  const b=$("pwOk");b.disabled=true;let ok=false;try{const{error}=await sb.rpc("admin_set_password",{p_uid:uid,p_pw:v});if(error)throw error;ok=true;toast("Password impostata")}catch(e){E.textContent="Non impostata: "+errMsg(e)}
  if(ok){b.closest(".prev").innerHTML=`<b style="font-family:inherit">Password impostata.</b> <span class="note">Comunica al collega: <code style="font-size:15px;user-select:all">${esc(v)}</code> — poi chiudi questo riquadro.</span> <button class="sm" id="pwNo">Chiudi</button>`}else b.disabled=false}
+const scRiv=p=>!P.adm()||p.ruolo!=="rivenditore"?"":`<div class="scbox" data-scid="${esc(p.id)}" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="note" style="width:100%">Sconti concordati sul listino${p.sc1==null?" · <b>non inseriti: non vede prezzi rivenditore</b>":""}</span>${[1,2,3].map(i=>`<input data-sc="${i}" inputmode="decimal" aria-label="Sconto ${i}" value="${p["sc"+i]==null?"":String(+p["sc"+i]).replace(".",",")}" style="width:58px;text-align:right">${i<3?"+":"%"}`).join("")}<button class="sm" data-scok="${esc(p.id)}">Salva sconti</button></div>`;
+async function setSconti(uid){const b=document.querySelector(`[data-scid="${CSS.escape(uid)}"]`);if(!b)return;
+ const v=[1,2,3].map(i=>{const t=b.querySelector(`[data-sc="${i}"]`).value.trim().replace("%","").replace(",",".");return t===""?null:+t});
+ if(v.some(x=>x!=null&&(!isFinite(x)||x<0||x>100))){toast("Gli sconti devono essere numeri tra 0 e 100");return}
+ await rpc("set_sconti",{p_uid:uid,p1:v[0],p2:v[1],p3:v[2]},"Sconti salvati")}
 async function setRole(uid,r){await rpc("set_ruolo",{p_uid:uid,p_ruolo:r},"Ruolo salvato")}
 
 
@@ -820,16 +836,19 @@ const matTxt=a=>a.mat?[a.mat,matOf(a.mat)?.nome].filter(Boolean).join(" "):"";
 const finTxt=a=>a.fin||a.finit||"";
 function listino(){const T=lsTipi();if(!T.includes(lsTipo))lsTipo=T[0];
  const C=$("lsC");if(!C.options.length)C.innerHTML=`<option value="">Tutte le categorie</option>`+CATS.map(([k,l])=>{const T=TIPOLOGIE.filter(x=>x[0]===k&&x[1]!==l);return T.length?`<optgroup label="${esc(l)}"><option value="c:${k}">${esc(l)} — tutto</option>${T.map(([,t])=>`<option value="t:${esc(t)}">${esc(t)}</option>`).join("")}</optgroup>`:`<option value="c:${k}">${esc(l)}</option>`}).join("");
- const S=$("lsT");S.hidden=T.length<2;S.innerHTML=T.map(t=>`<option value="${t}" ${t===lsTipo?"selected":""}>${esc(LT[t])}</option>`).join("");
- $("lsP").textContent="Prezzi di listino IVA esclusa"+(lsTipo!=="listino"?" · con prezzo "+LT2[lsTipo].toLowerCase():"")+" · aggiornato al "+new Date().toLocaleDateString("it-IT");
+ const S=$("lsT");S.hidden=T.length<2;
+ const RS=$("lsR"),RW=RIVS.filter(d=>d.sc1!=null);RS.hidden=!(lsTipo==="riv"&&["admin","pdr","agente"].includes(ROLE));
+ RS.innerHTML=RW.length?RW.map(d=>`<option value="${esc(d.id)}" ${d.id===rivCur()?.id?"selected":""}>${esc(d.nome)} · ${esc(rivScTxt(d))}</option>`).join(""):`<option value="">Nessun rivenditore con sconti</option>`;S.innerHTML=T.map(t=>`<option value="${t}" ${t===lsTipo?"selected":""}>${esc(LT[t])}</option>`).join("");
+ $("lsP").textContent="Prezzi di listino IVA esclusa"+(lsTipo!=="listino"?" · con prezzo "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista)$/,m=>m.toLowerCase()):"")+" · aggiornato al "+new Date().toLocaleDateString("it-IT");
  const R=lsRighe();let cur=null,h="";
  for(const a of R){const k=tipGrp(a);if(k!==cur){cur=k;const ml=CATS.find(x=>x[0]===catOf(a.tip))?.[1]||"";h+=`<tr class="cat"><td colspan="7">${esc(ml===k?k:ml+" · "+k)}</td></tr>`}
   const p=lsPrezzo(a,"listino"),p2=lsTipo!=="listino"?lsPrezzo(a,lsTipo):null;
-  h+=`<tr><td class="ft">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:`<span class="noimg"></span>`}</td><td><b>${esc(a.n)}</b>${a.solo_negozio?`<br><small class="snote">solo in negozio</small>`:""}</td><td class="cod">${esc(a.cod||"")}</td><td>${esc(dimT(a))}</td><td>${esc(matTxt(a))}</td><td>${esc(finTxt(a))}</td><td class="pz">${p?`${esc(p.txt)}<small>${esc(p.sub)}</small>`:`<span class="sr">su richiesta</span>`}${p2?`<small class="p2">${esc(LT2[lsTipo])}: ${p2.old?`<s>${esc(p2.old)}</s> `:""}<b>${esc(p2.txt)}</b> ${esc(p2.sub.replace(" · in promozione",""))}</small>`:""}</td></tr>`}
+  h+=`<tr><td class="ft">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:`<span class="noimg"></span>`}</td><td><b>${esc(a.n)}</b>${a.solo_negozio?`<br><small class="snote">solo in negozio</small>`:""}</td><td class="cod">${esc(a.cod||"")}</td><td>${esc(dimT(a))}</td><td>${esc(matTxt(a))}</td><td>${esc(finTxt(a))}</td><td class="pz">${p?`${esc(p.txt)}<small>${esc(p.sub)}</small>`:`<span class="sr">su richiesta</span>`}${p2?`<small class="p2">${esc(lt2(lsTipo))}: ${p2.old?`<s>${esc(p2.old)}</s> `:""}<b>${esc(p2.txt)}</b> ${esc(p2.sub.replace(" · in promozione",""))}</small>`:""}</td></tr>`}
  $("lsN").textContent=`${R.length} ${R.length===1?"articolo":"articoli"}`;
  $("lsB").innerHTML=R.length?`<table class="lst"><thead><tr><th></th><th>Articolo</th><th>Codice</th><th>Dimensioni</th><th>Materiale</th><th>Finitura</th><th style="text-align:right">Prezzo listino</th></tr></thead><tbody>${h}</tbody></table>`:`<p class="note">Nessun articolo.</p>`}
 $("lsQ").addEventListener("input",listino);$("lsC").addEventListener("change",listino);$("lsD").addEventListener("change",listino);
 $("lsT").addEventListener("change",e=>{lsTipo=e.target.value;listino()});
+$("lsR").addEventListener("change",e=>{RIVSEL=e.target.value;try{localStorage.setItem("pdr-rivsel",RIVSEL)}catch{};applyRiv();listino()});
 /* foto per il PDF: miniatura 300x300 del sito via proxy (CORS), ridotta e compressa */
 const thumb300=u=>u.replace(/(\.(jpe?g|png|webp))$/i,"-300x300$1");
 /* inquadratura: trova l'oggetto (zona con più dettaglio) e lo centra nel riquadro; fondo = foto sfocata */
@@ -887,7 +906,7 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
   const pagina=(cat,fm,tg)=>{if(pg)d.addPage();pg++;slot=0;
    d.setFillColor(27,26,25);d.rect(0,0,W,16,"F");try{d.addImage(LOGOB,"PNG",W-M-48,3.2,48,11)}catch{}
    d.setTextColor(255);d.setFont("helvetica","bold");d.setFontSize(15);d.text((CATS.find(x=>x[0]===cat)?.[1]||"").toUpperCase(),M,10.5);
-   d.setFont("helvetica","normal");d.setFontSize(8);d.text("Listino prezzi IVA esclusa"+(lsTipo!=="listino"?" · con prezzo "+LT2[lsTipo].toLowerCase():"")+" · "+oggi,M,14);
+   d.setFont("helvetica","normal");d.setFontSize(8);d.text("Listino prezzi IVA esclusa"+(lsTipo!=="listino"?" · con prezzo "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista)$/,m=>m.toLowerCase()):"")+" · "+oggi,M,14);
    d.setFillColor(86,84,92);d.rect(M,H-BOT+2,W-2*M,9,"F");d.setFont("helvetica","bold");d.setFontSize(11);
    const ml=CATS.find(x=>x[0]===cat)?.[1]||"";d.text((tg&&tg!==ml?tg:ml+(fm?" - "+fm:"")).toUpperCase(),W/2,H-BOT+8,{align:"center"});
    d.setFont("helvetica","normal");d.setFontSize(7);d.text(String(pg),W-M-2,H-BOT+8,{align:"right"});
@@ -912,7 +931,7 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
     const by=y+CH-12.5;d.setFillColor(255,255,255);d.rect(x+2,by,CW-4,10.5,"F");const p=lsPrezzo(a,"listino"),p2=lsTipo!=="listino"?lsPrezzo(a,lsTipo):null;
     if(p){d.setFont("helvetica","bold");d.setFontSize(13);d.setTextColor(30);d.text("€ "+fE(p.v)+(p.v%1?"":""),x+CW/2-(p2?CW/4:0),by+6.4,{align:"center"});d.setFont("helvetica","normal");d.setFontSize(6);d.setTextColor(110);d.text(p.sub,x+CW/2-(p2?CW/4:0),by+9.4,{align:"center"})}
     else{d.setFont("helvetica","italic");d.setFontSize(9);d.setTextColor(110);d.text("su richiesta",x+CW/2,by+6.6,{align:"center"})}
-    if(p&&p2){d.setFont("helvetica","bold");d.setFontSize(9);d.setTextColor(176,30,30);d.text("€ "+fE(p2.v),x+CW*3/4,by+5.6,{align:"center"});d.setFont("helvetica","normal");d.setFontSize(5.8);d.text(LT2[lsTipo]+" "+p2.sub.replace(" · in promozione","").replace("IVA inclusa","IVA incl."),x+CW*3/4,by+8.8,{align:"center"})}
+    if(p&&p2){d.setFont("helvetica","bold");d.setFontSize(9);d.setTextColor(176,30,30);d.text("€ "+fE(p2.v),x+CW*3/4,by+5.6,{align:"center"});d.setFont("helvetica","normal");d.setFontSize(5.8);d.text(lt2(lsTipo)+" "+p2.sub.replace(" · in promozione","").replace("IVA inclusa","IVA incl."),x+CW*3/4,by+8.8,{align:"center"})}
     if(a.solo_negozio){d.setFontSize(5.8);d.setTextColor(140,93,16);d.text("solo in negozio",x+CW-3,by-1,{align:"right"})}
    }else{
     const cw=(CW-4-(NC-1)*1.5)/NC;yy-=1.6;
@@ -925,7 +944,7 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
      const wl=cw-pw-3.5;d.setFont("helvetica","bold");d.setFontSize(7*fs);d.setTextColor(40);d.text(fit((dimCat(it)||it.variante||it.n)+"",wl),rx+1.2,ry+2.9);
      d.setFont("courier","bold");d.setFontSize(5.6*fs);d.setTextColor(27,26,25);d.text(fit(it.cod||"",cw-2.4-p2w),rx+1.2,ry+5.6)});
     if(C.items.length>its.length){d.setFont("helvetica","italic");d.setFontSize(5.8);d.setTextColor(110);d.text("+ altre "+(C.items.length-its.length)+" misure nell'app",x+CW-2.5,y+CH-1.2,{align:"right"})}
-    d.setFont("helvetica","normal");d.setFontSize(5.8);d.setTextColor(110);d.text("prezzi listino +iva"+(lsTipo!=="listino"?" · in rosso "+LT2[lsTipo].toLowerCase():""),x+CW/2,y+CH-1.2,{align:"center"})}
+    d.setFont("helvetica","normal");d.setFontSize(5.8);d.setTextColor(110);d.text("prezzi listino +iva"+(lsTipo!=="listino"?" · in rosso "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista)$/,m=>m.toLowerCase()):""),x+CW/2,y+CH-1.2,{align:"center"})}
   });
   // ultima pagina: dati aziendali
   d.addPage();d.setFillColor(27,26,25);d.rect(0,0,W,H,"F");try{d.addImage(LOGOB,"PNG",W/2-45,30,90,20.6)}catch{}
@@ -1413,7 +1432,8 @@ $("ords").addEventListener("click",e=>{const r=e.target.closest("[data-oo]");if(
 $("vU").addEventListener("click",e=>{const t=e.target;const b=t.closest("[data-pw]");if(b){pwForm(b.dataset.pw);return}
  if(t.closest("#pwOk")){pwOk(t.closest("#pwOk").dataset.uid);return}
  if(t.closest("#pwNo")){const r=t.closest("[data-pwrow]");if(r)r.hidden=true;t.closest(".pwbox,.prev")?.remove()}});
-$("vU").addEventListener("change",e=>{const s=e.target.closest("[data-ru]");if(s)setRole(s.dataset.ru,s.value);if(e.target.id==="impF"&&e.target.files?.[0])importa(e.target.files[0])});
+$("vU").addEventListener("click",e=>{const b=e.target.closest("[data-scok]");if(b)setSconti(b.dataset.scok)});
+$("vU").addEventListener("change",e=>{if(e.target.closest("[data-sc]"))return;const s=e.target.closest("[data-ru]");if(s)setRole(s.dataset.ru,s.value);if(e.target.id==="impF"&&e.target.files?.[0])importa(e.target.files[0])});
 $("whoami").addEventListener("change",e=>{if(e.target.id==="simSel")simula(e.target.value)});
 $("simbar").addEventListener("click",e=>{if(e.target.closest("#simX"))simula(null)});
 $("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci();if(e.target.closest("#cambiaPw"))mostraLogin("nuova")});

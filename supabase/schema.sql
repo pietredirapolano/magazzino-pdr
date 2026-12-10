@@ -1314,3 +1314,9 @@ grant update (verifica) on public.articoli to authenticated;
 -- sito_aggiorna: 'delete from public.sito_richieste where true' (Supabase blocca DELETE senza WHERE dalle API)
 -- sito_img_media: sito_prodotti.img_m (immagine media dal srcset), v_articoli.foto_m per il PDF del listino
 -- collega_sito: trigger su articoli (link/cod_sito) che imposta wc_id cercando lo SKU o il link in sito_prodotti
+
+-- ===== Sconti rivenditori (dic 2026) — migrazione "sconti_rivenditori" =====
+-- profili.sc1, sc2, sc3: sconti a cascata concordati (%), impostati dall'amministratore con set_sconti(uid, p1, p2, p3)
+-- mio_coeff_riv(): (1-sc1)(1-sc2)(1-sc3) del rivenditore collegato, null se senza sconti
+-- rivenditori_sconti(): elenco rivenditori con sconti per admin, pdr, agente (l'app calcola il prezzo del rivenditore scelto)
+-- v_articoli.prezzo_riv = round(prezzo_listino × mio_coeff_riv(), 2): valorizzato solo per il ruolo rivenditore con sconti
