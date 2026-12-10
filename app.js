@@ -150,7 +150,7 @@ async function guida(){const B=$("gdBody");
  const man=gParte==="manuale";$("gdPdf").hidden=man;$("gdAll").hidden=true;
  if(man){const L=manVisibili(),r=manRuolo();
   B.innerHTML=installaH()+`<p class="note" style="margin:8px 0 12px">${L.length>1?"Il tuo manuale e quelli dei ruoli sotto il tuo, per aiutare i colleghi: puoi leggerli, scaricarli o condividerli.":"Il manuale a colori, da leggere qui, scaricare o condividere."}</p><div class="mgrid">${L.map(m=>manCard(m[1],m[2],m[3],m[4],m[0]===r)).join("")}
-  ${["admin","pdr"].includes(r)?manCard("inventario","inventario","#1F5F7A","Inventario per zona con la scansione: etichette, casse, conta, chiusura, foglio della zona.",false):""}</div>`;return}
+  ${["admin","pdr"].includes(r)?manCard("inventario","inventario","#1F5F7A","Inventario per zona con la scansione: etichette, casse, conta, chiusura, foglio della zona.",false)+manCard("colli","operativo imballi e colli","#6B4E2E","Bozza da valutare: imballi standard, etichette dei colli, arrivo in colli, inventario, prelievi, spedizioni, con disegni.",false):""}</div>`;return}
  $("gdPdf").href="guida/codici.pdf";$("gdPdf").textContent="Scarica PDF codici";
  try{if(!GUIDA){const t=await (await fetch("guida/guida.html",{cache:"no-cache"})).text();GUIDA=new DOMParser().parseFromString(t,"text/html")}}
  catch(e){B.innerHTML=`<p class="err">Guida non caricata: ${esc(errMsg(e))}. Puoi scaricare il PDF.</p>`;return}
