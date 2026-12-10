@@ -213,7 +213,7 @@ function pendenti(){if(!P.utenti())return;const n=PROF.filter(p=>p.ruolo==="atte
  const b=$("pend");b.hidden=!n||!$("vU").hidden;if(n)b.innerHTML=`⚠ ${n===1?"C'è 1 nuovo utente":`Ci sono ${n} nuovi utenti`} in attesa di approvazione <button id="pendGo">Vai a Utenti</button>`}
 function render(){kpis();ordSel();chips();sub();list();pendenti();
  if(sel&&!busy&&!edit&&sel!=="__new"&&ARTS.some(x=>x.id===sel)){const keep=["fp","fv","fc","fq","fn","ff","fr","fd"].map(i=>[i,$(i)?.value]),km=document.querySelector("input[name=fmag]:checked")?.value;detail();keep.forEach(([i,v])=>{if($(i)&&v!=null)$(i).value=v});if(km){const r=document.querySelector(`input[name=fmag][value="${km}"]`);if(r)r.checked=true}preview()}
- if(!$("vT").hidden)mats();if(!$("vF").hidden)forns();if(!$("vY").hidden)tipi();if(!$("vK").hidden)codif();if(!$("vG").hidden)gruppi();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti();if(!$("vP").hidden)listino();if(!$("vI").hidden)inventario();if(!$("vQ").hidden)eAgg()}
+ if(!$("vT").hidden)mats();if(!$("vF").hidden)forns();if(!$("vY").hidden)tipi();if(!$("vK").hidden)codif();if(!$("vG").hidden)gruppi();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti();if(!$("vP").hidden)listino();if(!$("vS").hidden)spedizioni();if(!$("vI").hidden)inventario();if(!$("vQ").hidden)eAgg()}
 
 function kpis(){if(!P.staff()){$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>disp(a)>0).length}</b>disponibili</span>`;return}$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>fis(a)>0).length}</b>con giacenza</span><span><b>${ARTS.filter(a=>a.foto).length}</b>con foto</span><span><b>${ARTS.filter(a=>impT(a)>0).length}</b>con impegnative</span><span><b>${ARTS.filter(a=>ordT(a)>0).length}</b>in arrivo</span>`}
 /* categorie (con icona) e filtri di servizio */
@@ -459,7 +459,7 @@ function detail0(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("c
  ${ords.length&&P.staff()?`<h3 style="margin:16px 0 4px">Ordinato ai fornitori</h3><table class="stack"><thead><tr><th>Fornitore</th><th>Rif. ordine</th><th>Arriva a</th><th class="num">Quantità</th><th>Arrivo previsto</th><th></th></tr></thead><tbody>${ords.map(o=>`<tr><td>${esc(o.fornitore)}</td><td>${esc(o.rif)}</td><td>${magSel(o)}</td><td class="num">${fmt(o.q)} ${u}</td><td class="${o.data_prevista&&o.data_prevista<oggi?"late":""}">${esc(dtL(o.data_prevista))}${o.data_prevista&&o.data_prevista<oggi?" (in ritardo)":""}</td><td style="white-space:nowrap"><button class="sm" data-oa="${o.id}">Arrivato</button> <button class="sm" data-ox="${o.id}">Annulla</button></td></tr>`).join("")}</tbody></table>`:""}
  ${!P.staff()?"":`<h3 style="margin:6px 0 8px">Dove si trova</h3>`}
  ${!P.staff()?"":!gp.length?`<p class="note" style="margin:0">Nessuna giacenza registrata.</p>`:P.staff()?`<div class="pos">${gp.map(([k,l])=>`<button data-p="${k}" aria-pressed="${k===posSel}">${esc(l)} · <b>${fmt(a.g[k])}</b></button>`).join("")}</div><p class="note" style="margin:6px 0 0">Tocca una posizione e poi l'operazione: la trovi già scelta.</p>`:`<div class="it" style="all:unset"><span class="w" style="display:flex;flex-wrap:wrap;gap:6px">${doveH(a)}</span></div>`}
- ${imps.length&&P.imp()?`<h3 style="margin:16px 0 4px">${P.staff()?"Impegnative aperte":"Le tue impegnative"}</h3><table class="stack"><thead><tr><th>Venditore</th><th>Conferma</th><th class="num">Quantità</th><th>Data</th><th></th></tr></thead><tbody>${imps.map(i=>`<tr><td>${esc(i.venditore)}</td><td>${esc(i.conferma)}</td><td class="num">${fmt(i.q)} ${u}</td><td>${esc(dtL(i.data))}</td><td style="white-space:nowrap">${P.staff()?`<button class="sm" data-ev="${i.id}">Evadi</button> `:""}${P.staff()||i.creato_da===me?`<button class="sm" data-an="${i.id}">Annulla</button>`:""}</td></tr>`).join("")}</tbody></table>`:""}
+ ${imps.length&&P.imp()?`<h3 style="margin:16px 0 4px">${P.staff()?"Impegnative aperte":"Le tue impegnative"}</h3><table class="stack"><thead><tr><th>Venditore</th><th>Conferma</th><th class="num">Quantità</th><th>Data</th><th></th></tr></thead><tbody>${imps.map(i=>`<tr><td>${esc(i.venditore)}</td><td>${esc(i.conferma)}</td><td class="num">${fmt(i.q)} ${u}</td><td>${esc(dtL(i.data))}</td><td style="white-space:nowrap">${i.collo?`<a class="note" href="#/zone/${esc(i.collo)}">in ${esc(nomeP(i.collo))}</a><br>`:""}${P.staff()?`${i.collo?"":`<button class="sm" data-pr="${i.id}">Prepara</button> `}<button class="sm" data-ev="${i.id}">Evadi</button> `:""}${P.staff()||i.creato_da===me?`<button class="sm" data-an="${i.id}">Annulla</button>`:""}</td></tr>`).join("")}</tbody></table>`:""}
  ${P.ops().length?`<h3 style="margin:20px 0 8px">Nuova operazione</h3>
  <div class="seg ops">${P.ops().map(t=>`<button data-t="${t}" aria-haspopup="dialog">${TIPI[t]}</button>`).join("")}</div>
  <dialog id="opDlg" class="opdlg" data-t="${tipo}" aria-label="${esc(TIPI[tipo])}"><div class="opdh"><div><b>${esc(TIPI[tipo])}</b><span>${esc(a.n)}${a.cod?` · ${esc(a.cod)}`:""}</span></div><button type="button" class="opx" id="opX" aria-label="Chiudi">✕</button></div>
@@ -503,16 +503,52 @@ function impAction(id,kind){const a=ARTS.find(x=>x.id===sel);const it=IMPS.find(
  if(kind==="an"){const box=boxDopo(`[data-an="${id}"]`,`Annullare l'impegnativa di <b>${esc(it.venditore)}</b> per ${fmt(it.q)}? La disponibilità torna su. <div style="margin-top:8px"><button class="sm" id="okO">Sì, annulla</button> <button class="sm" id="noO">No</button></div>`);
   box.querySelector("#okO").onclick=async()=>{if(await rpc("op_annulla_imp",{p_id:+id},"Impegnativa annullata"))detail()};return}
  const gp=POS.filter(([k])=>+a.g?.[k]);
- const box=boxDopo(`[data-ev="${id}"]`,gp.length?`Evadi <b>${fmt(it.q)}</b> per ${esc(it.venditore)}: scarica dalla posizione <select id="evP" style="margin:8px 0">${gp.map(([k,l])=>`<option value="${k}">${esc(l)} (${fmt(a.g[k])})</option>`).join("")}</select><div><button class="sm" id="okO">Scarica ed evadi</button> <button class="sm" id="noO">No</button></div><p class="note">Per scaricare da più posizioni, fai gli scarichi a mano e poi annulla l'impegnativa.</p>`:'<span class="err">Nessuna giacenza da cui scaricare.</span> <button class="sm" id="noO">Chiudi</button>');
+ if(kind==="pr"){const sp=ZONE.filter(z=>z.tipo!=="zona"&&z.sped);
+  const box=boxDopo(`[data-pr="${id}"]`,gp.length?`<b>Prepara ${fmt(it.q)} ${esc(umL(a.um))} per ${esc(it.venditore)}${it.conferma?" · "+esc(it.conferma):""}</b>
+  <div class="row2"><div><label for="prD">Prendi da</label><select id="prD">${gp.map(([k,l])=>`<option value="${k}">${esc(l)} (${fmt(a.g[k])})</option>`).join("")}</select></div><div><label for="prC">Nel collo</label><select id="prC"><option value="__n">Nuovo collo…</option>${sp.map(z=>`<option value="${z.cod.slice(1)}">${esc(z.nome)} · ${esc(z.sped)}</option>`).join("")}</select></div></div>
+  <div class="row2" id="prNew"><div><label for="prN">Numero etichetta</label><input id="prN" inputmode="numeric" value="${nextCollo()}"></div><div><label for="prT">Tipo</label><select id="prT">${TIPICOLLO.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></div></div>
+  <label for="prR">Riferimento spedizione</label><input id="prR" value="${esc(it.conferma||it.venditore||"")}">
+  <div style="margin-top:8px"><button class="sm" id="okO">Prepara</button> <button class="sm" id="noO">Annulla</button></div><p class="note">La merce si sposta nel collo e resta impegnata. Alla consegna: Magazzino → Spedizioni → Spedita.</p>`:'<span class="err">Nessuna giacenza da cui prendere la merce.</span> <button class="sm" id="noO">Chiudi</button>');
+  const sc=box.querySelector("#prC");if(sc)sc.onchange=()=>{box.querySelector("#prNew").hidden=sc.value!=="__n"};
+  box.querySelector("#okO")?.addEventListener("click",async()=>{const nv=sc.value==="__n"?box.querySelector("#prN").value.trim():sc.value;if(!/^\d{1,6}$/.test(nv)){toast("Numero di etichetta non valido");return}
+   const k="C"+nv.padStart(4,"0");if(sc.value==="__n"&&zRow(k)&&(ARTS.some(x=>+x.g?.[k])||casseIn(k).length)){toast("L'etichetta "+nv+" è già usata da un collo pieno");return}
+   if(await rpc("op_prepara",{p_imp:+id,p_da:box.querySelector("#prD").value,p_n:nv,p_tipo:box.querySelector("#prT").value,p_rif:box.querySelector("#prR").value},"Preparato nel collo "+nCassa(nv)))detail()});return}
+ const box=boxDopo(`[data-ev="${id}"]`,gp.length?`Evadi <b>${fmt(it.q)}</b> per ${esc(it.venditore)}: scarica dalla posizione <select id="evP" style="margin:8px 0">${gp.map(([k,l])=>`<option value="${k}" ${k===it.collo?"selected":""}>${esc(l)} (${fmt(a.g[k])})</option>`).join("")}</select><div><button class="sm" id="okO">Scarica ed evadi</button> <button class="sm" id="noO">No</button></div><p class="note">Per scaricare da più posizioni, fai gli scarichi a mano e poi annulla l'impegnativa.</p>`:'<span class="err">Nessuna giacenza da cui scaricare.</span> <button class="sm" id="noO">Chiudi</button>');
  box.querySelector("#okO")?.addEventListener("click",async()=>{if(await rpc("op_evadi_imp",{p_id:+id,p_pos:box.querySelector("#evP").value},"Impegnativa evasa"))detail()})}
 function ordAction(id,kind){const a=ARTS.find(x=>x.id===sel);const o=ORDS.find(i=>String(i.id)===id);if(!o)return;const u=esc(umL(a.um));
  if(kind==="ox"){const box=boxDopo(`[data-ox="${id}"]`,`Annullare l'ordine a <b>${esc(o.fornitore)}</b> di ${fmt(o.q)} ${u}? <div style="margin-top:8px"><button class="sm" id="okO">Sì, annulla</button> <button class="sm" id="noO">No</button></div>`);
   box.querySelector("#okO").onclick=async()=>{if(await rpc("op_annulla_ord",{p_id:+id},"Ordine annullato"))detail()};return}
- const box=boxDopo(`[data-oa="${id}"]`,`<b>Merce arrivata da ${esc(o.fornitore)}${o.magazzino?" a "+MAG[o.magazzino]:""}</b><div class="row2"><div><label for="oaP">Carica nella posizione</label><select id="oaP">${(()=>{const ps=POS.filter(([k])=>!o.magazzino||(o.magazzino==="TIVOLI")===isTiv(k));return (ps.length===1?"":`<option value="">— scegli —</option>`)+ps.map(([k,l])=>`<option value="${k}">${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")})()}</select></div><div><label for="oaQ">Quantità arrivata (${u})</label><input id="oaQ" inputmode="decimal" value="${esc(String(o.q).replace(".",","))}"></div></div><p class="note">Se arriva meno dell'ordinato, il resto rimane in arrivo.</p><div style="margin-top:8px"><button class="sm" id="okO">Carica</button> <button class="sm" id="noO">Annulla</button></div>`);
+ const box=boxDopo(`[data-oa="${id}"]`,`<b>Merce arrivata da ${esc(o.fornitore)}${o.magazzino?" a "+MAG[o.magazzino]:""}</b><div class="row2"><div><label for="oaP">Carica nella posizione</label><select id="oaP">${(()=>{const ps=POS.filter(([k])=>!o.magazzino||(o.magazzino==="TIVOLI")===isTiv(k));return (ps.length===1?"":`<option value="">— scegli —</option>`)+ps.map(([k,l])=>`<option value="${k}">${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")})()}</select></div><div><label for="oaQ">Quantità arrivata (${u})</label><input id="oaQ" inputmode="decimal" value="${esc(String(o.q).replace(".",","))}"></div></div><p class="note">Se arriva meno dell'ordinato, il resto rimane in arrivo.</p><div style="margin-top:8px"><button class="sm" id="okO">Carica</button> <button class="sm" id="colO">Arriva in colli…</button> <button class="sm" id="noO">Annulla</button></div>`);
+ box.querySelector("#colO").onclick=()=>arrivoColli(box,a,o);
  box.querySelector("#okO").onclick=async()=>{const p=box.querySelector("#oaP").value,qs=box.querySelector("#oaQ").value.replace(/\s/g,"").replace(/\./g,"").replace(",","."),qv=+qs;
   if(!p){toast("Scegli la posizione");return}if(!qs||isNaN(qv)||qv<=0){toast("Quantità non valida");return}
   if(await rpc("op_arrivo",{p_id:+id,p_pos:p,p_q:qv},"Merce caricata"))detail()}}
 
+/* arrivo in colli: N standard + personalizzati + sfusi */
+const nextCollo=()=>Math.max(0,...ZONE.filter(z=>/^C\d+$/.test(z.cod)).map(z=>+z.cod.slice(1)))+1;
+function arrivoColli(box,a,o){const L=Array.isArray(a.imb)&&a.imb.length?a.imb:[{tipo:"cassa",q:"",u:"pz"}],lv=L[0],u=esc(umL(a.um));
+ const zs=POS.filter(([k])=>!isCollo(k)&&(!o.magazzino||(o.magazzino==="TIVOLI")===isTiv(k)));
+ box.innerHTML=`<b>Merce arrivata in colli da ${esc(o.fornitore)}</b> <span class="note">ordinati ${fmt(o.q)} ${u}</span>
+ <div class="row2"><div><label for="acZ">Zona di arrivo</label><select id="acZ"><option value="">— scegli —</option>${zs.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join("")}</select></div><div><label for="acN">Prima etichetta (numero)</label><input id="acN" inputmode="numeric" value="${nextCollo()}"></div></div>
+ <div class="row2"><div><label for="acT">Tipo di collo</label><select id="acT">${TIPICOLLO.map(([k,l])=>`<option value="${k}" ${k===lv.tipo?"selected":""}>${l}</option>`).join("")}</select></div><div><label for="acU">Quantità per collo in</label><select id="acU"><option value="pz" ${lv.u!=="um"?"selected":""}>pezzi</option><option value="um" ${lv.u==="um"?"selected":""}>${u}</option></select></div></div>
+ <div class="row2"><div><label for="acS">Colli standard (quanti)</label><input id="acS" inputmode="numeric" value="0"></div><div><label for="acQ">Contenuto di un collo standard</label><input id="acQ" inputmode="decimal" value="${lv.q!==""&&lv.q!=null?String(lv.q).replace(".",","):""}"></div></div>
+ <label for="acP">Colli personalizzati: contenuto di ognuno, separati da punto e virgola</label><input id="acP" placeholder="es. 87; 45">
+ <label for="acF">Sfusi nella zona (${u})</label><input id="acF" inputmode="decimal" placeholder="0">
+ <div class="res" id="acR"></div><p class="err" id="acE"></p><div style="margin-top:8px"><button class="sm" id="okC">Carica nei colli</button> <button class="sm" id="noO">Annulla</button></div>`;
+ box.querySelector("#noO").onclick=()=>box.remove();
+ const calc=()=>{const U=box.querySelector("#acU").value,conv=v=>U==="um"?v:pzToQ(a,v),ns=+box.querySelector("#acS").value||0,qs=pN(box.querySelector("#acQ").value)||0,pers=box.querySelector("#acP").value.split(/[;\n]+/).map(x=>pN(x.trim())).filter(x=>x!=null),sf=pN(box.querySelector("#acF").value)||0,n0=+box.querySelector("#acN").value||0;
+  const righe=[];let n=n0;for(let i=0;i<ns;i++)righe.push({n:String(n++),tipo:box.querySelector("#acT").value,q:r6(conv(qs))});pers.forEach(v=>righe.push({n:String(n++),tipo:box.querySelector("#acT").value,q:r6(conv(v))}));
+  const tot=righe.reduce((s_,r)=>s_+r.q,0)+sf;box.querySelector("#acR").innerHTML=righe.length||sf?`${righe.length} colli (etichette ${nCassa(n0)}–${nCassa(n-1)}) + sfusi ${fmt(sf)} = <b>${fmt(r6(tot))} ${u}</b>${tot>o.q+1e-6?' <span class="err">più dell\'ordinato</span>':tot<o.q-1e-6?` · restano ${fmt(r6(o.q-tot))} in arrivo`:""}`:"";
+  return{righe,sf,tot,bad:pers.some(Number.isNaN)||Number.isNaN(qs)}};
+ box.addEventListener("input",calc);box.addEventListener("change",calc);calc();
+ box.querySelector("#okC").onclick=async()=>{const E=box.querySelector("#acE"),z=box.querySelector("#acZ").value,c=calc();E.textContent="";
+  if(!z){E.textContent="Scegli la zona di arrivo.";return}if(c.bad||(!c.righe.length&&!c.sf)){E.textContent="Controlla i numeri.";return}if(c.righe.some(r=>!(r.q>0))){E.textContent="Ogni collo deve avere un contenuto maggiore di zero.";return}
+  const occ=c.righe.filter(r=>{const k="C"+r.n.padStart(4,"0");return zRow(k)&&(ARTS.some(x=>+x.g?.[k])||casseIn(k).length)});if(occ.length){E.textContent="Etichette già in uso: "+occ.map(r=>r.n).join(", ")+". Cambia la prima etichetta.";return}
+  const b=box.querySelector("#okC");b.disabled=true;
+  try{const{error}=await sb.rpc("op_arrivo_colli",{p_id:+o.id,p_zona:z,p_righe:c.righe,p_sfusi:c.sf||null});if(error)throw error;toast(`Merce caricata in ${c.righe.length} colli`);
+   if(c.righe.length){ETRANGE=[+c.righe[0].n,+c.righe[c.righe.length-1].n];}await loadAll();detail();if(c.righe.length&&P.etic())toast("Etichette da stampare: "+nCassa(ETRANGE[0])+"–"+nCassa(ETRANGE[1])+" (Magazzino → Etichette → Colli)")}
+  catch(e){E.textContent="Non caricato: "+errMsg(e);b.disabled=false}}}
+let ETRANGE=null;
 /* ---------- arrivi ---------- */
 function ordini(){const oggi=isoOggi();const r=ORDS.map(o=>({o,a:ARTS.find(x=>x.id===o.art)})).filter(x=>x.a).sort((x,y)=>String(x.o.data_prevista).localeCompare(String(y.o.data_prevista)));
  $("cntO").textContent=r.length?`${r.length} ${r.length===1?"ordine aperto":"ordini aperti"} · ${r.filter(x=>x.o.data_prevista&&x.o.data_prevista<oggi).length} in ritardo`:"";
@@ -851,7 +887,7 @@ function zExtra(){const z=zRow(zSel);if(!z)return"";const c=contaDi(zSel);let h=
   const cont=[zSel,...dent].flatMap(p=>inZona(p).map(x=>({...x,p})));const kgT=cont.reduce((s,x)=>s+(kgDi(x.a,x.q)||0),0),sen=cont.filter(x=>kgDi(x.a,x.q)==null).length;
   const righe=inZona(zSel).map(({a,q})=>{const lv=imbDi(a,z.tipo),sq=imbQ(a,lv);return `<li>${esc(a.n)} · <b>${fmt(q)} ${esc(umL(a.um))}</b> ${sq==null?"":r6(sq)===r6(q)?'<span class="pill ok">standard</span>':`<span class="pill">personalizzato (standard ${fmt(sq)})</span>`}</li>`}).join("");
   if(righe||dent.length)h+=`<div class="prev" style="margin:6px 0"><b style="font-family:inherit">Contenuto</b><ul style="margin:6px 0;padding-left:18px">${righe||'<li class="note">nessun articolo sfuso</li>'}</ul>${casseIn(zSel).length?`<p style="margin:4px 0">Colli dentro: ${casseIn(zSel).map(x=>`<a href="#/zone/${encodeURIComponent(x.cod)}">${esc(x.nome)}</a>`).join(", ")}</p>`:""}${kgT?`<p class="note" style="margin:4px 0">Peso merce circa <b>${kg(kgT)} kg</b>${sen?` (senza ${sen} articoli di cui non so il peso)`:""}, imballo escluso.</p>`:""}</div>`;
-  if(P.staff())h+=`<div class="row2" style="align-items:end;margin-bottom:8px"><div><label for="zCt">Tipo</label><select id="zCt">${TIPICOLLO.map(([k,l])=>`<option value="${k}" ${k===z.tipo?"selected":""}>${l}</option>`).join("")}</select></div><button class="go alt" id="zCtOk" style="margin:0">Cambia tipo</button></div>
+  if(P.staff())h+=`<div class="row2" style="align-items:end;margin-bottom:8px"><div><label for="zSp">Spedizione (riferimento)</label><input id="zSp" value="${esc(z.sped||"")}" placeholder="vuoto = collo di magazzino"></div><button class="go alt" id="zSpOk" style="margin:0">Salva</button></div>`+`<div class="row2" style="align-items:end;margin-bottom:8px"><div><label for="zCt">Tipo</label><select id="zCt">${TIPICOLLO.map(([k,l])=>`<option value="${k}" ${k===z.tipo?"selected":""}>${l}</option>`).join("")}</select></div><button class="go alt" id="zCtOk" style="margin:0">Cambia tipo</button></div>
   <div class="row2" style="align-items:end;margin-bottom:8px"><div><label for="zCs">Sposta in</label><select id="zCs"><option value="">— scegli —</option><optgroup label="Zone">${ZONE.filter(x=>x.tipo==="zona").map(x=>`<option value="${esc(x.cod)}">${esc(x.nome)}</option>`).join("")}</optgroup><optgroup label="Dentro un altro collo">${ZONE.filter(x=>x.tipo!=="zona"&&x.dentro&&!no.has(x.cod)).map(x=>`<option value="${esc(x.cod)}">${esc(PL[x.cod])}</option>`).join("")}</optgroup></select></div><button class="go" id="zCsOk" style="margin:0">Sposta</button></div>`}
  else{const cs=casseIn(zSel);if(c)h+=`<p class="note" style="margin:4px 0">${c.stato==="aperta"?`<b style="color:#C68A00">In conta</b> da ${esc(c.chi||"")}: carichi e scarichi bloccati.`:`Contata da ${esc(c.chiusa_chi||"")} il ${when(c.chiusa_il)}.`} <a href="#/inventario/${encodeURIComponent(zSel)}">Inventario</a></p>`;
   if(cs.length)h+=`<p style="margin:6px 0 2px"><b>Colli in questa zona:</b> ${cs.map(x=>`<a href="#/zone/${encodeURIComponent(x.cod)}">${esc(x.nome)}</a>`).join(", ")}</p>`}
@@ -909,6 +945,33 @@ async function salvaDati(uid,box){const g=k=>box.querySelector(`[data-k="${k}"]`
  return await rpc("set_contatto",{p_uid:uid,p_nome:g("nome"),p_azienda:g("azienda"),p_telefono:g("telefono"),p_email:em?em.value.trim():null},"Dati salvati")}
 async function setRole(uid,r){await rpc("set_ruolo",{p_uid:uid,p_ruolo:r},"Ruolo salvato")}
 
+
+/* ---------- spedizioni ---------- */
+let spSel=null;
+function contenuto(c){return [c,...discend(c).map(x=>x.cod)].flatMap(p=>inZona(p).map(x=>({...x,p})))}
+function spedizioni(){if(!P.staff())return;const G={};ZONE.filter(z=>z.tipo!=="zona"&&z.sped).forEach(z=>{(G[z.sped]=G[z.sped]||[]).push(z)});
+ const R=Object.keys(G).sort((x,y)=>x.localeCompare(y,"it"));if(spSel&&!G[spSel])spSel=null;
+ let h=`<h2 style="font-size:24px">Spedizioni</h2><p class="note">I colli preparati per un cliente: dalla scheda articolo, impegnativa → <b>Prepara</b>, oppure scrivendo il riferimento nella pagina del collo.</p>`;
+ h+=R.length?`<div class="ctg">${R.map(r=>{const cs=G[r],kgT=cs.flatMap(z=>contenuto(z.cod)).reduce((s_,x)=>s_+(kgDi(x.a,x.q)||0),0);return `<button class="ctc" data-sp="${esc(r)}" style="text-align:left;cursor:pointer;${r===spSel?"border:2px solid var(--ink)":""}"><span class="ctt">Spedizione</span><b>${esc(r)}</b><span>${cs.length} ${cs.length===1?"collo":"colli"}${kgT?` · circa ${kg(kgT)} kg`:""}</span></button>`}).join("")}</div>`:'<p class="note">Nessuna spedizione in preparazione.</p>';
+ if(spSel){const cs=G[spSel].sort((x,y)=>x.cod.localeCompare(y.cod));let tot=0;
+  h+=`<h3 class="cth">Lista colli · ${esc(spSel)}</h3>${cs.map(z=>{const c=contenuto(z.cod),k_=c.reduce((s_,x)=>s_+(kgDi(x.a,x.q)||0),0);tot+=k_;return `<div class="ctme" style="margin-bottom:8px"><b><a href="#/zone/${esc(z.cod)}">${esc(z.nome)}</a></b> <span class="note">${esc(PL[z.dentro]||"non in zona")}${k_?` · circa ${kg(k_)} kg`:""}</span><ul style="margin:6px 0;padding-left:18px">${c.map(x=>`<li>${esc(x.a.cod||"")} · ${esc(x.a.n)} · <b>${fmt(x.q)} ${esc(umL(x.a.um))}</b>${x.p!==z.cod?` <span class="note">(in ${esc(nomeP(x.p))})</span>`:""}</li>`).join("")||'<li class="note">vuoto</li>'}</ul></div>`}).join("")}
+  <p><b>Totale: ${cs.length} ${cs.length===1?"collo":"colli"}${tot?` · circa ${kg(tot)} kg di merce`:""}</b> <span class="note">(imballi esclusi)</span></p>
+  <div class="btnrow"><button class="go" id="spPdf">Scarica lista colli (PDF)</button><button class="go alt" id="spOk">Spedita: scarica ed evadi</button></div><div id="spBox"></div>`}
+ $("spB").innerHTML=h}
+async function spPdf(){const cs=ZONE.filter(z=>z.tipo!=="zona"&&z.sped===spSel).sort((x,y)=>x.cod.localeCompare(y.cod));const L=await pdfLibs(),LOGOB=await imgData("logo.png");
+ const d=new jspdf.jsPDF({unit:"mm",format:"a4"}),W=210,M=14;let y=0,pg=0,tot=0;{const T0=d.text.bind(d);d.text=(t,...r)=>T0(typeof t==="string"?t.replace(/²/g,"q"):t,...r)}
+ const testa=()=>{if(pg)d.addPage();pg++;d.setFillColor(27,26,25);d.rect(0,0,W,22,"F");try{d.addImage(LOGOB,"PNG",M,5,45,10.3)}catch{}d.setTextColor(255);d.setFont("helvetica","bold");d.setFontSize(14);d.text("Lista colli",W-M,11,{align:"right"});d.setFont("helvetica","normal");d.setFontSize(9);d.text(spSel+" · "+new Date().toLocaleDateString("it-IT"),W-M,16.5,{align:"right"});d.setTextColor(30);y=32};
+ testa();
+ for(const z of cs){const c=contenuto(z.cod),k_=c.reduce((s_,x)=>s_+(kgDi(x.a,x.q)||0),0);tot+=k_;if(y+14+c.length*5>282)testa();
+  d.setFillColor(240,238,234);d.rect(M,y-4.5,W-2*M,7,"F");d.setFont("helvetica","bold");d.setFontSize(10.5);d.text(z.nome,M+2,y);d.setFont("helvetica","normal");d.setFontSize(9);d.text(k_?"circa "+kg(k_)+" kg":"",W-M-2,y,{align:"right"});y+=6.5;
+  c.forEach(x=>{d.setFont("courier","normal");d.setFontSize(8.5);d.text(String(x.a.cod||""),M+2,y);d.setFont("helvetica","normal");d.setFontSize(9);d.text(String(x.a.n).slice(0,60),M+52,y);d.setFont("helvetica","bold");d.text(fmt(x.q)+" "+umL(x.a.um),W-M-2,y,{align:"right"});y+=5});y+=4}
+ d.setFont("helvetica","bold");d.setFontSize(11);d.text(`Totale ${cs.length} ${cs.length===1?"collo":"colli"}${tot?" · circa "+kg(tot)+" kg di merce (imballi esclusi)":""}`,M,y+4);
+ d.save("Lista colli "+spSel.replace(/[^\w\s-]/g,"")+".pdf")}
+$("vS").addEventListener("click",async e=>{const b=e.target.closest("[data-sp]");if(b){spSel=b.dataset.sp;spedizioni();return}
+ if(e.target.closest("#spPdf")){try{await spPdf()}catch(er){toast("PDF non creato: "+errMsg(er))}return}
+ if(e.target.closest("#spOk")){$("spBox").innerHTML=`<div class="prev" style="margin-top:8px">Spedita <b>${esc(spSel)}</b>? Scarico tutta la merce dei colli ed evado le impegnative collegate. <div class="btnrow"><button class="sm" id="spSi">Sì, è partita</button><button class="sm" id="spNo">No</button></div><p class="note">La merce senza impegnativa resta nei colli: scaricala a mano.</p></div>`;return}
+ if(e.target.closest("#spNo")){$("spBox").innerHTML="";return}
+ if(e.target.closest("#spSi")){const r=spSel;if(await rpc("op_spedisci",{p_rif:r},"Spedizione evasa: "+r)){spSel=null;spedizioni()}}});
 
 /* ---------- contatti ---------- */
 const SEDI=[["Sede / Sala Mostra","Via delle Cinque Vie 71/E, 50125 Firenze (FI)",["+39 055 232 6120"]],
@@ -1020,7 +1083,7 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
   const FT=new Array(CARDS.length),FC={};let i=0,done=0;
   await Promise.all(Array.from({length:6},async()=>{while(i<CARDS.length){const j=i++;const f=CARDS[j].items.find(a=>a.foto)||CARDS[j].items[0];const fk=f.foto||f.id;FT[j]=await (FC[fk]||(FC[fk]=fotoPdf(f)));done++;b.textContent=`Foto ${done}/${CARDS.length}…`}}));
   b.textContent="Impagino…";
-  const d=new jspdf.jsPDF({unit:"mm",format:"a4",orientation:"landscape"}),W=297,H=210,M=10,G=5,COLS=4,ROWS=2,TOP=24,BOT=16;
+  const d=new jspdf.jsPDF({unit:"mm",format:"a4",orientation:"landscape"}),W=297,H=210,M=10,G=5,COLS=4,ROWS=2,TOP=24,BOT=16;{const T0=d.text.bind(d);d.text=(t,...r)=>T0(typeof t==="string"?t.replace(/²/g,"q"):t,...r)}
   const CW=(W-2*M-(COLS-1)*G)/COLS,CH=(H-TOP-BOT-4-(ROWS-1)*G)/ROWS,oggi=new Date().toLocaleDateString("it-IT"),nb=t=>String(t).replace(/ /g," ");
   const fit=(t,w)=>{t=String(t||"");while(t&&d.getTextWidth(t)>w)t=t.slice(0,-2)+"…";return t};
   let pg=0,slot=COLS*ROWS,curK=null;
@@ -1164,10 +1227,10 @@ $("expT").onclick=()=>{const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.
  xlScarica("Materiali PDR "+dataF(),fogli)};
 
 /* ---------- navigazione ed eventi ---------- */
-const VIEWS=[["A","vA"],["T","vT"],["P","vP"],["C","vC"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["I","vI"],["Q","vQ"],["H","vH"],["U","vU"]];
+const VIEWS=[["A","vA"],["T","vT"],["P","vP"],["C","vC"],["S","vS"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["I","vI"],["Q","vQ"],["H","vH"],["U","vU"]];
 /* sezioni: Catalogo, Magazzino, Contatti, Guida, Gestione */
 const SEZ=[["cat","Catalogo",["A","T","P"],'<path d="M4 5h16v14H4z"/><path d="M4 10h16M10 10v9"/>'],
- ["mag","Magazzino",["Z","O","M","I","Q"],'<path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/>'],
+ ["mag","Magazzino",["Z","O","S","M","I","Q"],'<path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/>'],
  ["ct","Contatti",["C"],'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A16 16 0 014 5a1 1 0 011-1z"/>'],
  ["gd","Guida",["H"],'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17h.01"/>'],
  ["gest","Gestione",["U","F","Y","K","G","E"],'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>']];
@@ -1181,7 +1244,7 @@ function sezRefresh(){const S=$("sez"),N=$("nav");if(!S||!N)return;const on=!N.h
  N.classList.toggle("solo",cur[2].filter(tabVis).length<2)}
 function sezVai(k){const z=SEZ.find(x=>x[0]===k);if(!z)return;const T=z[2].filter(tabVis);if(!T.length)return;const w=T.includes(SEZULT[k])?SEZULT[k]:T[0];tab(w);if(typeof urlSync==="function")urlSync()}
 function views(w){curV=w;{const z=sezDi(w);if(z)SEZULT[z[0]]=w;setTimeout(sezRefresh)}$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
-const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:etichette,I:inventario,P:listino,C:contatti})[w]?.();pendenti()};
+const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:etichette,I:inventario,P:listino,C:contatti,S:spedizioni})[w]?.();pendenti()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("sez").addEventListener("click",e=>{const b=e.target.closest("[data-sez]");if(b){sezVai(b.dataset.sez);window.scrollTo(0,0)}});
 new MutationObserver(()=>sezRefresh()).observe($("nav"),{attributes:true,subtree:true,attributeFilter:["hidden"]});
@@ -1252,8 +1315,8 @@ function etichette(){if(!P.etic())return;if(!P.staff())eTipo="articoli";const F=
   ${L.length?`<ul class="elist">${L.map(a=>`<li><button data-ea="${esc(a.id)}">${esc(a.cod||"—")} <span class="note">${esc(a.n)}</span></button></li>`).join("")}</ul>`:""}
   <h3 style="margin:14px 0 6px">Da stampare</h3>${eSel.size?`<table class="stack"><tbody>${[...eSel].map(([id,n])=>{const a=ARTS.find(x=>x.id===id);return a?`<tr><td><b>${esc(a.cod||"—")}</b><br><span class="note">${esc(a.n)}</span></td><td style="white-space:nowrap"><label class="note" for="ec_${esc(id)}">copie</label> <input id="ec_${esc(id)}" class="ecop" data-ec="${esc(id)}" inputmode="numeric" value="${n}" style="width:64px"> <button class="sm" data-ex="${esc(id)}" aria-label="Togli">×</button></td></tr>`:""}).join("")}</tbody></table>`:'<p class="note">Cerca un articolo e toccalo per aggiungerlo. Dalla scheda di un articolo c\'è anche il pulsante «Etichette».</p>'}`}
  else if(eTipo==="zone"){h=`<div class="btnrow"><button class="sm" id="eZall">Tutte</button><button class="sm" id="eZnone">Nessuna</button></div><div class="ezone">${GRUPPI.map(([g,f])=>{const zs=POS.filter(([k])=>f(k)&&!isCollo(k));return zs.length?`<h3>${esc(g)}</h3><div class="chips" style="flex-wrap:wrap;overflow:visible">${zs.map(([k,l])=>`<button data-ez="${esc(k)}" aria-pressed="${eZone.has(k)}">${esc(l)}</button>`).join("")}</div>`:""}).join("")}</div>`}
- else{const u=lsGet("pdr.ultimaCassa",0);h=`<p class="note">I colli (casse, pallet, legacci, pacchi, scatole) si stampano come numeri in serie: il collo prende vita la prima volta che lo scansioni (in inventario o dalla scansione: scegli tipo e posizione). ${u?`Ultimo numero stampato da questo dispositivo: <b>${nCassa(u)}</b>.`:""}</p>
-  <div class="row2"><div><label for="eDa">Dal numero</label><input id="eDa" inputmode="numeric" value="${u+1}"></div><div><label for="eA">Al numero</label><input id="eA" inputmode="numeric" value="${u+F.c*F.r}"></div></div>`}
+ else{const u=ETRANGE?ETRANGE[0]-1:lsGet("pdr.ultimaCassa",0);`<p class="note">I colli (casse, pallet, legacci, pacchi, scatole) si stampano come numeri in serie: il collo prende vita la prima volta che lo scansioni (in inventario o dalla scansione: scegli tipo e posizione). ${u?`Ultimo numero stampato da questo dispositivo: <b>${nCassa(u)}</b>.`:""}</p>
+  <div class="row2"><div><label for="eDa">Dal numero</label><input id="eDa" inputmode="numeric" value="${u+1}"></div><div><label for="eA">Al numero</label><input id="eA" inputmode="numeric" value="${ETRANGE?ETRANGE[1]:u+F.c*F.r}"></div></div>`}
  $("eBody").innerHTML=h;
 eAgg();
  const cal=lsGet("pdr.cal",{x:0,y:0});$("eCx").value=cal.x;$("eCy").value=cal.y}
@@ -1466,7 +1529,7 @@ function iCercaList(){const qq=$("iQ").value.trim().toLowerCase().split(/\s+/).f
 let cbArm=null;function confirmBox(id,msg){if(cbArm===id){cbArm=null;return true}cbArm=id;toast(msg+" Tocca di nuovo per confermare.");setTimeout(()=>{if(cbArm===id)cbArm=null},4000);return false}
 
 /* ---------- indirizzi: ogni pagina ha il suo link ---------- */
-const VN={C:"contatti",P:"listino",I:"inventario",Q:"etichette",A:"articoli",T:"materiali",F:"fornitori",Y:"tipologie",K:"codifiche",G:"gruppi",Z:"zone",O:"arrivi",M:"movimenti",E:"esporta",H:"guida",U:"utenti"};
+const VN={S:"spedizioni",C:"contatti",P:"listino",I:"inventario",Q:"etichette",A:"articoli",T:"materiali",F:"fornitori",Y:"tipologie",K:"codifiche",G:"gruppi",Z:"zone",O:"arrivi",M:"movimenti",E:"esporta",H:"guida",U:"utenti"};
 let curV="A",routing=false;
 function hashOf(){const v=curV,p=[VN[v]],q=new URLSearchParams();if(!p[0])return location.hash;
  if(v==="A"){if(sel&&sel!=="__new")p.push(sel);if(cat)q.set("cat",cat);if(filt)q.set("tip",filt);if(svc)q.set("f",svc.slice(1));if(soloDisp)q.set("disp","1")}
@@ -1525,7 +1588,7 @@ $("colR").addEventListener("click",e=>{const t=e.target;
  const s=t.closest(".seg [data-t]");if(s){tipo=s.dataset.t;opOpen=true;$("opDlg")?.close();detail();return}
  const p=t.closest("[data-p]");if(p&&P.staff()){posSel=p.dataset.p;if(tipo==="impegnativa"||tipo==="ordine")tipo="scarico";detail();$("fq")?.focus();return}
  if(t.closest("#gob")){if(!t.closest("#gob").disabled)submit();return}
- const ev=t.closest("[data-ev]");if(ev){impAction(ev.dataset.ev,"ev");return}
+ const ev=t.closest("[data-ev]");if(ev){impAction(ev.dataset.ev,"ev");return}const pr=t.closest("[data-pr]");if(pr){impAction(pr.dataset.pr,"pr");return}
  const an=t.closest("[data-an]");if(an){impAction(an.dataset.an,"an");return}
  const oa=t.closest("[data-oa]");if(oa){ordAction(oa.dataset.oa,"oa");return}
  const ox=t.closest("[data-ox]");if(ox){ordAction(ox.dataset.ox,"ox")}});
@@ -1593,6 +1656,7 @@ $("zNew").addEventListener("change",e=>{if(e.target.id==="zG")$("zGN").hidden=e.
 $("zR").addEventListener("change",e=>{if(e.target.id==="zmG")$("zmGN").hidden=e.target.value!=="__new"});
 $("zR").addEventListener("click",e=>{if(e.target.closest("#zMod")){modZona();return}if(e.target.closest("#zmOk")){modZonaOk();return}if(e.target.closest("#zmNo")){$("zModBox").innerHTML="";return}if(e.target.closest("#zDel")){eliminaZona();return}if(e.target.closest("#zDelNo")){$("zDelBox").innerHTML="";return}if(e.target.closest("#zDelOk")){eliminaZonaOk();return}
  if(e.target.closest("#zCsOk")){const d=$("zCs").value;if(!d){toast("Scegli dove spostarlo");return}rpc("op_collo",{p_n:zSel.replace(/^C/,""),p_tipo:null,p_dove:d},"Collo spostato");return}
+ if(e.target.closest("#zSpOk")){rpc("op_collo_sped",{p_cod:zSel,p_rif:$("zSp").value},"Spedizione salvata");return}
  if(e.target.closest("#zCtOk")){rpc("op_collo",{p_n:zSel.replace(/^C/,""),p_tipo:$("zCt").value,p_dove:null},"Tipo cambiato");return}
  if(e.target.closest("#cOk2")){nuovoColloOk();return}if(e.target.closest("#cNo2")){$("zNew").innerHTML="";return}
  if(e.target.closest("#zbk")){$("zL").hidden=false;zSel=null;zones();$("zR").innerHTML="";return}
@@ -1611,7 +1675,7 @@ $("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci();if(
 /* ---------- ruolo visibile (l'amministratore può simulare le altre viste) ---------- */
 let EXPT=null;
 function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousElementSibling.textContent];
- $("nav").hidden=false;$("fabScan").hidden=false;$("tabM").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("tabK").hidden=!P.adm();$("tabG").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.utenti();$("expR").hidden=!P.staff();$("newA").hidden=!P.staff();
+ $("nav").hidden=false;$("fabScan").hidden=false;$("tabM").hidden=!P.staff();$("tabS").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("tabK").hidden=!P.adm();$("tabG").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.utenti();$("expR").hidden=!P.staff();$("newA").hidden=!P.staff();
  $("tabE").hidden=!P.staff();$("tabQ").hidden=!P.etic();$("tabI").hidden=!P.staff();$("tabO").hidden=!P.staff();$("tabZ").hidden=!P.staff();
  E.textContent=P.staff()?EXPT[0]:"Scarica Excel disponibilità";E.previousElementSibling.textContent=P.staff()?EXPT[1]:"Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi.";
  document.body.classList.toggle("adm",P.adm());if(!P.utenti())$("pend").hidden=true;

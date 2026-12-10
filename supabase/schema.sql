@@ -1355,3 +1355,9 @@ grant update (verifica) on public.articoli to authenticated;
 -- op_collo(n, tipo, dove): registra/sposta/cambia tipo, impedisce i cicli; op_cassa = wrapper
 -- articoli.imb (imballi standard [{tipo,q,u:'pz'|'um'}]) e articoli.comp (pacco composto [[n,l,h],...]); in v_articoli
 -- op_conta_riga/op_conta_chiudi: posizioni della zona = tutti i colli con zona_di = zona
+
+-- ===== Colli fase 2 (dic 2026) — migrazione "colli_fase2" =====
+-- zone.sped (riferimento spedizione), impegnative.collo
+-- op_arrivo_colli(ordine, zona, righe[{n,tipo,q}], sfusi): crea i colli e carica l'arrivo
+-- op_sposta(art, da, a, q, nota); op_prepara(imp, da, n, tipo, rif): sposta l'impegnativa in un collo di spedizione
+-- op_spedisci(rif): evade le impegnative dei colli della spedizione; op_collo_sped(cod, rif)
