@@ -73,7 +73,7 @@ def steps(lst):return "".join(f'<div class="step"><div class="k">{i}</div><p>{t}
 def page(color,light,title,sub,body,stato="Le funzioni descritte non sono ancora nell'app"):
   return f'''<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><style>{CSS}</style></head><body style="--c:{color};--l:{light}">
 <div class="cover"><img src="file:///home/claude/repo/logo.png"><div class="t"><h1>{title}</h1><p>Magazzino PDR · {sub}</p></div></div>
-<div class="strip"><span>Prima versione · 5 dicembre 2026</span><span>{stato}</span></div>{body}</body></html>'''
+<div class="strip"><span>Prima versione · 10 dicembre 2026</span><span>{stato}</span></div>{body}</body></html>'''
 
 ART=lab.art('a252','PDR067-VA052-MO','Fiano CH','Travertino Light Blend','sito: VA052CH')
 

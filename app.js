@@ -111,14 +111,18 @@ const codRows=a=>{const F=fam(a.tip),r=[];if(!F)return"";
 
 /* ---------- guida (codici e manuale) ---------- */
 let GUIDA=null,gParte="manuale";
-const PDFR={admin:"amministratore",pdr:"utente-pdr",agente:"agente",rivenditore:"rivenditore"};
+const PDFR={admin:"amministratore",pdr:"utente-pdr",agente:"agente",rivenditore:"rivenditore",impresa:"impresa",progettista:"progettista",cliente:"cliente"};
 function sigleLive(t){const L=CD(t).filter(c=>c.attiva);if(!L.length)return null;const sp=t==="spessore",n=L.some(c=>c.descr);
  return `<table class="sigle"><thead><tr><th>${sp?"Tipologia":"Sigla"}</th><th>${sp?"Standard (mm)":"Nome"}</th>${n?"<th>Note</th>":""}</tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.sig)}</td><td>${esc(c.nome)}</td>${n?`<td>${esc(c.descr)}</td>`:""}</tr>`).join("")}</tbody></table>`}
 const MANUALI=[["admin","amministratore","Amministratore","#1b1a19","Tutte le funzioni: giacenze, operazioni, etichette, inventario e amministrazione (utenti, fornitori, codifiche, zone)."],
  ["pdr","utente-pdr","Utente PDR","#7A4E1D","Giacenze e posizioni, carico, scarico, conta, ordini e arrivi, impegnative, etichette e inventario."],
  ["agente","agente","Agente","#33508F","Cercare gli articoli, leggere la disponibilità, fare e annullare le impegnative per i clienti."],
- ["rivenditore","rivenditore","Rivenditore","#0E7C7B","Cercare gli articoli per categoria o codice, leggere la disponibilità, scansionare e condividere."]];
-const manVisibili=()=>{const r=["progettista","impresa","cliente"].includes(RR())||!(RR() in SOTTO)?"rivenditore":RR();return MANUALI.filter(m=>m[0]===r||(SOTTO[r]||[]).includes(m[0]))};
+ ["rivenditore","rivenditore","Rivenditore","#0E7C7B","Cercare gli articoli, leggere la disponibilità, il listino, lo shop e il prezzo riservato, scansionare e condividere."],
+ ["impresa","impresa","Impresa","#B35C12","Cercare gli articoli, leggere la disponibilità, il listino, lo shop e il prezzo impresa riservato."],
+ ["progettista","progettista","Progettista","#7A3FA6","Cercare gli articoli, leggere la disponibilità, il prezzo shop e il prezzo progettista."],
+ ["cliente","cliente","Cliente","#1F5FA8","Cercare gli articoli, leggere la disponibilità e il prezzo di listino."]];
+const manRuolo=()=>MANUALI.some(m=>m[0]===RR())?RR():"cliente";
+const manVisibili=()=>{const r=manRuolo();return MANUALI.filter(m=>m[0]===r||(["admin","pdr","agente"].includes(r)&&(SOTTO[r]||[]).includes(m[0])))};
 const absU=u=>new URL(u,location.href).href;
 async function condividiFile(u,t){try{if(navigator.share){await navigator.share({title:t,url:absU(u)});return}await navigator.clipboard.writeText(absU(u));toast("Link copiato")}catch(e){if(e?.name!=="AbortError")prompt("Copia il link:",absU(u))}}
 function manCard(f,nome,col,desc,mio){return `<div class="mcard" style="--mc:${col}"><div class="mct"><b>Manuale ${esc(nome)}</b>${mio?'<span class="pill" style="background:var(--mc);color:#fff">il tuo</span>':""}</div><p>${esc(desc)}</p>
@@ -126,7 +130,7 @@ function manCard(f,nome,col,desc,mio){return `<div class="mcard" style="--mc:${c
 async function guida(){const B=$("gdBody");
  document.querySelectorAll("[data-gp]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.gp===gParte));
  const man=gParte==="manuale";$("gdPdf").hidden=man;$("gdAll").hidden=true;
- if(man){const L=manVisibili(),r=["progettista","cliente"].includes(RR())||!(RR() in SOTTO)?"rivenditore":RR();
+ if(man){const L=manVisibili(),r=manRuolo();
   B.innerHTML=`<p class="note" style="margin:8px 0 12px">${L.length>1?"Il tuo manuale e quelli dei ruoli sotto il tuo, per aiutare i colleghi: puoi leggerli, scaricarli o condividerli.":"Il manuale a colori, da leggere qui, scaricare o condividere."}</p><div class="mgrid">${L.map(m=>manCard(m[1],m[2],m[3],m[4],m[0]===r)).join("")}
   ${["admin","pdr"].includes(r)?manCard("inventario","inventario","#1F5F7A","Inventario per zona con la scansione: etichette, casse, conta, chiusura, foglio della zona.",false):""}</div>`;return}
  $("gdPdf").href="guida/codici.pdf";$("gdPdf").textContent="Scarica PDF codici";
