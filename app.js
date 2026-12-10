@@ -56,6 +56,11 @@ const dtL=x=>{if(!x)return"";const[y,m,d]=String(x).slice(0,10).split("-");retur
 const isoOggi=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const prossimo=a=>a.prossimo||"";
 const form=a=>[a.L,a.H,a.SP].some(v=>v!=null)?[a.L,a.H].filter(v=>v!=null).map(fmt).join("×")+(a.SP!=null?" sp "+fmt(a.SP):""):"";
+/* peso indicativo: travertino 2500 kg/m³, marmo/pietra/ceppo 2700; mosaici all'80% per le fughe */
+function pesoA(a){const c=catOf(a.tip);if(!["pav","mos"].includes(c)||a.SP==null)return null;
+ const n=((a.tip||"")+" "+(matOf(a.mat)?.nome||"")).toLowerCase(),dens=/travertin/.test(n)&&!/mosaici marmo|mattonelle marmo|mattonelle pietra/.test(n)?2500:2700;
+ const m2=dens*(+a.SP)/100*(c==="mos"?.8:1),pz=c!=="mos"&&a.L!=null&&a.H!=null?m2*(+a.L)*(+a.H)/1e4:null;return{m2,pz,dens}}
+const kg=v=>v.toLocaleString("it-IT",{maximumFractionDigits:v<10?2:1});
 const dimT=a=>[["L",a.L],["H",a.H],["SP",a.SP]].filter(x=>x[1]!=null).map(([l,v])=>l+" "+fmt(v)).join(" × ");
 const matOf=c=>MATS.find(m=>m.cod===c);
 /* materiali con la scelta (PDR067II, PDR067PR…) annidati sotto il materiale principale */
@@ -298,7 +303,7 @@ async function sitoAggiorna(b){b.disabled=true;const t0=b.textContent;b.textCont
 function scheda(a){const m=matOf(a.mat);
  const up=P.staff()?`<div class="fotobtn"><label class="sm fb" title="Scatta una foto con la fotocamera">📷 Scatta<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="sm fb" title="Carica una foto dal dispositivo">🖼 Da file<input type="file" accept="image/*" hidden data-up></label>${a.foto&&P.adm()?`<button class="sm rm" id="fotoX">Rimuovi foto</button>`:""}</div><div id="fotoBox"></div>`:"";
  return `<div class="sch"><div><div class="ph" id="ph">${a.foto?`<img src="${esc(a.fotoU)}" alt="Foto di ${esc(a.n)}" id="phI">`:`<span>Nessuna foto</span>`}</div>${up}</div>
- <div>${prezziH(a)}${problemi(a).length?`<div class="kobox"><b>Da sistemare</b><ul>${problemi(a).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}<dl class="fl"><dt>Codice</dt><dd>${a.cod?`<span class="codbox">${esc(a.cod)}</span>`:miss}${a.cod_sito&&a.cod_sito!==a.cod?`<br><small class="csito">codice sito / precedente: ${esc(a.cod_sito)}</small>`:""}</dd><dt>Dimensioni</dt><dd>${dimT(a)?esc(dimT(a)):miss}</dd>
+ <div>${prezziH(a)}${problemi(a).length?`<div class="kobox"><b>Da sistemare</b><ul>${problemi(a).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}<dl class="fl"><dt>Codice</dt><dd>${a.cod?`<span class="codbox">${esc(a.cod)}</span>`:miss}${a.cod_sito&&a.cod_sito!==a.cod?`<br><small class="csito">codice sito / precedente: ${esc(a.cod_sito)}</small>`:""}</dd><dt>Dimensioni</dt><dd>${dimT(a)?esc(dimT(a)):miss}</dd>${(()=>{const w=pesoA(a);return w?`<dt>Peso</dt><dd>${w.pz!=null?`<b>${kg(w.pz)} kg</b> al pezzo · `:""}${kg(w.m2)} kg/m² <small class="note">circa${a.tip&&/^mosaic/i.test(a.tip)?", fughe comprese":""}</small></dd>`:""})()}
  ${a.mat||catOf(a.tip)!=="acc"?`<dt>Materiale</dt><dd>${a.mat?`<button class="matlink" data-gomat="${esc(a.mat)}">${esc(a.mat)}${m?.nome?` <span>${esc(m.nome)}</span>`:""} →</button>`:miss}</dd>`:""}${a.fin||a.finit||catOf(a.tip)!=="acc"?`<dt>Finitura</dt><dd>${a.fin?esc(a.fin)+(a.finit?` (${esc(a.finit)})`:""):a.finit?esc(a.finit):miss}</dd>`:""}
  ${codRows(a)}
  ${a.verifica&&P.staff()&&!P.adm()?`<dt>Da controllare</dt><dd class="err">${esc(a.verifica)}</dd>`:""}${a.lotto&&P.staff()?`<dt>Lotto</dt><dd>${esc(a.lotto)}</dd>`:""}${a.rif_forn&&P.staff()?`<dt>Rif. fornitore</dt><dd>${esc(a.rif_forn)}</dd>`:""}${a.sc&&P.staff()?`<dt>Annotazione vecchia</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd>${P.staff()?`<dt>Scorta minima</dt><dd>${minA(a)>0?`${fmt(minA(a))} ${esc(umL(a.um))}${riord(a)>0?` <span class="rio">sotto scorta: riordinare ${fmt(riord(a))}</span>`:sotto(a)?` <span class="rio ok">sotto scorta, già ordinato</span>`:""}`:'<span class="miss">non impostata</span>'}</dd>`:""}</dl>
