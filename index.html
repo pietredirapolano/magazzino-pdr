@@ -364,7 +364,8 @@ nav button.fuori{display:none!important}
  #sez{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:30;padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:0;border-top:1px solid rgba(255,255,255,.12);box-shadow:0 -4px 14px rgba(0,0,0,.25)}
  #sez button{flex:1 1 0;flex-direction:column;gap:3px;min-height:54px;padding:4px 2px;border-radius:8px;font-size:10px;letter-spacing:.5px;min-width:0}
  #sez button svg{width:24px;height:24px}
- #sez+nav{top:0}
+ #sez+nav{top:0;flex-wrap:wrap;overflow:visible;gap:0 14px;justify-content:center;padding:2px 8px}
+ #sez+nav button{min-height:38px;font-size:11.5px;letter-spacing:1px}
  body.consez{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
  body.consez .fab{bottom:calc(78px + env(safe-area-inset-bottom))}
 }
@@ -495,5 +496,5 @@ nav button.fuori{display:none!important}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=sez1"></script>
+<script src="app.js?v=sez2"></script>
 </body></html>
