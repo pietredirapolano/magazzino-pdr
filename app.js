@@ -206,7 +206,7 @@ const IC={pav:'<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width=
  all:'<circle cx="7" cy="7" r="3.2"/><circle cx="17" cy="7" r="3.2"/><circle cx="7" cy="17" r="3.2"/><circle cx="17" cy="17" r="3.2"/>'};
 /* tipologie ufficiali, nell'ordine di stampa: [macro categoria, tipologia] */
 const TIPOLOGIE=[["pav","Mattonelle Travertino"],["pav","Mattonelle Marmo"],["pav","Mattonelle Pietra"],["pav","Battiscopa"],["pav","Torelli"],["pav","Bordo Piscina"],["pav","Griglie in travertino"],
- ["mos","Mosaici Travertino"],["mos","Mosaici Marmo"],["bag","Lavabi da Bagno"],["cuc","Lavabi da Cucina"],["doc","Piatto doccia"],["vas","Vasche da bagno"],["acc","Pilette e Rubinetti"],["acc","Trattamento e Pulizia"]];
+ ["mos","Mosaici Travertino"],["mos","Mosaici Marmo"],["bag","Lavabi da Bagno"],["cuc","Lavabi da Cucina"],["doc","Piatto doccia"],["vas","Vasche da bagno"],["acc","Pilette e Rubinetti"],["acc","Trattamento e Pulizia"],["acc","Complementi e set da bagno"]];
 const CATS=[["pav","Pavimenti e Rivestimenti",/^(mattonell|torell|battiscop|bordo piscin|grigli)/i],["mos","Mosaici",/^mosaic/i],["bag","Lavabi da Bagno",/^lavab/i],["cuc","Lavabi da Cucina",/^(lavab[oi] (da )?cucina|lavell)/i],["doc","Piatto doccia",/^piatt/i],["vas","Vasche da bagno",/^vasc/i],["acc","Accessori",/./]];
 const TIPK=Object.fromEntries(TIPOLOGIE.map(([c,t])=>[t.toLowerCase(),c]));
 const tipIdx=t=>{const i=TIPOLOGIE.findIndex(x=>x[1].toLowerCase()===String(t||"").toLowerCase());return i<0?99:i};

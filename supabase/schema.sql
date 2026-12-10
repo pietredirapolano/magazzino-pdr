@@ -1340,3 +1340,4 @@ grant update (verifica) on public.articoli to authenticated;
 -- v_articoli + prezzo_sito, listino_man, shop_man (solo staff); l'app segnala «prezzo da aggiornare sul sito» quando shop ≠ sito
 -- trigger prezzi_registro: ogni cambio di listino/shop/prezzo manuale finisce nel registro
 -- 10/12/2026: caricati listino per 199 articoli e shop per 58 dal file «Prezzi definitivi per il sito»
+-- 10/12/2026: importati 22 accessori dal sito (catalogo accessori-da-bagno), nuova tipologia «Complementi e set da bagno» (categoria Accessori)
