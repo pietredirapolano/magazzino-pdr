@@ -1,5 +1,5 @@
 import sys,asyncio,pathlib
-sys.path.insert(0,'/home/claude/manuali')
+sys.path.insert(0,str(pathlib.Path(__file__).parent))
 from build import CSS,phone,steps,page,lab,OUT
 from playwright.async_api import async_playwright
 
@@ -28,7 +28,7 @@ def s_accesso(n,r=""):
 def s_cercare(n,staff=False):
   extra='<p>Sotto le categorie ci sono i filtri di servizio: <b>Disponibile</b>, e per lo staff <b>Da riordinare</b>, <b>Sotto scorta</b>, <b>In arrivo</b>, <b>Senza foto</b> (l\'amministratore vede anche <b>Da sistemare</b>). Si combinano con la categoria.</p>' if staff else '<p>Il filtro <b>Disponibile</b> mostra solo gli articoli che puoi vendere subito. Si usa insieme alla categoria.</p>'
   return f'''<h2><span class="n">{n}</span>Trovare un articolo</h2>
-<div class="row"><div>{steps(["Nella linguetta <b>Articoli</b> scrivi nel campo di ricerca il nome, il codice o il vecchio codice del sito.","Oppure tocca una <b>categoria</b>, con la sua icona: le stesse del sito (Pavimenti e rivestimenti, Mosaici, Lavabi da cucina, Lavabi da bagno, Vasche, Piatti doccia, Accessori da bagno).","Nelle categorie con più tipologie compaiono anche quelle (es. Travertino, Marmo, Torelli) e i filtri per materiale, finitura e misure.","<b>Ordina</b> mette in cima gli articoli con più (o meno) disponibilità."])}{extra}</div>
+<div class="row"><div>{steps(["In <b>Catalogo → Articoli</b> scrivi nel campo di ricerca il nome, il codice o il vecchio codice del sito.","Oppure tocca una <b>categoria</b>, con la sua icona: le stesse del sito (Pavimenti e rivestimenti, Mosaici, Lavabi da cucina, Lavabi da bagno, Vasche, Piatti doccia, Accessori da bagno).","Nelle categorie con più tipologie compaiono anche quelle (es. Travertino, Marmo, Torelli) e i filtri per materiale, finitura e misure.","<b>Ordina</b> mette in cima gli articoli con più (o meno) disponibilità."])}{extra}</div>
 {phone("",'<div class="fld" style="color:#7c7c7c">Cerca nome, codice…</div>'+CATS+'<span class="chip on">Disponibile</span>'+li("","<b>LIGHT BLEND PREMIUM</b><br><span class='mut'>PDR067-PR-1624-MO</span>","42,3 m²<br><span class='mut'>disponibile</span>")+li("","<b>Fiano CH</b><br><span class='mut'>PDR067-VA052-MO</span>","4 pz<br><span class='mut'>disponibile</span>"),"articoli")}</div>'''
 
 def s_scheda(n,staff=False):
@@ -55,7 +55,7 @@ PREZZI={
    tiles(tile("shop","675,00 €"),tile("prog","607,50 €"))),
  "cliente":(["Listino"],"<p>Nella scheda di ogni articolo vedi il <b>prezzo di listino</b>, IVA esclusa. Per un preventivo, per le quantità o per la posa rivolgiti alla sala mostra di Pietre di Rapolano.</p>",
    tiles(tile("lis","650,00 €"))),
- "agente":(["Listino","Shop","Rivenditore"],"<p>Vedi il <b>listino</b> (IVA esclusa), il <b>prezzo shop</b> (IVA inclusa) e il <b>prezzo rivenditore</b>. Nella tessera Rivenditore c'è un menu: scegli il rivenditore e vedi esattamente il prezzo che vede lui, con i suoi sconti. La scelta vale anche per la linguetta Listino e il PDF.</p>",
+ "agente":(["Listino","Shop","Rivenditore"],"<p>Vedi il <b>listino</b> (IVA esclusa), il <b>prezzo shop</b> (IVA inclusa) e il <b>prezzo rivenditore</b>. Nella tessera Rivenditore c'è un menu: scegli il rivenditore e vedi esattamente il prezzo che vede lui, con i suoi sconti. La scelta vale anche per <b>Catalogo → Listino</b> e il PDF. Vedi solo i rivenditori che segui tu: li assegna l'amministratore.</p>",
    tiles(tile("lis","650,00 €"),tile("shop","675,00 €"),tile("riv","351,00 €","+iva · 40+10%",'<div class="fld" style="padding:1px 4px;margin:2px 0;font-size:6pt">Baccellaio · 40+10% ▾</div>'))),
  "staff":(["tutti"],"<p>Lo staff vede tutti i prezzi, ognuno con il suo colore: <b>listino</b> (grigio), <b>shop</b> (blu), <b>rivenditore</b> con il menu per scegliere il rivenditore (verde), <b>impresa</b> (arancio), <b>progettista</b> (viola). Se il prezzo shop del portale è diverso da quello del sito, compare «Sul sito: … · da aggiornare». I prezzi li cambia solo l'amministratore, da <b>Modifica scheda</b>.</p>",
    tiles(tile("lis","650,00 €"),tile("shop","675,00 €"),tile("riv","351,00 €"),tile("imp","487,50 €"),tile("prog","607,50 €"))),
@@ -64,15 +64,15 @@ def s_prezzi(n,r):
   vis,txt,scr=PREZZI[r]
   lst="" if r in("staff","cliente") else f'<p class="mut">Prezzi che vedi: <b>{", ".join(vis)}</b>. Gli altri prezzi non ti vengono mostrati.</p>'
   return f'''<h2><span class="n">{n}</span>I prezzi</h2>
-<div class="row"><div>{txt}{lst}<h3>Linguetta Listino</h3><p>Nella linguetta <b>Listino</b> trovi gli articoli per categoria con i tuoi prezzi e puoi scaricare il <b>PDF</b> a schede, come il catalogo, da stampare o inviare.</p></div>
+<div class="row"><div>{txt}{lst}<h3>Il listino</h3><p>In <b>Catalogo → Listino</b> trovi gli articoli per categoria con i tuoi prezzi e puoi scaricare il <b>PDF</b> a schede, come il catalogo, da stampare o inviare.</p></div>
 {phone("",'<b>Lavabo «Back Carrara TR»</b><div class="mut">PDR135-TR027-MO</div>'+scr,"scheda")}</div>'''
 
 def s_etichette_ag(n):return f'''<h2><span class="n">{n}</span>Etichette per campioni e consegne</h2>
-<div class="row r2"><div>{steps(["Nella scheda dell'articolo tocca <b>Etichette</b>, oppure apri la linguetta <b>Etichette</b> e cerca l'articolo.","Scegli quante <b>copie</b> ti servono.","Tocca <b>Crea PDF</b> e stampa al 100% sui fogli di etichette adesive; poi applicale su campioni e articoli consegnati al cliente."])}</div>
+<div class="row r2"><div>{steps(["Nella scheda dell'articolo tocca <b>Etichette</b>, oppure apri la voce <b>Magazzino → Etichette</b> e cerca l'articolo.","Scegli quante <b>copie</b> ti servono.","Tocca <b>Crea PDF</b> e stampa al 100% sui fogli di etichette adesive; poi applicale su campioni e articoli consegnati al cliente."])}</div>
 <div class="labs" style="margin:0"><figure>{lab.art('a252','PDR067-VA052-MO','Fiano CH','Travertino Light Blend','sito: VA052CH')}<figcaption>Etichetta articolo con QR, codice e nome</figcaption></figure></div></div>'''
 
 def s_materiali(n):return f'''<h2><span class="n">{n}</span>Materiali</h2>
-<p>La linguetta <b>Materiali</b> elenca tutti i materiali con il loro codice (es. PDR067 Light Blend). In alto ci sono le stesse categorie degli articoli. Tocca un materiale per vederne la foto e tutti gli articoli fatti con quel materiale, con la loro disponibilità.</p>'''
+<p>La voce <b>Catalogo → Materiali</b> elenca tutti i materiali con il loro codice (es. PDR067 Light Blend). In alto ci sono le stesse categorie degli articoli. Tocca un materiale per vederne la foto e tutti gli articoli fatti con quel materiale, con la loro disponibilità.</p>'''
 
 def s_scansiona(n):return f'''<h2><span class="n">{n}</span>Scansionare un'etichetta</h2>
 <div class="row r2"><div>{steps(["Tocca <b>Scansiona</b>, il pulsante rotondo in basso a destra.","Inquadra il QR dell'etichetta: si apre la scheda dell'articolo (o la zona).","Se la fotocamera non va, scrivi il codice nel campo sotto e tocca <b>Vai</b>."])}<p>Anche la fotocamera normale del telefono legge le etichette e apre l'app.</p></div>
@@ -86,7 +86,7 @@ def s_codici(n):return f'''<h2><span class="n">{n}</span>Leggere un codice in 10
 <tr><td>Lavabi e piatti doccia</td><td><b>PDR067-VA250-080120-MO</b></td><td>Light Blend, modello TK, 80×120 cm, Moderno</td></tr>
 <tr><td>Mosaici</td><td><b>PDR500-RE025050B-CI</b></td><td>Tuscany Mix, rettangoli 2,5×5 sfalsati, Ciottolato</td></tr>
 <tr><td>Bordure</td><td><b>PDR067-BO020020-RU</b></td><td>Light Blend, toro 2×2 cm, Rurale</td></tr></table>
-<p class="mut">Tutte le sigle sono nella linguetta <b>Guida → Come leggere i codici</b>, sempre aggiornate.</p>'''
+<p class="mut">Tutte le sigle sono in <b>Guida → Come leggere i codici</b>, sempre aggiornate.</p>'''
 
 def s_imp_agente(n):return f'''<h2><span class="n">{n}</span>Impegnative</h2>
 <p>Un'impegnativa riserva la merce per il tuo cliente: resta in magazzino, ma non è più disponibile per gli altri.</p>
@@ -105,47 +105,64 @@ def s_magazzino(n):return f'''<h2><span class="n">{n}</span>Operazioni di magazz
 <tr><td><b>Scarico</b></td><td>Scheda → pulsante rosso</td><td>posizione, quantità: non più di quanto c'è lì</td></tr>
 <tr><td><b>Conta fisica</b></td><td>Scheda → pulsante blu</td><td>la quantità contata: sostituisce il dato della posizione</td></tr>
 <tr><td><b>Ordine fornitore</b></td><td>Scheda → pulsante viola</td><td>fornitore, rif. ordine, magazzino Firenze o Tivoli, data di merce disponibile</td></tr>
-<tr><td><b>Merce arrivata</b></td><td>linguetta In arrivo</td><td>Arrivato → posizione; se arriva meno, il resto resta in arrivo</td></tr>
-<tr><td><b>Etichette</b></td><td>linguetta Etichette</td><td>articoli (copie), zone, casse → PDF da stampare al 100%</td></tr>
-<tr><td><b>Inventario</b></td><td>linguetta Inventario</td><td>vedi il manuale inventario</td></tr>
-<tr><td><b>Esporta</b></td><td>linguetta Esporta</td><td>Excel di giacenze, riordino, movimenti, materiali e fornitori</td></tr></table>
+<tr><td><b>Merce arrivata</b></td><td>Magazzino → In arrivo</td><td>Arrivato → posizione; se arriva meno, il resto resta in arrivo</td></tr>
+<tr><td><b>Etichette</b></td><td>Magazzino → Etichette</td><td>articoli (copie), zone, casse → PDF da stampare al 100%</td></tr>
+<tr><td><b>Inventario</b></td><td>Magazzino → Inventario</td><td>vedi il manuale inventario</td></tr>
+<tr><td><b>Esporta</b></td><td>Gestione → Esporta</td><td>Excel di giacenze, riordino, movimenti, materiali e fornitori</td></tr></table>
 <p>Prima di registrare, l'anteprima mostra il prima e il dopo. Ogni operazione resta nei <b>Movimenti</b> con nome, data e ora. Una zona in conta (inventario) è bloccata a carichi e scarichi.</p>
 <h3>Modificare una scheda</h3><p><b>Modifica scheda</b>: nome, dimensioni, materiale, finitura, unità di misura, scorta minima, pezzi per confezione, lotto, riferimento fornitore e le parti del codice. Il codice si compone da solo; nome e codice dei materiali li cambia solo l'amministratore. Foto: <b>Scatta</b> o <b>Da file</b>.</p>'''
 
 def s_admin(n):return f'''<h2><span class="n">{n}</span>Amministrazione</h2>
-<table><tr><th>Linguetta</th><th>A cosa serve</th></tr>
-<tr><td><b>Utenti</b></td><td>Approva le registrazioni e assegna il ruolo; utenti divisi per tipo, in ordine alfabetico, con ricerca. Per i rivenditori inserisce gli <b>sconti concordati</b> (es. 40+10).</td></tr>
+<p>Tutto si trova nella sezione <b>Gestione</b>.</p>
+<table><tr><th>Gestione →</th><th>A cosa serve</th></tr>
+<tr><td><b>Utenti</b></td><td>Approva le registrazioni e assegna il ruolo; utenti divisi per tipo, in ordine alfabetico, con ricerca. Per i rivenditori inserisce gli <b>sconti concordati</b> (es. 40+10). Ai clienti assegna l'<b>agente di riferimento</b>: l'agente vede solo i rivenditori che segue. Nella <b>scheda agente</b> compila nome, ditta, telefono ed email che vedono i suoi clienti.</td></tr>
 <tr><td><b>Fornitori</b></td><td>Aggiunge, modifica, elimina i fornitori e li collega ad articoli e materiali.</td></tr>
 <tr><td><b>Tipologie</b></td><td>Rinomina o unisce le tipologie degli articoli.</td></tr>
 <tr><td><b>Codifiche</b></td><td>Tutte le sigle del codice. Una sigla in uso non si elimina: si disattiva.</td></tr>
-<tr><td><b>Zone e Gruppi</b></td><td>Crea, rinomina, ordina le zone di stoccaggio e i loro gruppi.</td></tr></table>
+<tr><td><b>Gruppi</b></td><td>Crea, rinomina, ordina i gruppi di zone (le zone sono in <b>Magazzino → Zone</b>).</td></tr>
+<tr><td><b>Esporta</b></td><td>Excel di giacenze, riordino, movimenti, materiali e fornitori.</td></tr></table>
 <div class="box warn"><b>Da sistemare</b>Solo tu vedi in rosso gli articoli con qualcosa da sistemare (parti del codice mancanti, codice diverso dalle parti, materiale da verificare, codici doppi). Il filtro <b>Da sistemare</b> li raccoglie.</div>'''
 
 def s_vedicome(n,ruolo):
   sotto={"amministratore":"Utente PDR, Agente, Rivenditore, Impresa, Progettista o Cliente","utente-pdr":"Agente, Rivenditore, Impresa, Progettista o Cliente","agente":"Rivenditore, Impresa, Progettista o Cliente"}[ruolo]
   return f'''<h2><span class="n">{n}</span>Aiutare un collega: «Vedi come»</h2>
-<div class="row r2"><div>{steps([f"Sotto il tuo nome, nel selettore, scegli <b>Vedi come</b>: {sotto}.","L'app diventa quella che vede lui: stesse linguette, stessi numeri. Una barra in alto ricorda che stai simulando.","<b>Torna alla tua vista</b> chiude la simulazione."])}</div>
-<div class="box"><b>Dati veri</b>Anche in simulazione i dati sono quelli veri: quello che registri resta a tuo nome. Nella linguetta <b>Guida</b> trovi anche i manuali dei ruoli sotto il tuo, da leggere o condividere.</div></div>'''
+<div class="row r2"><div>{steps([f"Sotto il tuo nome, nel selettore, scegli <b>Vedi come</b>: {sotto}.","L'app diventa quella che vede lui: stesse sezioni, stessi numeri. Una barra in alto ricorda che stai simulando.","<b>Torna alla tua vista</b> chiude la simulazione."])}</div>
+<div class="box"><b>Dati veri</b>Anche in simulazione i dati sono quelli veri: quello che registri resta a tuo nome. Nella sezione <b>Guida</b> trovi anche i manuali dei ruoli sotto il tuo, da leggere o condividere.</div></div>'''
 
 def s_aiuto(n):return f'''<h2><span class="n">{n}</span>Serve aiuto?</h2>
-<p>Per l'accesso, un ruolo sbagliato o un dato che non torna, scrivi a Pietre di Rapolano. La linguetta <b>Guida</b> contiene sempre questo manuale e la spiegazione dei codici.</p>'''
+<p>Per l'accesso, un ruolo sbagliato o un dato che non torna, scrivi a Pietre di Rapolano: telefono ed email sono in <b>Contatti</b>, insieme al tuo agente di riferimento se ne hai uno. La sezione <b>Guida</b> contiene sempre questo manuale e la spiegazione dei codici.</p>'''
 
+MENU={"cliente":["cat-c","ct","gd"],"rivenditore":["cat-c","ct","gd"],"impresa":["cat-c","ct","gd"],"progettista":["cat-c","ct","gd"],
+ "agente":["cat","mag-ag","ct","gd"],"utente-pdr":["cat","mag","ct","gd","gest-pdr"],"amministratore":["cat","mag","ct","gd","gest"]}
+VOCI={"cat":("Catalogo","Articoli · Materiali · Listino"),"cat-c":("Catalogo","Articoli · Materiali · Listino"),
+ "mag":("Magazzino","Zone · In arrivo · Movimenti · Inventario · Etichette"),"mag-ag":("Magazzino","Etichette"),
+ "ct":("Contatti","il tuo agente di riferimento, i recapiti di Pietre di Rapolano e i tuoi dati"),"gd":("Guida","i manuali e la spiegazione dei codici"),
+ "gest":("Gestione","Utenti · Fornitori · Tipologie · Codifiche · Gruppi · Esporta"),"gest-pdr":("Gestione","Utenti (approvi progettisti, imprese e clienti) · Fornitori · Esporta")}
+def s_menu(n,r):
+  V=[VOCI[k] for k in MENU[r]]
+  ct="<p>In <b>Contatti</b> trovi per primo il tuo <b>agente di riferimento</b> (nome, ditta, telefono, email: tocca per chiamare o scrivere), poi sede, depositi e recapiti di Pietre di Rapolano. In fondo puoi correggere i <b>tuoi dati</b> (nome, azienda, telefono, email di contatto).</p>" if r in("cliente","rivenditore","impresa","progettista") else ("<p>In <b>Contatti</b> trovi <b>i tuoi clienti</b> con i loro recapiti, i recapiti di Pietre di Rapolano e <b>i tuoi dati</b>: nome, ditta, telefono ed email sono quelli che vedono i clienti che segui.</p>" if r=="agente" else "<p>In <b>Contatti</b> ci sono i recapiti di sede e depositi e i tuoi dati.</p>")
+  bar=''.join(f'<span style="flex:1;text-align:center;font-size:6pt;color:#fff;{"background:#3a3835;border-radius:4px" if i==0 else "opacity:.75"}">■<br>{a}</span>' for i,(a,b) in enumerate(V))
+  return f'''<h2><span class="n">{n}</span>Il menu</h2>
+<div class="row"><div><p>L'app è divisa in <b>{len(V)} sezioni</b>. Sul telefono sono le icone nella <b>barra in basso</b>; sul computer sono in alto. Tocchi una sezione e, se ha più pagine, le sue voci compaiono nella riga sotto.</p>
+<table><tr><th>Sezione</th><th>Cosa trovi</th></tr>{''.join(f"<tr><td><b>{a}</b></td><td>{b}</td></tr>" for a,b in V)}</table>
+{ct}<div class="box"><b>Torni dove eri</b>Ogni sezione ricorda l'ultima pagina aperta. Il pulsante <b>Scansiona</b> resta sempre sopra la barra.</div></div>
+{phone("Articoli",'<div class="fld"><i>cerca</i>Fiano</div><div class="li ok"><span><b>Fiano CH</b><br><span class="mut">PDR067-VA052-MO</span></span><span class="q">4 pz</span></div><div style="display:flex;gap:2px;background:#1b1a19;padding:4px 2px;border-radius:6px;margin-top:10px">'+bar+'</div>')}</div>'''
 def breve(items):return '<div class="breve">'+''.join(f'<div><b>{a}</b>{b}</div>' for a,b in items)+'</div>'
 
 def contenuto(r):
   if r in("rivenditore","impresa","progettista","cliente"):
     pr={"rivenditore":"Listino, shop e il prezzo a te riservato.","impresa":"Listino, shop e il prezzo a te riservato.","progettista":"Prezzo shop e prezzo progettista.","cliente":"Il prezzo di listino di ogni articolo."}[r]
     b=breve([("Cerca","Per nome, codice o categoria, come sul sito."),("Disponibile","Vedi subito quanta merce c'è."),("Prezzi",pr),("Scansiona","Il QR sulle etichette apre la scheda.")])
-    secs=[lambda n:s_accesso(n,r),lambda n:s_cercare(n),lambda n:s_scheda(n),lambda n:s_prezzi(n,r),s_materiali,s_scansiona,s_codici,s_aiuto]
+    secs=[lambda n:s_accesso(n,r),lambda n:s_menu(n,r),lambda n:s_cercare(n),lambda n:s_scheda(n),lambda n:s_prezzi(n,r),s_materiali,s_scansiona,s_codici,s_aiuto]
   elif r=="agente":
     b=breve([("Cerca","Per nome, codice o categoria, come sul sito."),("Disponibile","La merce che puoi vendere adesso."),("Impegna","Riserva la merce per il tuo cliente."),("Etichette","Stampi le etichette per campioni e consegne.")])
-    secs=[s_accesso,lambda n:s_cercare(n),lambda n:s_scheda(n),lambda n:s_prezzi(n,"agente"),s_imp_agente,s_etichette_ag,s_materiali,s_scansiona,s_codici,lambda n:s_vedicome(n,"agente"),s_aiuto]
+    secs=[s_accesso,lambda n:s_menu(n,"agente"),lambda n:s_cercare(n),lambda n:s_scheda(n),lambda n:s_prezzi(n,"agente"),s_imp_agente,s_etichette_ag,s_materiali,s_scansiona,s_codici,lambda n:s_vedicome(n,"agente"),s_aiuto]
   elif r=="utente-pdr":
     b=breve([("Giacenze","Fisico, impegnato, disponibile, ordinato e dove si trova."),("Operazioni","Carico, scarico, conta, ordini, arrivi."),("Etichette e inventario","Stampa i QR e conta zona per zona."),("Aiuta","«Vedi come» agente o rivenditore.")])
-    secs=[s_accesso,lambda n:s_cercare(n,True),lambda n:s_scheda(n,True),lambda n:s_prezzi(n,"staff"),s_magazzino,s_imp_staff,s_materiali,s_scansiona,s_codici,lambda n:s_vedicome(n,"utente-pdr"),s_aiuto]
+    secs=[s_accesso,lambda n:s_menu(n,"utente-pdr"),lambda n:s_cercare(n,True),lambda n:s_scheda(n,True),lambda n:s_prezzi(n,"staff"),s_magazzino,s_imp_staff,s_materiali,s_scansiona,s_codici,lambda n:s_vedicome(n,"utente-pdr"),s_aiuto]
   else:
     b=breve([("Tutto","Le funzioni dell'Utente PDR, più l'amministrazione."),("Da sistemare","In rosso quello che va corretto."),("Utenti","Approvi i nuovi e assegni i ruoli."),("Vedi come","Controlli l'app di ogni ruolo.")])
-    secs=[lambda n:s_cercare(n,True),lambda n:s_scheda(n,True),lambda n:s_prezzi(n,"staff"),s_magazzino,s_imp_staff,s_admin,lambda n:s_vedicome(n,"amministratore"),s_codici,s_scansiona]
+    secs=[lambda n:s_menu(n,"amministratore"),lambda n:s_cercare(n,True),lambda n:s_scheda(n,True),lambda n:s_prezzi(n,"staff"),s_magazzino,s_imp_staff,s_admin,lambda n:s_vedicome(n,"amministratore"),s_codici,s_scansiona]
   return b+''.join(f(i) for i,f in enumerate(secs,1))+f'<div class="end">Pietre di Rapolano · Magazzino PDR · Manuale {ROLES[r][0]}</div>'
 
 async def main():
