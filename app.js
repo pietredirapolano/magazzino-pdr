@@ -121,6 +121,19 @@ const MANUALI=[["admin","amministratore","Amministratore","#1b1a19","Tutte le fu
  ["impresa","impresa","Impresa","#B35C12","Cercare gli articoli, leggere la disponibilità, il listino, lo shop e il prezzo impresa riservato."],
  ["progettista","progettista","Progettista","#7A3FA6","Cercare gli articoli, leggere la disponibilità, il prezzo shop e il prezzo progettista."],
  ["cliente","cliente","Cliente","#1F5FA8","Cercare gli articoli, leggere la disponibilità e il prezzo di listino."]];
+/* app installabile (PWA): Android, iPhone, Windows, Mac */
+let instEvt=null;
+const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEvt=e;if(!$("vH").hidden&&gParte==="manuale")guida()});
+addEventListener("appinstalled",()=>{instEvt=null;toast("App installata");if(!$("vH").hidden)guida()});
+try{if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}catch{}
+function installaH(){if(isStandalone())return "";
+ const how=isIOS()?"Su iPhone e iPad: apri l'app con <b>Safari</b>, tocca <b>Condividi</b> (il quadrato con la freccia) e poi <b>Aggiungi alla schermata Home</b>."
+  :instEvt?"Si installa come un'app vera: icona sulla schermata Home o sul desktop, si apre a schermo intero, senza barra del browser."
+  :"Su <b>Android</b>: menu ⋮ di Chrome → <b>Installa app</b>. Su <b>Windows e Mac</b>: in Chrome o Edge, icona di installazione nella barra dell'indirizzo (oppure menu → <b>Installa Magazzino PDR</b>). Su <b>iPhone</b>: Safari → Condividi → <b>Aggiungi alla schermata Home</b>.";
+ return `<div class="mcard" style="--mc:#1b1a19;margin:8px 0 14px"><div class="mct"><b>Installa l'app</b></div><p>${how}</p>${instEvt?'<div class="mbtn"><button class="go" id="instBtn">Installa Magazzino PDR</button></div>':""}</div>`}
+document.addEventListener("click",async e=>{if(!e.target.closest("#instBtn")||!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch{}instEvt=null;guida()});
 const manRuolo=()=>MANUALI.some(m=>m[0]===RR())?RR():"cliente";
 const manVisibili=()=>{const r=manRuolo();return MANUALI.filter(m=>m[0]===r||(["admin","pdr","agente"].includes(r)&&(SOTTO[r]||[]).includes(m[0])))};
 const absU=u=>new URL(u,location.href).href;
@@ -131,7 +144,7 @@ async function guida(){const B=$("gdBody");
  document.querySelectorAll("[data-gp]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.gp===gParte));
  const man=gParte==="manuale";$("gdPdf").hidden=man;$("gdAll").hidden=true;
  if(man){const L=manVisibili(),r=manRuolo();
-  B.innerHTML=`<p class="note" style="margin:8px 0 12px">${L.length>1?"Il tuo manuale e quelli dei ruoli sotto il tuo, per aiutare i colleghi: puoi leggerli, scaricarli o condividerli.":"Il manuale a colori, da leggere qui, scaricare o condividere."}</p><div class="mgrid">${L.map(m=>manCard(m[1],m[2],m[3],m[4],m[0]===r)).join("")}
+  B.innerHTML=installaH()+`<p class="note" style="margin:8px 0 12px">${L.length>1?"Il tuo manuale e quelli dei ruoli sotto il tuo, per aiutare i colleghi: puoi leggerli, scaricarli o condividerli.":"Il manuale a colori, da leggere qui, scaricare o condividere."}</p><div class="mgrid">${L.map(m=>manCard(m[1],m[2],m[3],m[4],m[0]===r)).join("")}
   ${["admin","pdr"].includes(r)?manCard("inventario","inventario","#1F5F7A","Inventario per zona con la scansione: etichette, casse, conta, chiusura, foglio della zona.",false):""}</div>`;return}
  $("gdPdf").href="guida/codici.pdf";$("gdPdf").textContent="Scarica PDF codici";
  try{if(!GUIDA){const t=await (await fetch("guida/guida.html",{cache:"no-cache"})).text();GUIDA=new DOMParser().parseFromString(t,"text/html")}}
