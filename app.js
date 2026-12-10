@@ -796,21 +796,34 @@ function movs(){
 
 /* ---------- utenti ---------- */
 const rSel=(p)=>`<select data-ru="${esc(p.id)}" style="min-width:150px" ${p.id===me?"disabled":""}>${(P.adm()?["attesa","cliente","progettista","impresa","rivenditore","agente","pdr","admin"]:["attesa","cliente","progettista","impresa"]).map(r=>`<option value="${r}" ${r===p.ruolo?"selected":""}>${RUOLI[r]}</option>`).join("")}</select>`;
+/* pagina utenti: gruppi per ruolo, ordine alfabetico, ricerca su tutti i campi */
+const UGRP=[["attesa","In attesa di ruolo"],["admin","Amministratori"],["pdr","Utenti PDR"],["agente","Agenti"],["rivenditore","Rivenditori"],["impresa","Imprese"],["progettista","Progettisti"],["cliente","Clienti"]];
+const uNome=p=>p.nome||p.email||"";
+const uTxt=p=>[p.nome,p.email,p.azienda,p.piva,p.piva?"P.IVA "+p.piva:"",RUOLI[p.ruolo],p.richiesta?RUOLI[p.richiesta]:"",rivScTxt(p),when(p.creato_il)].filter(Boolean).join(" ").toLowerCase();
+function uRow(p){const att=p.ruolo==="attesa";
+ return `<li class="urow${att?" att":""}"><div class="uinfo"><b>${esc(uNome(p))}${p.id===me?' <span class="note">(tu)</span>':""}</b>
+  ${p.azienda||p.piva?`<span class="uaz">${esc(p.azienda||"")}${p.azienda&&p.piva?" · ":""}${p.piva?"P.IVA "+esc(p.piva):""}</span>`:""}
+  <span class="note">${esc(p.email)}${att?` · registrato il ${when(p.creato_il)}${p.richiesta?` · chiede: <b>${esc(RUOLI[p.richiesta]||"collaboratore")}</b>`:""}`:""}</span></div>
+  <div class="uact">${rSel(p)}${pwBtn(p)}</div>${scRiv(p)}</li>`}
 function utenti(){if(!P.utenti())return;$("uurl").textContent=location.origin+location.pathname;$("imp").hidden=!P.adm();
- const att=PROF.filter(p=>p.ruolo==="attesa");
- $("ureq").innerHTML=att.length?`<h3 style="margin:0 0 6px">In attesa di ruolo</h3><ul class="list" style="margin-bottom:16px">${att.map(p=>`<li class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span><b>${esc(p.nome||p.email)}</b>${azTxt(p)?`<br><span class="note"><b>${esc(azTxt(p))}</b></span>`:""}<br><span class="note">${esc(p.email)} · registrato il ${when(p.creato_il)}${p.richiesta?` · chiede: <b>${esc(RUOLI[p.richiesta]||"collaboratore")}</b>`:""}</span></span><span class="btnrow" style="margin:0">${rSel(p)}${pwBtn(p)}</span></li>`).join("")}</ul>`:"";
- $("ulist").innerHTML=PROF.filter(p=>p.ruolo!=="attesa").sort((a,b)=>String(a.nome).localeCompare(String(b.nome))).map(p=>`<tr><td>${esc(p.nome||"—")}${p.id===me?' <span class="note">(tu)</span>':""}${azTxt(p)?`<br><span class="note">${esc(azTxt(p))}</span>`:""}</td><td>${esc(p.email)}</td><td>${rSel(p)}${scRiv(p)}</td><td>${pwBtn(p)}</td></tr><tr hidden data-pwrow="${esc(p.id)}"><td colspan="4"></td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessuno ancora.</td></tr>`}
+ const q=($("uQ").value||"").toLowerCase().split(/\s+/).filter(Boolean);
+ const L=PROF.filter(p=>q.every(w=>uTxt(p).includes(w))).sort((a,b)=>uNome(a).localeCompare(uNome(b),"it",{sensitivity:"base"}));
+ $("uN").textContent=q.length?`${L.length} di ${PROF.length}`:`${PROF.length} ${PROF.length===1?"persona":"persone"}`;
+ $("ureq").innerHTML="";
+ const G=UGRP.concat([["",""]]).map(([r,t])=>{const R=r?L.filter(p=>p.ruolo===r):L.filter(p=>!UGRP.some(g=>g[0]===p.ruolo));
+  return R.length?`<section class="ugrp${r==="attesa"?" att":""}"><h3>${esc(t||"Altri")} <span>${R.length}</span></h3><ul class="ulist">${R.map(uRow).join("")}</ul></section>`:""}).join("");
+ $("ulist").innerHTML=G||`<p class="note">${q.length?"Nessuno corrisponde alla ricerca.":"Nessuno ancora."}</p>`}
 const pwBtn=p=>p.id===me||!P.adm()?"":`<button class="sm" data-pw="${esc(p.id)}">Password</button>`;
 const pwGen=()=>{const c="abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789",a=new Uint32Array(10);crypto.getRandomValues(a);return [...a].map(x=>c[x%c.length]).join("")};
 function pwForm(uid){const p=PROF.find(x=>x.id===uid);if(!p)return;let box=document.querySelector(`[data-pwrow="${CSS.escape(uid)}"]`);
- if(!box){$("ureq").querySelectorAll(".pwbox").forEach(x=>x.remove());const li=document.querySelector(`[data-pw="${CSS.escape(uid)}"]`).closest("li");li.insertAdjacentHTML("beforeend",'<div class="pwbox" style="flex-basis:100%"></div>');box=li.querySelector(".pwbox")}else{document.querySelectorAll("[data-pwrow]").forEach(r=>{if(r!==box)r.hidden=true});box.hidden=false;box=box.firstElementChild}
+ if(!box){$("vU").querySelectorAll(".pwbox").forEach(x=>x.remove());const li=document.querySelector(`[data-pw="${CSS.escape(uid)}"]`).closest("li");li.insertAdjacentHTML("beforeend",'<div class="pwbox" style="flex-basis:100%"></div>');box=li.querySelector(".pwbox")}else{document.querySelectorAll("[data-pwrow]").forEach(r=>{if(r!==box)r.hidden=true});box.hidden=false;box=box.firstElementChild}
  box.innerHTML=`<div class="prev" style="margin:6px 0"><b style="font-size:15px;font-family:inherit">Nuova password per ${esc(p.nome||p.email)}</b>
  <div class="row2" style="align-items:end"><div><label for="pwI">Password temporanea (almeno 8 caratteri)</label><input id="pwI" value="${pwGen()}" autocomplete="off" spellcheck="false" style="font-family:monospace"></div><div class="btnrow" style="margin:0"><button class="sm" id="pwOk" data-uid="${esc(uid)}">Imposta</button><button class="sm" id="pwNo">Annulla</button></div></div>
  <p class="note" style="margin:6px 0 0">Comunicala al collega a voce o in chat: entra con questa e poi la cambia da «Cambia password» in alto.</p><p class="err" id="pwE"></p></div>`}
 async function pwOk(uid){const v=$("pwI").value.trim(),E=$("pwE");if(v.length<8){E.textContent="Almeno 8 caratteri.";return}
  const b=$("pwOk");b.disabled=true;let ok=false;try{const{error}=await sb.rpc("admin_set_password",{p_uid:uid,p_pw:v});if(error)throw error;ok=true;toast("Password impostata")}catch(e){E.textContent="Non impostata: "+errMsg(e)}
  if(ok){b.closest(".prev").innerHTML=`<b style="font-family:inherit">Password impostata.</b> <span class="note">Comunica al collega: <code style="font-size:15px;user-select:all">${esc(v)}</code> — poi chiudi questo riquadro.</span> <button class="sm" id="pwNo">Chiudi</button>`}else b.disabled=false}
-const scRiv=p=>!P.adm()||p.ruolo!=="rivenditore"?"":`<div class="scbox" data-scid="${esc(p.id)}" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="note" style="width:100%">Sconti concordati sul listino${p.sc1==null?" · <b>non inseriti: non vede prezzi rivenditore</b>":""}</span>${[1,2,3].map(i=>`<input data-sc="${i}" inputmode="decimal" aria-label="Sconto ${i}" value="${p["sc"+i]==null?"":String(+p["sc"+i]).replace(".",",")}" style="width:58px;text-align:right">${i<3?"+":"%"}`).join("")}<button class="sm" data-scok="${esc(p.id)}">Salva sconti</button></div>`;
+const scRiv=p=>!P.adm()||p.ruolo!=="rivenditore"?"":`<div class="scbox" data-scid="${esc(p.id)}"><span class="sclab">Sconti sul listino</span><span class="scin">${[1,2,3].map(i=>`<input data-sc="${i}" inputmode="decimal" aria-label="Sconto ${i}" placeholder="0" value="${p["sc"+i]==null?"":String(+p["sc"+i]).replace(".",",")}">${i<3?"<i>+</i>":"<i>%</i>"}`).join("")}</span>${p.sc1!=null?`<span class="note">totale ${esc(String(Math.round((1-rivCoeff(p))*1000)/10).replace(".",","))}%</span>`:`<span class="scwarn">non inseriti: non vede prezzi rivenditore</span>`}<button class="sm" data-scok="${esc(p.id)}">Salva sconti</button></div>`;
 async function setSconti(uid){const b=document.querySelector(`[data-scid="${CSS.escape(uid)}"]`);if(!b)return;
  const v=[1,2,3].map(i=>{const t=b.querySelector(`[data-sc="${i}"]`).value.trim().replace("%","").replace(",",".");return t===""?null:+t});
  if(v.some(x=>x!=null&&(!isFinite(x)||x<0||x>100))){toast("Gli sconti devono essere numeri tra 0 e 100");return}
@@ -855,7 +868,7 @@ function listino(){const T=lsTipi();if(!T.includes(lsTipo))lsTipo=T[0];
   h+=`<tr><td class="ft">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:`<span class="noimg"></span>`}</td><td><b>${esc(a.n)}</b>${a.solo_negozio?`<br><small class="snote">solo in negozio</small>`:""}</td><td class="cod">${esc(a.cod||"")}</td><td>${esc(dimT(a))}</td><td>${esc(matTxt(a))}</td><td>${esc(finTxt(a))}</td><td class="pz">${p?`${esc(p.txt)}<small>${esc(p.sub)}</small>`:`<span class="sr">su richiesta</span>`}${p2?`<small class="p2">${esc(lt2(lsTipo))}: ${p2.old?`<s>${esc(p2.old)}</s> `:""}<b>${esc(p2.txt)}</b> ${esc(p2.sub.replace(" · in promozione",""))}</small>`:""}</td></tr>`}
  $("lsN").textContent=`${R.length} ${R.length===1?"articolo":"articoli"}`;
  $("lsB").innerHTML=R.length?`<table class="lst"><thead><tr><th></th><th>Articolo</th><th>Codice</th><th>Dimensioni</th><th>Materiale</th><th>Finitura</th><th style="text-align:right">Prezzo listino</th></tr></thead><tbody>${h}</tbody></table>`:`<p class="note">Nessun articolo.</p>`}
-$("lsQ").addEventListener("input",listino);$("lsC").addEventListener("change",listino);$("lsD").addEventListener("change",listino);
+$("lsQ").addEventListener("input",listino);$("uQ").addEventListener("input",utenti);$("lsC").addEventListener("change",listino);$("lsD").addEventListener("change",listino);
 $("lsT").addEventListener("change",e=>{lsTipo=e.target.value;listino()});
 $("lsR").addEventListener("change",e=>{RIVSEL=e.target.value;try{localStorage.setItem("pdr-rivsel",RIVSEL)}catch{};applyRiv();listino()});
 /* foto per il PDF: miniatura 300x300 del sito via proxy (CORS), ridotta e compressa */

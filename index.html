@@ -273,6 +273,35 @@ header{position:relative}
 .lst .pz{text-align:right;white-space:nowrap;font-weight:700}.lst .pz small{display:block;font-weight:400;color:var(--mut)}.lst .pz s{font-weight:400;color:var(--mut)}.lst .pz small.p2{color:var(--sca);margin-top:3px}.lst .pz small.p2 b{color:var(--sca)}.lst .cod{font-family:ui-monospace,monospace;font-size:13px}.lst .sr{color:var(--mut);font-weight:400}
 .lst tr.cat td{background:var(--bg);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
 @media(max-width:700px){.lst thead{display:none}.lst,.lst tbody{display:block}.lst tr:not(.cat){display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}.lst tr:not(.cat) td{border:0;padding:0;grid-column:2;font-size:14px}.lst tr:not(.cat) td.ft{grid-column:1;grid-row:1/span 6}.lst tr:not(.cat) td.pz{grid-column:3;grid-row:1/span 3}.lst td.cod{font-size:12px;word-break:break-all}.lst tr.cat{display:block}.lst tr.cat td{display:block}.lst td:empty{display:none}}
+
+/* ---- pagina utenti ---- */
+@media (min-width:900px){#vU.two{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
+.uhd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#vU .usrch{margin:0 0 6px}
+.ugrp{margin-top:18px}
+.ugrp h3{display:flex;align-items:center;gap:8px;margin:0;padding:0 0 6px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--line)}
+.ugrp h3 span{font:600 11px Roboto,sans-serif;letter-spacing:0;min-width:22px;height:20px;padding:0 6px;border-radius:99px;background:var(--line);color:var(--ink);display:inline-flex;align-items:center;justify-content:center}
+.ugrp.att h3{color:var(--imp);border-color:var(--imp)}
+.ugrp.att h3 span{background:var(--imp);color:var(--card)}
+.ulist{list-style:none;margin:0;padding:0}
+.urow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.uinfo{display:flex;flex-direction:column;gap:1px;min-width:0}
+.uinfo b{font-size:15px}
+.uinfo .note,.uaz{overflow-wrap:anywhere;font-size:13px}
+.uaz{font-weight:500}
+.uact{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.uact select{width:auto;min-width:150px;min-height:38px;padding:6px 8px;font-size:14px}
+.scbox{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border-radius:4px;background:light-dark(#f4f2ee,#262522)}
+.sclab{font-size:13px;font-weight:600}
+.scin{display:inline-flex;align-items:center;gap:4px}
+.scin i{font-style:normal;color:var(--mut)}
+.scbox input{width:58px;min-height:36px;padding:4px 6px;text-align:right;font-size:15px}
+.scwarn{font-size:12px;color:var(--imp);font-weight:600}
+.scbox .sm{margin-left:auto}
+.urow .pwbox{grid-column:1/-1}
+.uruoli td{vertical-align:top;padding:6px 8px 6px 0;font-size:14px}
+.uruoli td:first-child{white-space:nowrap}
+@media (max-width:560px){.urow{grid-template-columns:1fr}.uact{justify-content:flex-start}.uact select{flex:1}.scbox .sm{margin-left:0}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header>
  <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div><div class="kp" id="kp"><span>Collegamento in corso…</span></div></div>
@@ -345,15 +374,18 @@ header{position:relative}
  <section class="card"><h2 style="font-size:22px;margin-bottom:8px">Modifiche a schede, materiali e utenti</h2><table class="stack"><thead><tr><th>Quando</th><th>Chi</th><th>Cosa</th><th>Dettagli</th></tr></thead><tbody id="reg"></tbody></table></section>
 </main>
 <main id="vU" class="two" hidden>
- <section class="card"><h2 style="font-size:22px">Utenti e ruoli</h2><p class="note" style="margin:4px 0 12px">Chi si registra come progettista, rivenditore o collaboratore compare qui in attesa: finché non gli assegni un ruolo non vede nulla. I clienti privati entrano subito. L'utente PDR può approvare progettisti e clienti.</p>
-  <div id="ureq"></div><table class="stack"><thead><tr><th>Persona</th><th>Email</th><th>Ruolo</th><th></th></tr></thead><tbody id="ulist"></tbody></table></section>
+ <section class="card"><div class="uhd"><h2 style="font-size:22px">Utenti e ruoli</h2><span class="note" id="uN"></span></div>
+  <p class="note" style="margin:4px 0 12px">Chi si registra come progettista, impresa, rivenditore o collaboratore compare in alto, «In attesa di ruolo»: finché non gli assegni un ruolo non vede nulla. I clienti privati entrano subito. L'utente PDR può approvare progettisti, imprese e clienti.</p>
+  <input id="uQ" type="search" class="usrch" placeholder="Cerca nome, email, azienda, partita IVA, ruolo…" aria-label="Cerca utenti">
+  <div id="ureq"></div><div id="ulist"></div></section>
  <section class="card"><h2 style="font-size:20px">Come aggiungere una persona</h2>
-  <p>Mandale l'indirizzo dell'app: <b id="uurl"></b><br>Si registra con nome, email e password, conferma l'email e compare qui. Poi le assegni il ruolo.</p>
-  <h3 style="margin:18px 0 6px">Cosa può fare ogni ruolo</h3><table><tbody>
-  <tr><td><b>Amministratore</b></td><td>Tutto, compreso cambiare il codice dei materiali, assegnare i ruoli e importare i dati.</td></tr>
+  <p>Mandale l'indirizzo dell'app: <b id="uurl"></b><br>Si registra con nome, email e password (progettisti, imprese e rivenditori anche azienda e partita IVA), conferma l'email e compare qui. Poi le assegni il ruolo.</p>
+  <h3 style="margin:18px 0 6px">Cosa può fare ogni ruolo</h3><table class="uruoli"><tbody>
+  <tr><td><b>Amministratore</b></td><td>Tutto, compreso cambiare il codice dei materiali, assegnare i ruoli, inserire gli sconti dei rivenditori e importare i dati.</td></tr>
   <tr><td><b>Utente PDR</b></td><td>Carichi, scarichi, conte, impegnative, ordini ai fornitori, schede, foto, nuovi articoli e materiali. Non cambia i codici materiale.</td></tr>
-  <tr><td><b>Agente</b></td><td>Consulta giacenze, disponibilità e date di arrivo; registra impegnative e annulla le proprie.</td></tr>
-  <tr><td><b>Rivenditore</b></td><td>Solo consultazione di articoli, disponibilità, zone e date di arrivo. Vede prezzo shop e prezzo rivenditore (+iva).</td></tr>
+  <tr><td><b>Agente</b></td><td>Consulta giacenze, disponibilità e date di arrivo; registra impegnative e annulla le proprie. Vede tutti i prezzi.</td></tr>
+  <tr><td><b>Rivenditore</b></td><td>Solo consultazione di articoli, disponibilità, zone e date di arrivo. Vede prezzo shop e il suo prezzo rivenditore (+iva): il listino con gli sconti concordati, dopo che l'amministratore li ha inseriti.</td></tr>
+  <tr><td><b>Impresa</b></td><td>Come il rivenditore, ma vede prezzo shop e prezzo impresa: listino −25% (+iva). La approva l'amministratore o un utente PDR.</td></tr>
   <tr><td><b>Progettista</b></td><td>Come il rivenditore, ma vede prezzo shop e prezzo progettista: shop −10%, o il prezzo in promozione se più basso. Lo approva l'amministratore o un utente PDR.</td></tr>
   <tr><td><b>Cliente</b></td><td>Come il rivenditore, con i soli prezzi dello shop. Entra subito dopo la registrazione, senza approvazione.</td></tr></tbody></table>
   <div id="imp" hidden><h3 style="margin:22px 0 6px">Importa dal vecchio Magazzino</h3>
@@ -395,5 +427,5 @@ header{position:relative}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=imp1"></script>
+<script src="app.js?v=usr1"></script>
 </body></html>
