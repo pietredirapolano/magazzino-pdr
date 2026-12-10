@@ -1320,3 +1320,7 @@ grant update (verifica) on public.articoli to authenticated;
 -- mio_coeff_riv(): (1-sc1)(1-sc2)(1-sc3) del rivenditore collegato, null se senza sconti
 -- rivenditori_sconti(): elenco rivenditori con sconti per admin, pdr, agente (l'app calcola il prezzo del rivenditore scelto)
 -- v_articoli.prezzo_riv = round(prezzo_listino × mio_coeff_riv(), 2): valorizzato solo per il ruolo rivenditore con sconti
+
+-- ===== Registrazione con azienda e partita IVA (dic 2026) — migrazione "registrazione_azienda_piva" =====
+-- profili.azienda, profili.piva; nuovo_utente() li legge dai metadati della registrazione; nuova richiesta 'impresa'
+-- l'app li chiede (obbligatori, P.IVA controllata) a progettisti, imprese e rivenditori e li mostra nella pagina Utenti
