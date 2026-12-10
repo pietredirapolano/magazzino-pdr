@@ -347,13 +347,19 @@ header{position:relative}
 .qscan svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .qscan:hover{opacity:.88}
 @media (max-width:420px){.qscan span{display:none}.qscan{padding:0 11px}}
+.cth{font-size:15px;text-transform:uppercase;letter-spacing:.06em;margin:22px 0 10px;color:var(--mut)}.cth:first-child{margin-top:8px}
+.ctg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.ctc{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border:1px solid var(--line);border-radius:6px;font-size:15px;min-width:0;overflow-wrap:anywhere}
+.ctc .ctt{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.ctc b{font-size:17px}.ctc a{color:inherit}
+.ctc.ag{border:2px solid var(--trav);background:light-dark(#f7f3ec,#24221f)}
+.ctme{border:1px solid var(--line);border-radius:6px;padding:12px 16px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header>
  <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div><div class="kp" id="kp"><span>Collegamento in corso…</span></div></div>
  <p class="who" id="whoami" hidden></p>
 
 </header>
-<nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabP" aria-pressed="false">Listino</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabI" aria-pressed="false" hidden>Inventario</button><button id="tabQ" aria-pressed="false" hidden>Etichette</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
+<nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabP" aria-pressed="false">Listino</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabI" aria-pressed="false" hidden>Inventario</button><button id="tabQ" aria-pressed="false" hidden>Etichette</button><button id="tabC" aria-pressed="false">Contatti</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
 <div id="pend" class="pend" hidden></div><div id="simbar" class="pend simbar" hidden></div>
 
 <main id="vL" hidden><section class="card" style="max-width:440px;margin:24px auto;width:100%">
@@ -452,6 +458,7 @@ header{position:relative}
  <div class="lsthd"><div><h2 style="font-size:24px">Listino prezzi</h2><p class="note" id="lsP" style="margin:2px 0 0"></p></div><button class="go pdfbtn" id="lsPdf">Scarica PDF</button></div>
  <div class="lstf"><input id="lsQ" type="search" class="srch" placeholder="Cerca nome, codice, materiale"><select id="lsC"></select><select id="lsT" hidden></select><select id="lsR" hidden aria-label="Rivenditore"></select><label class="chk"><input type="checkbox" id="lsD"> Solo disponibili</label></div>
  <p class="note" id="lsN" style="margin:8px 0"></p><div id="lsB"></div></section></main>
+<main id="vC" hidden><section class="card" style="max-width:900px;margin:0 auto;width:100%"><h2 style="font-size:24px">Contatti</h2><div id="ctB"></div></section></main>
 <main id="vH" hidden><section class="card gd" style="max-width:860px;margin:0 auto;width:100%">
  <div class="gdtop"><div class="gseg" id="gseg" role="group" aria-label="Sezione della guida"><button data-gp="manuale" aria-pressed="true">Manuali</button><button data-gp="codici" aria-pressed="false">Come leggere i codici</button></div>
  <a class="go pdfbtn" id="gdPdf" href="guida/codici.pdf" download>Scarica PDF</a></div>
@@ -472,5 +479,5 @@ header{position:relative}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=pwa2"></script>
+<script src="app.js?v=ct1"></script>
 </body></html>

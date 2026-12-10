@@ -7,7 +7,7 @@ const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
-const COSA={conta:"Inventario",cassa:"Cassa spostata",ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",zonamod:"Zona modificata",password:"Password reimpostata",tipologia:"Tipologia",gruppo:"Gruppo di zone",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo",codifica:"Codifica"};
+const COSA={agente:"Agente di riferimento",conta:"Inventario",cassa:"Cassa spostata",ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",zonamod:"Zona modificata",password:"Password reimpostata",tipologia:"Tipologia",gruppo:"Gruppo di zone",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo",codifica:"Codifica"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat("it-IT",{maximumFractionDigits:2});
@@ -842,12 +842,15 @@ const rSel=(p)=>`<select data-ru="${esc(p.id)}" style="min-width:150px" ${p.id==
 /* pagina utenti: gruppi per ruolo, ordine alfabetico, ricerca su tutti i campi */
 const UGRP=[["attesa","In attesa di ruolo"],["admin","Amministratori"],["pdr","Utenti PDR"],["agente","Agenti"],["rivenditore","Rivenditori"],["impresa","Imprese"],["progettista","Progettisti"],["cliente","Clienti"]];
 const uNome=p=>p.nome||p.email||"";
-const uTxt=p=>[p.nome,p.email,p.azienda,p.piva,p.piva?"P.IVA "+p.piva:"",RUOLI[p.ruolo],p.richiesta?RUOLI[p.richiesta]:"",rivScTxt(p),when(p.creato_il)].filter(Boolean).join(" ").toLowerCase();
+const uTxt=p=>[p.nome,p.email,p.telefono,p.agente?"agente "+uNome(PROF.find(x=>x.id===p.agente)||{}):"",p.azienda,p.piva,p.piva?"P.IVA "+p.piva:"",RUOLI[p.ruolo],p.richiesta?RUOLI[p.richiesta]:"",rivScTxt(p),when(p.creato_il)].filter(Boolean).join(" ").toLowerCase();
 function uRow(p){const att=p.ruolo==="attesa";
  return `<li class="urow${att?" att":""}"><div class="uinfo"><b>${esc(uNome(p))}${p.id===me?' <span class="note">(tu)</span>':""}</b>
   ${p.azienda||p.piva?`<span class="uaz">${esc(p.azienda||"")}${p.azienda&&p.piva?" · ":""}${p.piva?"P.IVA "+esc(p.piva):""}</span>`:""}
-  <span class="note">${esc(p.email)}${att?` · registrato il ${when(p.creato_il)}${p.richiesta?` · chiede: <b>${esc(RUOLI[p.richiesta]||"collaboratore")}</b>`:""}`:""}</span></div>
-  <div class="uact">${rSel(p)}${pwBtn(p)}</div>${scRiv(p)}</li>`}
+  <span class="note">${esc(p.email)}${p.telefono?" · tel. "+esc(p.telefono):""}${att?` · registrato il ${when(p.creato_il)}${p.richiesta?` · chiede: <b>${esc(RUOLI[p.richiesta]||"collaboratore")}</b>`:""}`:""}</span></div>
+  <div class="uact">${rSel(p)}${pwBtn(p)}</div>${scRiv(p)}${agRiv(p)}${datiAg(p)}</li>`}
+const NOSTAFF=["rivenditore","impresa","progettista","cliente"];
+const agRiv=p=>!P.adm()||!NOSTAFF.includes(p.ruolo)?"":`<div class="scbox"><span class="sclab">Agente di riferimento</span><select data-ag="${esc(p.id)}" style="width:auto;min-width:180px"><option value="">— nessuno —</option>${PROF.filter(x=>x.ruolo==="agente").sort((a,b)=>uNome(a).localeCompare(uNome(b),"it")).map(x=>`<option value="${esc(x.id)}" ${x.id===p.agente?"selected":""}>${esc(uNome(x))}${x.azienda?" · "+esc(x.azienda):""}</option>`).join("")}</select>${p.ruolo==="rivenditore"&&!p.agente?'<span class="note">senza agente: lo vedono solo staff e amministratore</span>':""}</div>`;
+const datiAg=p=>!P.adm()||p.ruolo!=="agente"?"":`<div class="scbox" data-dag="${esc(p.id)}"><span class="sclab">Scheda agente</span><input data-k="nome" placeholder="Nome e cognome" value="${esc(p.nome||"")}" style="width:auto;flex:1 1 160px"><input data-k="azienda" placeholder="Ditta (se presente)" value="${esc(p.azienda||"")}" style="width:auto;flex:1 1 160px"><input data-k="telefono" type="tel" placeholder="Telefono" value="${esc(p.telefono||"")}" style="width:auto;flex:1 1 120px"><button class="sm" data-dagok="${esc(p.id)}">Salva</button><span class="note">${PROF.filter(x=>x.agente===p.id).length} clienti seguiti</span></div>`;
 function utenti(){if(!P.utenti())return;$("uurl").textContent=location.origin+location.pathname;$("imp").hidden=!P.adm();
  const q=($("uQ").value||"").toLowerCase().split(/\s+/).filter(Boolean);
  const L=PROF.filter(p=>q.every(w=>uTxt(p).includes(w))).sort((a,b)=>uNome(a).localeCompare(uNome(b),"it",{sensitivity:"base"}));
@@ -871,8 +874,27 @@ async function setSconti(uid){const b=document.querySelector(`[data-scid="${CSS.
  const v=[1,2,3].map(i=>{const t=b.querySelector(`[data-sc="${i}"]`).value.trim().replace("%","").replace(",",".");return t===""?null:+t});
  if(v.some(x=>x!=null&&(!isFinite(x)||x<0||x>100))){toast("Gli sconti devono essere numeri tra 0 e 100");return}
  await rpc("set_sconti",{p_uid:uid,p1:v[0],p2:v[1],p3:v[2]},"Sconti salvati")}
+async function salvaDati(uid,box){const g=k=>box.querySelector(`[data-k="${k}"]`).value.trim();
+ return await rpc("set_contatto",{p_uid:uid,p_nome:g("nome"),p_azienda:g("azienda"),p_telefono:g("telefono")},"Dati salvati")}
 async function setRole(uid,r){await rpc("set_ruolo",{p_uid:uid,p_ruolo:r},"Ruolo salvato")}
 
+
+/* ---------- contatti ---------- */
+const SEDI=[["Sede / Sala Mostra","Via delle Cinque Vie 71/E, 50125 Firenze (FI)",["+39 055 232 6120","+39 335 662 3300"]],
+ ["Deposito","Via dei Catinai 88, 50125 Firenze (FI)",["+39 055 747 8536"]],
+ ["Deposito / Esposizione Lazio","Via Lago del Trasimeno 2, 00010 Tivoli (RM)",["+39 0774 190 7044"]]];
+const telA=t=>`<a href="tel:${esc(t.replace(/[^\d+]/g,""))}">${esc(t)}</a>`,mailA=m=>`<a href="mailto:${esc(m)}">${esc(m)}</a>`;
+const ctCard=(tit,nome,righe,cls="")=>`<div class="ctc ${cls}"><span class="ctt">${esc(tit)}</span>${nome?`<b>${esc(nome)}</b>`:""}${righe.filter(Boolean).map(r=>`<span>${r}</span>`).join("")}</div>`;
+async function contatti(){const B=$("ctB");B.innerHTML='<p class="note">Carico…</p>';
+ const[ag,mio,cli]=await Promise.all([sb.rpc("mio_agente").then(r=>r.data?.[0]||null,()=>null),sb.from("profili").select("*").eq("id",me).maybeSingle().then(r=>r.data,()=>null),ROLE==="agente"?sb.rpc("miei_clienti").then(r=>r.data||[],()=>[]):Promise.resolve([])]);
+ let h="";
+ if(ag)h+=`<h3 class="cth">Il tuo agente di riferimento</h3><div class="ctg">${ctCard("Agente",ag.nome,[ag.azienda?esc(ag.azienda):"",ag.telefono?"Tel. "+telA(ag.telefono):"",ag.email?mailA(ag.email):""],"ag")}</div>`;
+ else if(NOSTAFF.includes(ROLE))h+=`<p class="note">Non hai ancora un agente di riferimento: contatta direttamente Pietre di Rapolano.</p>`;
+ if(ROLE==="agente")h+=`<h3 class="cth">I tuoi clienti <span class="note">${cli.length}</span></h3>${cli.length?`<div class="ctg">${cli.map(c=>ctCard(RUOLI[c.ruolo]||"",c.nome,[c.azienda?esc(c.azienda)+(c.piva?" · P.IVA "+esc(c.piva):""):"",c.telefono?"Tel. "+telA(c.telefono):"",c.email?mailA(c.email):""])).join("")}</div>`:'<p class="note">Nessun cliente assegnato a te per ora: li assegna l\'amministratore.</p>'}`;
+ h+=`<h3 class="cth">Pietre di Rapolano</h3><div class="ctg">${SEDI.map(([t,ind,tel])=>ctCard(t,"",[`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ind)}" target="_blank" rel="noopener">${esc(ind)}</a>`,...tel.map(x=>"Tel. "+telA(x))])).join("")}${ctCard("Email e sito","PDR srl Pietre di Rapolano",[mailA("info@pietredirapolano.com"),'<a href="https://www.pietredirapolano.com" target="_blank" rel="noopener">www.pietredirapolano.com</a>',"P.IVA IT05909170481"])}</div>`;
+ if(mio)h+=`<h3 class="cth">I tuoi dati</h3><div class="ctme" data-dag="${esc(me)}"><div class="row2"><div><label>Nome e cognome</label><input data-k="nome" value="${esc(mio.nome||"")}"></div><div><label>${ROLE==="agente"?"Ditta (se presente)":"Azienda"}</label><input data-k="azienda" value="${esc(mio.azienda||"")}"></div></div><div class="row2"><div><label>Telefono</label><input data-k="telefono" type="tel" value="${esc(mio.telefono||"")}"></div><div><label>Email</label><input value="${esc(mio.email||"")}" disabled></div></div><button class="go" data-dagok="${esc(me)}" style="margin-top:10px">Salva i miei dati</button>${ROLE==="agente"?'<p class="note">Questi dati li vedono i clienti che segui.</p>':""}</div>`;
+ B.innerHTML=h}
+$("vC").addEventListener("click",async e=>{const d=e.target.closest("[data-dagok]");if(d&&await salvaDati(d.dataset.dagok,d.closest("[data-dag]")))contatti()});
 
 /* ---------- listino ---------- */
 const LISTINO_SOLO_SHOP=false; // true = tutti vedono e stampano solo il prezzo shop
@@ -1111,9 +1133,9 @@ $("expT").onclick=()=>{const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.
  xlScarica("Materiali PDR "+dataF(),fogli)};
 
 /* ---------- navigazione ed eventi ---------- */
-const VIEWS=[["A","vA"],["T","vT"],["P","vP"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["I","vI"],["Q","vQ"],["H","vH"],["U","vU"]];
+const VIEWS=[["A","vA"],["T","vT"],["P","vP"],["C","vC"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["I","vI"],["Q","vQ"],["H","vH"],["U","vU"]];
 function views(w){curV=w;$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
-const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:etichette,I:inventario,P:listino})[w]?.();pendenti()};
+const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:etichette,I:inventario,P:listino,C:contatti})[w]?.();pendenti()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("q").addEventListener("input",list);$("ord").addEventListener("change",e=>{ORD=e.target.value;list()});$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
 $("chips").addEventListener("click",e=>{const t=e.target;let b;
@@ -1371,7 +1393,7 @@ function iCercaList(){const qq=$("iQ").value.trim().toLowerCase().split(/\s+/).f
 let cbArm=null;function confirmBox(id,msg){if(cbArm===id){cbArm=null;return true}cbArm=id;toast(msg+" Tocca di nuovo per confermare.");setTimeout(()=>{if(cbArm===id)cbArm=null},4000);return false}
 
 /* ---------- indirizzi: ogni pagina ha il suo link ---------- */
-const VN={P:"listino",I:"inventario",Q:"etichette",A:"articoli",T:"materiali",F:"fornitori",Y:"tipologie",K:"codifiche",G:"gruppi",Z:"zone",O:"arrivi",M:"movimenti",E:"esporta",H:"guida",U:"utenti"};
+const VN={C:"contatti",P:"listino",I:"inventario",Q:"etichette",A:"articoli",T:"materiali",F:"fornitori",Y:"tipologie",K:"codifiche",G:"gruppi",Z:"zone",O:"arrivi",M:"movimenti",E:"esporta",H:"guida",U:"utenti"};
 let curV="A",routing=false;
 function hashOf(){const v=curV,p=[VN[v]],q=new URLSearchParams();if(!p[0])return location.hash;
  if(v==="A"){if(sel&&sel!=="__new")p.push(sel);if(cat)q.set("cat",cat);if(filt)q.set("tip",filt);if(svc)q.set("f",svc.slice(1));if(soloDisp)q.set("disp","1")}
@@ -1503,7 +1525,8 @@ $("ords").addEventListener("click",e=>{const r=e.target.closest("[data-oo]");if(
 $("vU").addEventListener("click",e=>{const t=e.target;const b=t.closest("[data-pw]");if(b){pwForm(b.dataset.pw);return}
  if(t.closest("#pwOk")){pwOk(t.closest("#pwOk").dataset.uid);return}
  if(t.closest("#pwNo")){const r=t.closest("[data-pwrow]");if(r)r.hidden=true;t.closest(".pwbox,.prev")?.remove()}});
-$("vU").addEventListener("click",e=>{const b=e.target.closest("[data-scok]");if(b)setSconti(b.dataset.scok)});
+$("vU").addEventListener("click",e=>{const b=e.target.closest("[data-scok]");if(b)setSconti(b.dataset.scok);const d=e.target.closest("[data-dagok]");if(d)salvaDati(d.dataset.dagok,d.closest("[data-dag]"))});
+$("vU").addEventListener("change",e=>{const s=e.target.closest("[data-ag]");if(s)rpc("set_agente",{p_uid:s.dataset.ag,p_agente:s.value||null},"Agente di riferimento salvato")});
 $("vU").addEventListener("change",e=>{if(e.target.closest("[data-sc]"))return;const s=e.target.closest("[data-ru]");if(s)setRole(s.dataset.ru,s.value);if(e.target.id==="impF"&&e.target.files?.[0])importa(e.target.files[0])});
 $("whoami").addEventListener("change",e=>{if(e.target.id==="simSel")simula(e.target.value)});
 $("simbar").addEventListener("click",e=>{if(e.target.closest("#simX"))simula(null)});

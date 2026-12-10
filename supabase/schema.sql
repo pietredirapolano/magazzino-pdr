@@ -1341,3 +1341,9 @@ grant update (verifica) on public.articoli to authenticated;
 -- trigger prezzi_registro: ogni cambio di listino/shop/prezzo manuale finisce nel registro
 -- 10/12/2026: caricati listino per 199 articoli e shop per 58 dal file «Prezzi definitivi per il sito»
 -- 10/12/2026: importati 22 accessori dal sito (catalogo accessori-da-bagno), nuova tipologia «Complementi e set da bagno» (categoria Accessori)
+
+-- ===== Agente di riferimento e contatti (dic 2026) — migrazione "agente_riferimento_contatti" =====
+-- profili.agente (uuid -> profili), profili.telefono
+-- set_agente(uid, agente) solo admin; set_contatto(uid, nome, azienda, telefono) se stessi o admin
+-- mio_agente(): agente del cliente collegato; miei_clienti(): clienti dell'agente
+-- rivenditori_sconti(): l'agente vede solo i rivenditori a lui assegnati
