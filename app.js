@@ -1225,6 +1225,7 @@ function scanChiudi(){if(!SC)return;clearTimeout(SC.timer);SC.stream?.getTracks(
 const scanMsg=(t,ok)=>{const r=$("scanR");r.textContent=t;r.className=ok===false?"err":"scok"};
 $("scanX").onclick=scanChiudi;
 $("scanF").addEventListener("submit",e=>{e.preventDefault();const v=$("scanM").value.trim();if(v){SC&&(SC.last="");scanEsito(v);$("scanM").value=""}});
+$("qScan").onclick=()=>scanApri();
 $("fabScan").onclick=()=>{if(curV==="I"){if(iZona&&contaDi(iZona)?.stato==="aperta"){const b=$("iScan");if(b)b.click();else scanApri(iScanCb,"Scansiona casse, scatole e pezzi")}else $("iScanAll").click();return}scanApri()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&SC)scanChiudi()});
 

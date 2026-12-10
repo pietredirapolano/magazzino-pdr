@@ -342,6 +342,11 @@ header{position:relative}
 .opdlg form{padding:8px 18px 18px;overflow:auto}
 .opdlg #gob{background:var(--oc);border-color:var(--oc);color:#fff}
 .opdlg #gob:disabled{opacity:.45}
+
+.qscan{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:99px;border:0;background:var(--ink);color:var(--card);font:600 12px Roboto,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.qscan svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.qscan:hover{opacity:.88}
+@media (max-width:420px){.qscan span{display:none}.qscan{padding:0 11px}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header>
  <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div><div class="kp" id="kp"><span>Collegamento in corso…</span></div></div>
@@ -357,7 +362,7 @@ header{position:relative}
 
 <main id="vA" class="two" hidden>
  <section id="colL">
-  <div class="top"><input id="q" type="search" placeholder="Cerca nome, codice o zona (es. H03)" aria-label="Cerca articolo"><button class="sm" id="newA" hidden>+ Articolo</button></div>
+  <div class="top"><input id="q" type="search" placeholder="Cerca nome, codice o zona (es. H03)" aria-label="Cerca articolo"><button class="qscan" id="qScan" title="Scansiona il QR di un'etichetta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg><span>Scansiona QR</span></button><button class="sm" id="newA" hidden>+ Articolo</button></div>
   <div class="chips" id="chips"></div>
   <div class="sub" id="sub" hidden></div>
   <div class="ordrow"><p class="note" id="cnt"></p><button class="sm" id="expR2" hidden>Excel riordino</button><label for="ord">Ordina</label><select id="ord" aria-label="Ordina articoli"></select></div>
@@ -467,5 +472,5 @@ header{position:relative}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=man2"></script>
+<script src="app.js?v=scn1"></script>
 </body></html>
