@@ -353,13 +353,29 @@ header{position:relative}
 .ctc .ctt{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.ctc b{font-size:17px}.ctc a{color:inherit}
 .ctc.ag{border:2px solid var(--trav);background:light-dark(#f7f3ec,#24221f)}
 .ctme{border:1px solid var(--line);border-radius:6px;padding:12px 16px}
+/* sezioni principali */
+#sez{display:flex;gap:4px;background:var(--hd);padding:6px max(4vw,14px) 0;position:sticky;top:0;z-index:6}
+#sez button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:6px 6px 0 0;background:transparent;color:rgba(255,255,255,.72);font:500 14px Roboto,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+#sez button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#sez button:hover{color:#fff}#sez button[aria-pressed=true]{background:light-dark(#3a3835,#2c2a27);color:#fff}
+#sez+nav{top:50px;background:light-dark(#3a3835,#2c2a27)}#sez+nav.solo{display:none!important}
+nav button.fuori{display:none!important}
+@media(max-width:700px){
+ #sez{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:30;padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:0;border-top:1px solid rgba(255,255,255,.12);box-shadow:0 -4px 14px rgba(0,0,0,.25)}
+ #sez button{flex:1 1 0;flex-direction:column;gap:3px;min-height:54px;padding:4px 2px;border-radius:8px;font-size:10px;letter-spacing:.5px;min-width:0}
+ #sez button svg{width:24px;height:24px}
+ #sez+nav{top:0}
+ body.consez{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ body.consez .fab{bottom:calc(78px + env(safe-area-inset-bottom))}
+}
+@media print{#sez{display:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header>
  <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div><div class="kp" id="kp"><span>Collegamento in corso…</span></div></div>
  <p class="who" id="whoami" hidden></p>
 
 </header>
-<nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabP" aria-pressed="false">Listino</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabI" aria-pressed="false" hidden>Inventario</button><button id="tabQ" aria-pressed="false" hidden>Etichette</button><button id="tabC" aria-pressed="false">Contatti</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
+<div id="sez" hidden></div><nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabP" aria-pressed="false">Listino</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabI" aria-pressed="false" hidden>Inventario</button><button id="tabQ" aria-pressed="false" hidden>Etichette</button><button id="tabC" aria-pressed="false">Contatti</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
 <div id="pend" class="pend" hidden></div><div id="simbar" class="pend simbar" hidden></div>
 
 <main id="vL" hidden><section class="card" style="max-width:440px;margin:24px auto;width:100%">
@@ -479,5 +495,5 @@ header{position:relative}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=ct3"></script>
+<script src="app.js?v=sez1"></script>
 </body></html>

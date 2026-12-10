@@ -1135,9 +1135,26 @@ $("expT").onclick=()=>{const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.
 
 /* ---------- navigazione ed eventi ---------- */
 const VIEWS=[["A","vA"],["T","vT"],["P","vP"],["C","vC"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["I","vI"],["Q","vQ"],["H","vH"],["U","vU"]];
-function views(w){curV=w;$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
+/* sezioni: Catalogo, Magazzino, Contatti, Guida, Gestione */
+const SEZ=[["cat","Catalogo",["A","T","P"],'<path d="M4 5h16v14H4z"/><path d="M4 10h16M10 10v9"/>'],
+ ["mag","Magazzino",["Z","O","M","I","Q"],'<path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/>'],
+ ["ct","Contatti",["C"],'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A16 16 0 014 5a1 1 0 011-1z"/>'],
+ ["gd","Guida",["H"],'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17h.01"/>'],
+ ["gest","Gestione",["U","F","Y","K","G","E"],'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>']];
+const sezDi=w=>SEZ.find(x=>x[2].includes(w));
+const tabVis=k=>{const b=$("tab"+k);return b&&!b.hidden};
+let SEZULT={};
+function sezRefresh(){const S=$("sez"),N=$("nav");if(!S||!N)return;const on=!N.hidden;S.hidden=!on;document.body.classList.toggle("consez",on);if(!on)return;
+ const cur=sezDi(curV)||SEZ[0];
+ S.innerHTML=SEZ.filter(x=>x[2].some(tabVis)).map(([k,l,T,ic])=>`<button data-sez="${k}" aria-pressed="${k===cur[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${l}</span></button>`).join("");
+ VIEWS.forEach(([k])=>$("tab"+k).classList.toggle("fuori",!cur[2].includes(k)));
+ N.classList.toggle("solo",cur[2].filter(tabVis).length<2)}
+function sezVai(k){const z=SEZ.find(x=>x[0]===k);if(!z)return;const T=z[2].filter(tabVis);if(!T.length)return;const w=T.includes(SEZULT[k])?SEZULT[k]:T[0];tab(w);if(typeof urlSync==="function")urlSync()}
+function views(w){curV=w;{const z=sezDi(w);if(z)SEZULT[z[0]]=w;setTimeout(sezRefresh)}$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
 const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:etichette,I:inventario,P:listino,C:contatti})[w]?.();pendenti()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
+$("sez").addEventListener("click",e=>{const b=e.target.closest("[data-sez]");if(b){sezVai(b.dataset.sez);window.scrollTo(0,0)}});
+new MutationObserver(()=>sezRefresh()).observe($("nav"),{attributes:true,subtree:true,attributeFilter:["hidden"]});
 $("q").addEventListener("input",list);$("ord").addEventListener("change",e=>{ORD=e.target.value;list()});$("qm").addEventListener("input",mats);$("qz").addEventListener("input",zones);
 $("chips").addEventListener("click",e=>{const t=e.target;let b;
  if(t.closest("[data-d]"))soloDisp=!soloDisp;
