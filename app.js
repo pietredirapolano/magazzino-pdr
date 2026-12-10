@@ -881,8 +881,8 @@ async function setRole(uid,r){await rpc("set_ruolo",{p_uid:uid,p_ruolo:r},"Ruolo
 
 
 /* ---------- contatti ---------- */
-const SEDI=[["Sede / Sala Mostra","Via delle Cinque Vie 71/E, 50125 Firenze (FI)",["+39 055 232 6120","+39 335 662 3300"]],
- ["Deposito","Via dei Catinai 88, 50125 Firenze (FI)",["+39 055 747 8536"]],
+const SEDI=[["Sede / Sala Mostra","Via delle Cinque Vie 71/E, 50125 Firenze (FI)",["+39 055 232 6120"]],
+ ["Deposito","Via dei Catinai 88, 50125 Firenze (FI)",["+39 055 232 6120"]],
  ["Deposito / Esposizione Lazio","Via Lago del Trasimeno 2, 00010 Tivoli (RM)",["+39 0774 190 7044"]]];
 const telA=t=>`<a href="tel:${esc(t.replace(/[^\d+]/g,""))}">${esc(t)}</a>`,mailA=m=>`<a href="mailto:${esc(m)}">${esc(m)}</a>`;
 const ctCard=(tit,nome,righe,cls="")=>`<div class="ctc ${cls}"><span class="ctt">${esc(tit)}</span>${nome?`<b>${esc(nome)}</b>`:""}${righe.filter(Boolean).map(r=>`<span>${r}</span>`).join("")}</div>`;
@@ -1044,8 +1044,8 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
   d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(210);
   d.text("P.IVA IT05909170481  ·  PEC: pdr.srl@pec.it  ·  Iscrizione REA 585110  ·  SDI: fatture.pdr@pec.it",W/2,81,{align:"center"});
   d.text("www.pietredirapolano.com  ·  info@pietredirapolano.com",W/2,87,{align:"center"});
-  const sedi=[["Sede / Sala Mostra",["Via delle Cinque Vie 71/E","50125 Firenze (FI)","Tel. +39 055 232 6120","Tel. +39 335 662 3300"]],
-   ["Deposito",["Via dei Catinai 88","50125 Firenze (FI)"]],
+  const sedi=[["Sede / Sala Mostra",["Via delle Cinque Vie 71/E","50125 Firenze (FI)","Tel. +39 055 232 6120"]],
+   ["Deposito",["Via dei Catinai 88","50125 Firenze (FI)","Tel. +39 055 232 6120"]],
    ["Deposito / Esposizione Lazio",["Via Lago del Trasimeno 2","00010 Tivoli (RM)","Tel. +39 0774 190 7044"]]];
   const cw3=(W-2*M-2*10)/3;sedi.forEach(([t,r],n)=>{const x0=M+n*(cw3+10);d.setDrawColor(80);d.rect(x0,104,cw3,46);
    d.setTextColor(255);d.setFont("helvetica","bold");d.setFontSize(11);d.text(t,x0+cw3/2,114,{align:"center"});
