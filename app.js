@@ -129,9 +129,9 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEvt=e;if(!$("v
 addEventListener("appinstalled",()=>{instEvt=null;toast("App installata");if(!$("vH").hidden)guida()});
 try{if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}catch{}
 function installaH(){if(isStandalone())return "";
- const how=isIOS()?"Su iPhone e iPad: apri l'app con <b>Safari</b>, tocca <b>Condividi</b> (il quadrato con la freccia) e poi <b>Aggiungi alla schermata Home</b>."
+ const how=isIOS()?"Su iPhone e iPad apri l'app con <b>Safari</b>, tocca <b>•••</b> accanto all'indirizzo e poi <b>Condividi</b> (nelle versioni precedenti l'icona Condividi è in basso). Scorri, tocca <b>Aggiungi alla schermata Home</b>, lascia attivo <b>Apri come app web</b> e tocca <b>Aggiungi</b>."
   :instEvt?"Si installa come un'app vera: icona sulla schermata Home o sul desktop, si apre a schermo intero, senza barra del browser."
-  :"Su <b>Android</b>: menu ⋮ di Chrome → <b>Installa app</b>. Su <b>Windows e Mac</b>: in Chrome o Edge, icona di installazione nella barra dell'indirizzo (oppure menu → <b>Installa Magazzino PDR</b>). Su <b>iPhone</b>: Safari → Condividi → <b>Aggiungi alla schermata Home</b>.";
+  :"<b>Android</b> (Chrome): menu ⋮ › <b>Aggiungi a schermata Home</b> › <b>Installa</b>. <b>Windows e Mac</b>: in Chrome clicca l'icona Installa nella barra dell'indirizzo, oppure ⋮ › Trasmetti, salva e condividi › <b>Installa Magazzino PDR</b>; in Edge ··· › App › <b>Installa questo sito come app</b>. <b>Mac con Safari</b>: File › <b>Aggiungi al Dock</b>. <b>iPhone</b>: Safari › ••• › Condividi › <b>Aggiungi alla schermata Home</b>.";
  return `<div class="mcard" style="--mc:#1b1a19;margin:8px 0 14px"><div class="mct"><b>Installa l'app</b></div><p>${how}</p>${instEvt?'<div class="mbtn"><button class="go" id="instBtn">Installa Magazzino PDR</button></div>':""}</div>`}
 document.addEventListener("click",async e=>{if(!e.target.closest("#instBtn")||!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch{}instEvt=null;guida()});
 const manRuolo=()=>MANUALI.some(m=>m[0]===RR())?RR():"cliente";
