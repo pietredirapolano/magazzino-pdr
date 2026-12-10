@@ -262,16 +262,16 @@ function rivSelH(a,um){if(!["admin","pdr","agente"].includes(ROLE)||!["admin","p
 const pT=(c,lab,val,sub,old)=>`<div class="pt ${c}"><span class="plab">${lab}</span><b>${old?`<s>${esc(old)}</s> `:""}${esc(val)}</b><small>${sub}</small></div>`;
 function prezziH(a){
  const ag=P.adm()?`<button class="sm" id="sitoAgg" title="Rilegge prezzi e prodotti dallo shop">↻ Aggiorna dal sito</button>`:"";
- if(a.prezzo_shop==null)return P.adm()?`<div class="przno"><span class="miss">Prezzo shop: ${a.wc_id?"senza prezzo sul sito":"non collegato al sito"}</span>${ag}</div>`:"";
- /* prezzi visibili: agente listino, shop, rivenditore · rivenditore e impresa listino, shop e il loro · progettista shop e progettista · cliente listino e shop */
+ if(a.prezzo_shop==null&&!(RR()==="cliente"&&a.prezzo_listino!=null))return P.adm()?`<div class="przno"><span class="miss">Prezzo shop: ${a.wc_id?"senza prezzo sul sito":"non collegato al sito"}</span>${ag}</div>`:"";
+ /* prezzi visibili: agente listino, shop, rivenditore · rivenditore e impresa listino, shop e il loro · progettista shop e progettista · cliente solo listino */
  const r=RR(),vL=r!=="progettista"&&a.prezzo_listino!=null,vR=["admin","pdr","agente","rivenditore"].includes(r)&&a.prezzo_riv!=null,vP=["admin","pdr","progettista"].includes(r)&&a.prezzo_prog!=null,vI=["admin","pdr","impresa"].includes(r)&&a.prezzo_imp!=null;
  const um=a.um&&a.um!=="PZ"?" al "+esc(umL(a.um)):"";
  return `<div class="prz">${vL?pT("p-lis","Listino",eur(a.prezzo_listino),"+iva"+um):""}
- ${a.prezzo_shop_scontato!=null?pT("p-shop","Shop · in promozione",eur(a.prezzo_shop_scontato),"IVA inclusa"+um,eur(a.prezzo_shop)):pT("p-shop","Shop",eur(a.prezzo_shop),"IVA inclusa"+um)}
+ ${r==="cliente"||a.prezzo_shop==null?"":a.prezzo_shop_scontato!=null?pT("p-shop","Shop · in promozione",eur(a.prezzo_shop_scontato),"IVA inclusa"+um,eur(a.prezzo_shop)):pT("p-shop","Shop",eur(a.prezzo_shop),"IVA inclusa"+um)}
  ${rivSelH(a,um)||(vR?pT("p-riv","Rivenditore",eur(a.prezzo_riv),"+iva"+um+" · prezzo a te riservato"):"")}
  ${vI?pT("p-imp","Impresa",eur(a.prezzo_imp),"+iva"+um+(r==="impresa"?" · prezzo a te riservato":"")):""}
  ${vP?pT("p-prog","Progettista",eur(a.prezzo_prog),"IVA inclusa"+um):""}</div>
- ${a.solo_negozio||ag||sitoDiff(a)?`<div class="przno">${a.solo_negozio?`<span class="snote">Disponibile solo in negozio, non online</span>`:""}${sitoDiff(a)?`<span class="scwarn">Sul sito: ${esc(eur(a.prezzo_sito))} · da aggiornare</span>`:""}${ag}</div>`:""}`}
+ ${(a.solo_negozio&&r!=="cliente")||ag||sitoDiff(a)?`<div class="przno">${a.solo_negozio&&r!=="cliente"?`<span class="snote">Disponibile solo in negozio, non online</span>`:""}${sitoDiff(a)?`<span class="scwarn">Sul sito: ${esc(eur(a.prezzo_sito))} · da aggiornare</span>`:""}${ag}</div>`:""}`}
 const sitoDiff=a=>P.staff()&&a.shop_man!=null&&a.prezzo_sito!=null&&Math.abs(a.shop_man-a.prezzo_sito)>0.004;
 async function sitoAggiorna(b){b.disabled=true;const t0=b.textContent;b.textContent="Aggiornamento…";
  try{let r=await sb.rpc("sito_aggiorna",{avvia:true});if(r.error)throw r.error;
@@ -864,7 +864,7 @@ const LT2={shop:"Shop",prog:"Progettista",riv:"Rivenditore",imp:"Impresa"};
 let lsTipo=null;
 function lsTipi(){const r=RR();if(LISTINO_SOLO_SHOP)return["listino"];
  if(["admin","pdr"].includes(r))return["listino","shop","prog","imp","riv"];
- return {agente:["listino","shop","riv"],rivenditore:["riv","shop"],impresa:["imp","shop"],progettista:["prog"],cliente:["shop"]}[r]||["listino"]}
+ return {agente:["listino","shop","riv"],rivenditore:["riv","shop"],impresa:["imp","shop"],progettista:["prog"],cliente:["listino"]}[r]||["listino"]}
 /* prezzo principale: listino, tranne il progettista che non vede il listino e parte dal prezzo shop */
 const lsBase=()=>RR()==="progettista"?"shop":"listino";
 const lsBaseTxt=()=>lsBase()==="shop"?"Prezzi shop IVA inclusa":"Prezzi di listino IVA esclusa";

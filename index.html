@@ -427,7 +427,7 @@ header{position:relative}
   <tr><td><b>Rivenditore</b></td><td>Solo consultazione di articoli, disponibilità, zone e date di arrivo. Vede prezzo listino, shop e il prezzo a lui riservato (+iva): il listino con gli sconti concordati, dopo che l'amministratore li ha inseriti.</td></tr>
   <tr><td><b>Impresa</b></td><td>Come il rivenditore; vede prezzo listino, shop e il prezzo impresa a lui riservato: listino −25% (+iva). La approva l'amministratore o un utente PDR.</td></tr>
   <tr><td><b>Progettista</b></td><td>Come il rivenditore, ma vede prezzo shop e prezzo progettista: shop −10%, o il prezzo in promozione se più basso. Lo approva l'amministratore o un utente PDR.</td></tr>
-  <tr><td><b>Cliente</b></td><td>Come il rivenditore; vede prezzo listino e prezzo shop. Entra subito dopo la registrazione, senza approvazione.</td></tr></tbody></table>
+  <tr><td><b>Cliente</b></td><td>Come il rivenditore, ma vede solo il prezzo di listino (+iva), senza lo sconto dello shop. Entra subito dopo la registrazione, senza approvazione.</td></tr></tbody></table>
   <div id="imp" hidden><h3 style="margin:22px 0 6px">Importa dal vecchio Magazzino</h3>
   <p class="note">Carica il file <b>magazzino-pdr-export.zip</b> scaricato dalla vecchia app (scheda Esporta). Importa materiali, articoli con giacenze, impegnative, ordini e foto. Si può ripetere: aggiorna senza duplicare.</p>
   <label class="sm fb" style="max-width:280px">Scegli il file ZIP<input type="file" accept=".zip" id="impF" hidden></label><p class="note" id="impN"></p></div></section>
@@ -467,5 +467,5 @@ header{position:relative}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=lbl1"></script>
+<script src="app.js?v=cli1"></script>
 </body></html>
