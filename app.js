@@ -252,6 +252,11 @@ function list(){const qq=$("q").value.trim().toLowerCase().split(/\s+/).filter(B
 const miss='<span class="miss">da aggiungere</span>';
 const eur=v=>v==null?"":new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(v);
 /* prezzi: una tessera per tipo di prezzo, ognuna con il suo colore */
+/* staff e agenti: tessera rivenditore con la scelta del rivenditore, per vedere il prezzo che vedrà */
+function rivSelH(a,um){if(!["admin","pdr","agente"].includes(ROLE)||a.prezzo_listino==null)return "";
+ const RW=RIVS.filter(d=>d.sc1!=null),c=rivCur();
+ const sel=RW.length?`<select class="rivsel" data-rivsel aria-label="Rivenditore">${RW.map(d=>`<option value="${esc(d.id)}" ${d.id===c?.id?"selected":""}>${esc(d.nome)} · ${esc(rivScTxt(d))}</option>`).join("")}</select>`:"";
+ return `<div class="pt p-riv"><span class="plab">Rivenditore</span>${sel}<b>${a.prezzo_riv!=null?esc(eur(a.prezzo_riv)):"—"}</b><small>${RW.length?"+iva"+um+" · prezzo che vede questo rivenditore":"nessun rivenditore con sconti inseriti"}</small></div>`}
 const pT=(c,lab,val,sub,old)=>`<div class="pt ${c}"><span class="plab">${lab}</span><b>${old?`<s>${esc(old)}</s> `:""}${esc(val)}</b><small>${sub}</small></div>`;
 function prezziH(a){
  const ag=P.adm()?`<button class="sm" id="sitoAgg" title="Rilegge prezzi e prodotti dallo shop">↻ Aggiorna dal sito</button>`:"";
@@ -260,7 +265,7 @@ function prezziH(a){
  const um=a.um&&a.um!=="PZ"?" al "+esc(umL(a.um)):"";
  return `<div class="prz">${a.prezzo_listino!=null?pT("p-lis","Listino",eur(a.prezzo_listino),"+iva"+um):""}
  ${a.prezzo_shop_scontato!=null?pT("p-shop","Shop · in promozione",eur(a.prezzo_shop_scontato),"IVA inclusa"+um,eur(a.prezzo_shop)):pT("p-shop","Shop",eur(a.prezzo_shop),"IVA inclusa"+um)}
- ${vR?pT("p-riv","Rivenditore"+(rivNome()?` · ${esc(rivNome())}`:""),eur(a.prezzo_riv),"+iva"+um+(rivNome()?` · ${esc(rivScTxt(rivCur()))}`:"")):""}
+ ${rivSelH(a,um)||(vR?pT("p-riv","Rivenditore",eur(a.prezzo_riv),"+iva"+um+" · sconto a te riservato"):"")}
  ${vI?pT("p-imp","Impresa",eur(a.prezzo_imp),"+iva"+um):""}
  ${vP?pT("p-prog","Progettista",eur(a.prezzo_prog),"IVA inclusa"+um):""}</div>
  ${a.solo_negozio||ag?`<div class="przno">${a.solo_negozio?`<span class="snote">Disponibile solo in negozio, non online</span>`:""}${ag}</div>`:""}`}
@@ -1403,6 +1408,7 @@ $("colR").addEventListener("click",e=>{const t=e.target;
  const ox=t.closest("[data-ox]");if(ox){ordAction(ox.dataset.ox,"ox")}});
 $("colR").addEventListener("input",e=>{if(e.target.closest("#ef")){const t=e.target;if(t.id==="eC")t.dataset.man=t.value.trim()?"1":"";if(t.id==="eTN")efTip();else if(t.dataset.cc||t.id==="nmC"||t.id==="eC")codAuto();return}if(e.target.id==="fp")posSel=e.target.value;if(e.target.closest(".oa"))return;preview()});
 $("colR").addEventListener("change",e=>{const t=e.target;
+ if(t.matches("[data-rivsel]")){RIVSEL=t.value;try{localStorage.setItem("pdr-rivsel",RIVSEL)}catch{};applyRiv();detail();return}
  if(t.dataset.om){if(t.value)rpc("op_ord_mag",{p_id:+t.dataset.om,p_mag:t.value},"Magazzino di arrivo: "+MAG[t.value]).then(ok=>{if(ok)detail()});return}
  if(t.name==="fmag"){preview();return}if(t.id==="fp"){posSel=t.value;preview()}
  if(t.id==="eM"){$("nm").hidden=t.value!=="__new";if(t.value==="__new")$("nmC").focus();codAuto()}
