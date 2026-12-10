@@ -1347,3 +1347,4 @@ grant update (verifica) on public.articoli to authenticated;
 -- set_agente(uid, agente) solo admin; set_contatto(uid, nome, azienda, telefono) se stessi o admin
 -- mio_agente(): agente del cliente collegato; miei_clienti(): clienti dell'agente
 -- rivenditori_sconti(): l'agente vede solo i rivenditori a lui assegnati
+-- contatto_email: profili.email_ct (email di contatto, se diversa da quella di accesso); set_contatto(..., p_email)
