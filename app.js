@@ -1163,7 +1163,7 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
   await Promise.all(Array.from({length:6},async()=>{while(i<CARDS.length){const j=i++;const f=CARDS[j].items.find(a=>a.foto)||CARDS[j].items[0];const fk=f.foto||f.id;FT[j]=await (FC[fk]||(FC[fk]=fotoPdf(f)));done++;b.textContent=`Foto ${done}/${CARDS.length}…`}}));
   b.textContent="Impagino…";
   const d=new jspdf.jsPDF({unit:"mm",format:"a4",orientation:"landscape"}),W=297,H=210,M=10,G=5,COLS=4,ROWS=2,TOP=24,BOT=16;{const T0=d.text.bind(d);d.text=(t,...r)=>T0(typeof t==="string"?t.replace(/²/g,"q"):t,...r)}
-  const CW=(W-2*M-(COLS-1)*G)/COLS,CH=(H-TOP-BOT-4-(ROWS-1)*G)/ROWS,oggi=new Date().toLocaleDateString("it-IT"),nb=t=>String(t).replace(/ /g," ");
+  const CW=(W-2*M-(COLS-1)*G)/COLS,CH=(H-TOP-BOT-4-(ROWS-1)*G)/ROWS,oggi=new Date().toLocaleDateString("it-IT"),stampa=new Date().toLocaleString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}).replace(","," alle ore"),nb=t=>String(t).replace(/ /g," ");
   const fit=(t,w)=>{t=String(t||"");while(t&&d.getTextWidth(t)>w)t=t.slice(0,-2)+"…";return t};
   let pg=0,slot=COLS*ROWS,curK=null;
   const pagina=(cat,fm,tg)=>{if(pg)d.addPage();pg++;slot=0;
@@ -1172,7 +1172,7 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
    d.setFont("helvetica","normal");d.setFontSize(8);d.text((lsBase()==="shop"?"Listino prezzi shop IVA inclusa":"Listino prezzi IVA esclusa")+(lsTipo!=="listino"?" · con prezzo "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista|Impresa)$/,m=>m.toLowerCase()):"")+" · "+oggi,M,14);
    d.setFillColor(86,84,92);d.rect(M,H-BOT+2,W-2*M,9,"F");d.setFont("helvetica","bold");d.setFontSize(11);
    const ml=CATS.find(x=>x[0]===cat)?.[1]||"";d.text((tg&&tg!==ml?tg:ml+(fm?" - "+fm:"")).toUpperCase(),W/2,H-BOT+8,{align:"center"});
-   d.setFont("helvetica","normal");d.setFontSize(7);d.text(String(pg),W-M-2,H-BOT+8,{align:"right"});
+   d.setFont("helvetica","normal");d.setFontSize(7);d.text(String(pg),W-M-2,H-BOT+8,{align:"right"});d.setFont("helvetica","italic");d.setFontSize(6);d.setTextColor(215);d.text("Stampato il "+stampa,W-M-9,H-BOT+8,{align:"right"});d.setTextColor(255);
    d.setTextColor(120);d.setFontSize(6.5);d.text("Pietre di Rapolano · pietredirapolano.com · prezzi soggetti a variazione e salvo disponibilità",M,H-2.5);d.setTextColor(30)};
   CARDS.forEach((C,j)=>{const a=C.items[0],cat=catOf(a.tip),tg=tipGrp(a),ml=CATS.find(x=>x[0]===cat)?.[1]||"",fm=tg!==ml?"":famMat(a),k=tg+"|"+fm;
    if(k!==curK||slot>=COLS*ROWS){curK=k;pagina(cat,fm,tg)}
