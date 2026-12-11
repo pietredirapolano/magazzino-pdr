@@ -1366,3 +1366,8 @@ grant update (verifica) on public.articoli to authenticated;
 -- profili.privacy_il/privacy_ver (informativa del sito pietredirapolano.com letta), profili.marketing/marketing_il (email promozionali, facoltativo)
 -- tabella consensi: registro di ogni scelta (uid, email, tipo privacy|marketing, valore, versione, fonte, data); leggibile dall'utente e dall'admin
 -- nuovo_utente(): registra privacy e marketing dalla registrazione; set_privacy(ver, marketing, fonte): conferma/modifica da «Privacy» nell'app
+
+-- ===== Varianti dei materiali (11/12/2026) — migrazione "materiali_varianti" =====
+-- materiali_varianti(mat, sig, nome, note, foto, forn…): scelta/cava/lotto; la sigla è articoli.scelta e nel codice dopo il materiale
+-- RLS: lettura puo_vedere(); nuove ed eliminazione solo admin; staff modifica nome/note/foto/fornitore; sigla solo con variante_rinomina() (admin, aggiorna scelta e codice degli articoli)
+-- i 7 materiali "figli" (PDR067PR, PDR067ST, PDR067LM, PDR067II, PDR068II, PDR040 II, PDR078MX) sono diventati varianti e sono stati tolti da materiali
