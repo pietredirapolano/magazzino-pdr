@@ -1084,12 +1084,14 @@ function lsPrezzo0(a,t){
 const tipGrp=a=>{const i=tipIdx(a.tip);return i<99?TIPOLOGIE[i][1]:(CATS.find(x=>x[0]===catOf(a.tip))?.[1]||"")};
 /* ordine di stampa: travertini, ceppo, marmi, pietre, poi miscele e il resto */
 const FAMIGLIE=["travertino","ceppo","marmo","pietra","miscela"],FAM_L={travertino:"Travertino",ceppo:"Ceppo",marmo:"Marmo",pietra:"Pietra",miscela:"Miscela per mosaico"};
+/* nome del materiale per l'ordine alfabetico: solo la parte fra virgolette ("Light Blend"), altrimenti il nome senza la parola iniziale della famiglia */
+const matKey=a=>{const n=String(matOf(a.mat)?.nome||"");const q=n.match(/[“"«]([^”"»]+)[”"»]/);return (q?q[1]:n.replace(/^(travertino|marmo|pietra|breccia|miscela per mosaico)\s+(in falda|controfalda)?\s*/i,"")).trim()};
 const famR=a=>{const i=FAMIGLIE.indexOf(matOf(a.mat)?.famiglia);return i<0?9:i};
 const ordA=a=>{const i=tipIdx(a.tip);return i<99?i:50+CATS.findIndex(x=>x[0]===catOf(a.tip))};
 function lsRighe(){const q=($("lsQ").value||"").toLowerCase().split(/\s+/).filter(Boolean),c=$("lsC").value,d=$("lsD").checked;
  const okC=a=>!c||(c.startsWith("c:")?catOf(a.tip)===c.slice(2):c.startsWith("t:")?String(a.tip||"").toLowerCase()===c.slice(2).toLowerCase():catOf(a.tip)===c);
  return ARTS.filter(a=>a.in_listino!==false&&!a.da_completare&&okC(a)&&(!d||disp(a)>0)&&q.every(w=>[a.n,a.cod,a.mat,matOf(a.mat)?.nome,a.fin,a.tip].join(" ").toLowerCase().includes(w)))
-  .sort((x,y)=>(ordA(x)-ordA(y))||(famR(x)-famR(y))||String(matOf(x.mat)?.nome||"").localeCompare(String(matOf(y.mat)?.nome||""),"it")||String(x.n).localeCompare(String(y.n),"it",{numeric:true}))}
+  .sort((x,y)=>(ordA(x)-ordA(y))||(famR(x)-famR(y))||matKey(x).localeCompare(matKey(y),"it",{sensitivity:"base"})||String(x.n).localeCompare(String(y.n),"it",{numeric:true}))}
 const matTxt=a=>a.mat?[a.mat,matOf(a.mat)?.nome].filter(Boolean).join(" "):"";
 const finTxt=a=>a.fin||a.finit||"";
 function listino(){const T=lsTipi();if(!T.includes(lsTipo))lsTipo=T[0];
@@ -1153,7 +1155,7 @@ const fE=v=>v%1?numIt(v,2,2):numIt(v,0,0);
 async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRighe();if(!R.length){toast("Nessun articolo da stampare");return}
  b.disabled=true;const t0=b.textContent;
  try{b.textContent="Preparo…";const L=await pdfLibs(),LOGOB=await imgData("logo.png");
-  const CARDS=lsCard(R).sort((x,y)=>{const a=x.items[0],c=y.items[0];return (ordA(a)-ordA(c))||(famR(a)-famR(c))||String(matOf(a.mat)?.nome||"").localeCompare(String(matOf(c.mat)?.nome||""),"it")||cardTit(x).localeCompare(cardTit(y),"it",{numeric:true})});
+  const CARDS=lsCard(R).sort((x,y)=>{const a=x.items[0],c=y.items[0];return (ordA(a)-ordA(c))||(famR(a)-famR(c))||matKey(a).localeCompare(matKey(c),"it",{sensitivity:"base"})||cardTit(x).localeCompare(cardTit(y),"it",{numeric:true})});
   const FT=new Array(CARDS.length),FC={};let i=0,done=0;
   await Promise.all(Array.from({length:6},async()=>{while(i<CARDS.length){const j=i++;const f=CARDS[j].items.find(a=>a.foto)||CARDS[j].items[0];const fk=f.foto||f.id;FT[j]=await (FC[fk]||(FC[fk]=fotoPdf(f)));done++;b.textContent=`Foto ${done}/${CARDS.length}…`}}));
   b.textContent="Impagino…";
