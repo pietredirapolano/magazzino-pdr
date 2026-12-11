@@ -814,7 +814,7 @@ document.addEventListener("click",async e=>{if(e.target.closest("#nscNo")){$("ns
 /* varianti del materiale: elenco con foto, sigla, nome, note, fornitore; sigla e nuove varianti solo all'amministratore */
 function varBox(m){const vs=varDi(m.cod),adm=P.adm();if(!vs.length&&!adm)return"";
  return `<div class="varbox"><h3 style="margin:16px 0 4px">Varianti di ${esc(m.cod)} (${vs.length})</h3><p class="note" style="margin:0 0 8px">Scelta, cava, lotto…: la sigla entra nel codice articolo dopo il materiale, es. ${esc(m.cod)}-<b>PR</b>-1624-MO.</p>
- ${vs.map(v=>varCard(m,v)).join("")}${adm?`<details class="scbox vnew"><summary>+ Nuova variante di ${esc(m.cod)}</summary><div data-vform="">${varFormH(m,null)}</div></details>`:""}</div>`}
+ ${vs.map(v=>varCard(m,v)).join("")}${adm?`<details class="vnew"><summary>+ Nuova variante di ${esc(m.cod)}</summary><div data-vform="">${varFormH(m,null)}</div></details>`:""}</div>`}
 function varCard(m,v){const n=ARTS.filter(a=>a.mat===m.cod&&a.scelta===v.sig).length,f=v.forn&&FORN.find(x=>x.id===v.forn);
  return `<div class="varc" id="var-${esc(v.sig)}"><div class="varph">${v.foto?`<img src="${esc(fotoUrl(v.foto))}" alt="Foto della variante ${esc(v.sig)}" loading="lazy" data-vimg>`:`<span>Nessuna foto</span>`}</div>
  <div class="vari"><div class="varh"><span class="codbox vsig">${esc(v.sig)}</span> <b>${esc(v.nome||"")}</b></div>${v.note?`<p class="note" style="margin:4px 0">${esc(v.note)}</p>`:""}${f&&P.staff()?`<p class="note" style="margin:2px 0">Fornitore: <button class="matlink" data-gof="${f.id}">${esc(f.nome)}</button></p>`:""}<p class="note" style="margin:2px 0">${n} ${n===1?"articolo":"articoli"}</p>
