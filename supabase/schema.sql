@@ -1388,3 +1388,7 @@ grant update (verifica) on public.articoli to authenticated;
 -- partenza: 33 articoli senza codice o senza materiale
 -- da_completare_auto: _art_completo(a) = codice, tipologia, materiale, l, h compilati; trigger zz_da_completare_auto toglie il flag
 --   quando una modifica porta l'articolo da incompleto a completo (un articolo completo segnato a mano resta segnato)
+
+-- ===== Famiglia dei materiali (11/12/2026) — migrazione "materiali_famiglia" =====
+-- materiali.famiglia: travertino | ceppo | marmo | pietra | miscela (impostata dai nomi; PDR074, PDR305, PDR-YW = travertino)
+-- listino e PDF: dentro ogni tipologia l'ordine è travertini, ceppo, marmi, pietre, miscele, poi il resto; si cambia nella scheda materiale

@@ -799,6 +799,7 @@ function matForm(){const m=MATS.find(x=>x.cod===matSel);
  <label for="mC">Codice</label><input id="mC" value="${esc(m?.cod||"")}" placeholder="es. PDR151" ${m&&!P.code()?"readonly":""}>
  ${m?(P.code()?`<p class="note" style="margin:4px 0 0">Se cambi il codice, si aggiorna da solo anche sui ${na} articoli che usano questo materiale.</p>`:`<p class="note" style="margin:4px 0 0">Solo l'amministratore può cambiare il codice.</p>`):""}
  <label for="mN">Nome</label><input id="mN" value="${esc(m?.nome||"")}" placeholder="es. Travertino Silver">
+ <label for="mFa">Famiglia</label><select id="mFa">${[["","— da indicare —"],...FAMIGLIE.map(f=>[f,FAM_L[f]])].map(([k,l])=>`<option value="${k}" ${(m?.famiglia||"")===k?"selected":""}>${esc(l)}</option>`).join("")}</select>
  <label for="mO">Note</label><input id="mO" value="${esc(m?.note||"")}" placeholder="provenienza, fornitore…">
  <label for="mL">Link al sito (facoltativo)</label><input id="mL" type="url" inputmode="url" value="${esc(m?.link||"")}" placeholder="https://www.pietredirapolano.com/…">
  <label for="mA">Album Google Foto (facoltativo)</label><input id="mA" type="url" inputmode="url" value="${esc(m?.album||"")}" placeholder="https://photos.app.goo.gl/…">
@@ -856,17 +857,17 @@ async function varFoto(sig,file){const m=MATS.find(x=>x.cod===matSel);if(!m||!fi
   if(old&&!/^https?:/.test(old))await sb.storage.from("foto").remove([old]).catch(()=>{});toast("Foto della variante salvata");await loadAll();matForm()}
  catch(e){toast("Foto non salvata: "+errMsg(e))}}
 async function saveMat(){if(!P.staff())return;const E=$("mE");E.textContent="";const m=MATS.find(x=>x.cod===matSel);
- const cod=$("mC").value.trim().toUpperCase(),nome=$("mN").value.trim(),note=$("mO").value.trim(),link=normLink($("mL").value),album=normLink($("mA").value);
+ const cod=$("mC").value.trim().toUpperCase(),nome=$("mN").value.trim(),note=$("mO").value.trim(),link=normLink($("mL").value),album=normLink($("mA").value),famiglia=$("mFa").value||null;
  if(!cod){E.textContent="Il codice è obbligatorio.";return}
  if(link&&!linkOk(link)){E.textContent="Il link al sito non è valido.";return}
  if(album&&!linkOk(album)){E.textContent="Il link dell'album non è valido.";return}
  const b=$("mOk");b.disabled=true;
  try{if(!m){if(matOf(cod)){E.textContent="Questo codice esiste già.";return}
-   const{error}=await sb.from("materiali").insert({cod,nome,note,link,album});if(error)throw error;toast("Materiale "+cod+" aggiunto");matSel=null}
+   const{error}=await sb.from("materiali").insert({cod,nome,note,link,album,famiglia});if(error)throw error;toast("Materiale "+cod+" aggiunto");matSel=null}
   else{if(cod!==m.cod&&!P.code()){E.textContent="Solo l'amministratore può cambiare il codice.";return}
    if(cod!==m.cod&&matOf(cod)){E.textContent="Questo codice è già usato da un altro materiale.";return}
-   if(cod===m.cod&&nome===(m.nome||"")&&note===(m.note||"")&&(link||null)===(m.link||null)&&(album||null)===(m.album||null))return;
-   const{error}=await sb.from("materiali").update({cod,nome,note,link,album}).eq("cod",m.cod);if(error)throw error;
+   if(cod===m.cod&&nome===(m.nome||"")&&note===(m.note||"")&&(link||null)===(m.link||null)&&(album||null)===(m.album||null)&&famiglia===(m.famiglia||null))return;
+   const{error}=await sb.from("materiali").update({cod,nome,note,link,album,famiglia}).eq("cod",m.cod);if(error)throw error;
    toast(cod!==m.cod?`Codice cambiato in ${cod}`:"Materiale salvato");matSel=cod}
   await loadAll()}
  catch(e){E.textContent="Non salvato: "+errMsg(e)}finally{if($("mOk"))$("mOk").disabled=false}}
@@ -1081,11 +1082,14 @@ function lsPrezzo0(a,t){
  if(a.prezzo_shop==null)return null;
  return a.prezzo_shop_scontato!=null?{v:a.prezzo_shop_scontato,txt:eur(a.prezzo_shop_scontato),old:eur(a.prezzo_shop),sub:"IVA inclusa · in promozione"}:{v:a.prezzo_shop,txt:eur(a.prezzo_shop),sub:"IVA inclusa"}}
 const tipGrp=a=>{const i=tipIdx(a.tip);return i<99?TIPOLOGIE[i][1]:(CATS.find(x=>x[0]===catOf(a.tip))?.[1]||"")};
+/* ordine di stampa: travertini, ceppo, marmi, pietre, poi miscele e il resto */
+const FAMIGLIE=["travertino","ceppo","marmo","pietra","miscela"],FAM_L={travertino:"Travertino",ceppo:"Ceppo",marmo:"Marmo",pietra:"Pietra",miscela:"Miscela per mosaico"};
+const famR=a=>{const i=FAMIGLIE.indexOf(matOf(a.mat)?.famiglia);return i<0?9:i};
 const ordA=a=>{const i=tipIdx(a.tip);return i<99?i:50+CATS.findIndex(x=>x[0]===catOf(a.tip))};
 function lsRighe(){const q=($("lsQ").value||"").toLowerCase().split(/\s+/).filter(Boolean),c=$("lsC").value,d=$("lsD").checked;
  const okC=a=>!c||(c.startsWith("c:")?catOf(a.tip)===c.slice(2):c.startsWith("t:")?String(a.tip||"").toLowerCase()===c.slice(2).toLowerCase():catOf(a.tip)===c);
  return ARTS.filter(a=>a.in_listino!==false&&!a.da_completare&&okC(a)&&(!d||disp(a)>0)&&q.every(w=>[a.n,a.cod,a.mat,matOf(a.mat)?.nome,a.fin,a.tip].join(" ").toLowerCase().includes(w)))
-  .sort((x,y)=>(ordA(x)-ordA(y))||String(x.n).localeCompare(String(y.n),"it",{numeric:true}))}
+  .sort((x,y)=>(ordA(x)-ordA(y))||(famR(x)-famR(y))||String(matOf(x.mat)?.nome||"").localeCompare(String(matOf(y.mat)?.nome||""),"it")||String(x.n).localeCompare(String(y.n),"it",{numeric:true}))}
 const matTxt=a=>a.mat?[a.mat,matOf(a.mat)?.nome].filter(Boolean).join(" "):"";
 const finTxt=a=>a.fin||a.finit||"";
 function listino(){const T=lsTipi();if(!T.includes(lsTipo))lsTipo=T[0];
@@ -1133,7 +1137,7 @@ async function fotoPdf(a){if(!a.foto)return null;const u=a.fotoU,sito=v=>/^https
  const prove=sito(u)?[a.foto_m,u,thumb300(u)].filter(Boolean):[u];let b=null;
  for(const src of prove){try{b=await tryGet(src);break}catch{}}if(!b)return null;
  try{const bm=await createImageBitmap(b);return inquadra(bm,480,300)}catch{return null}}
-const famMat=a=>{const n=(matOf(a.mat)?.nome||"")+" "+(a.tip||"");return /travertin/i.test(n)?"Travertino":/marm/i.test(n)?"Marmo":/basalt|pietra|ceppo|onice|ardesia|quarz/i.test(n)?"Pietra":""};
+const famMat=a=>{const fm=matOf(a.mat)?.famiglia;if(fm)return FAM_L[fm];const n=(matOf(a.mat)?.nome||"")+" "+(a.tip||"");return /travertin/i.test(n)?"Travertino":/marm/i.test(n)?"Marmo":/basalt|pietra|ceppo|onice|ardesia|quarz/i.test(n)?"Pietra":""};
 const dimCat=a=>{const L=[["",a.L],["",a.H],["h",a.SP]].filter(x=>x[1]!=null);return L.length?L.map(([p,v])=>p+fmt(v)).join("×")+" cm":""};
 /* raggruppa per card: stesso modello, materiale e finitura (es. Akei grande e piccolo) */
 function lsCard(R){const out=[],idx=new Map();
@@ -1149,7 +1153,7 @@ const fE=v=>v%1?numIt(v,2,2):numIt(v,0,0);
 async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRighe();if(!R.length){toast("Nessun articolo da stampare");return}
  b.disabled=true;const t0=b.textContent;
  try{b.textContent="Preparo…";const L=await pdfLibs(),LOGOB=await imgData("logo.png");
-  const CARDS=lsCard(R).sort((x,y)=>{const a=x.items[0],c=y.items[0];return (ordA(a)-ordA(c))||famMat(a).localeCompare(famMat(c))||cardTit(x).localeCompare(cardTit(y),"it",{numeric:true})});
+  const CARDS=lsCard(R).sort((x,y)=>{const a=x.items[0],c=y.items[0];return (ordA(a)-ordA(c))||(famR(a)-famR(c))||String(matOf(a.mat)?.nome||"").localeCompare(String(matOf(c.mat)?.nome||""),"it")||cardTit(x).localeCompare(cardTit(y),"it",{numeric:true})});
   const FT=new Array(CARDS.length),FC={};let i=0,done=0;
   await Promise.all(Array.from({length:6},async()=>{while(i<CARDS.length){const j=i++;const f=CARDS[j].items.find(a=>a.foto)||CARDS[j].items[0];const fk=f.foto||f.id;FT[j]=await (FC[fk]||(FC[fk]=fotoPdf(f)));done++;b.textContent=`Foto ${done}/${CARDS.length}…`}}));
   b.textContent="Impagino…";
