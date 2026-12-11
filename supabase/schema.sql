@@ -1386,3 +1386,5 @@ grant update (verifica) on public.articoli to authenticated;
 -- lo staff lo mette, solo l'amministratore lo toglie (trigger da_completare_admin); registrato in prezzi_registro
 -- op_impegna: l'agente non può impegnare un articolo da completare
 -- partenza: 33 articoli senza codice o senza materiale
+-- da_completare_auto: _art_completo(a) = codice, tipologia, materiale, l, h compilati; trigger zz_da_completare_auto toglie il flag
+--   quando una modifica porta l'articolo da incompleto a completo (un articolo completo segnato a mano resta segnato)
