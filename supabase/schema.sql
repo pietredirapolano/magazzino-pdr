@@ -1361,3 +1361,8 @@ grant update (verifica) on public.articoli to authenticated;
 -- op_arrivo_colli(ordine, zona, righe[{n,tipo,q}], sfusi): crea i colli e carica l'arrivo
 -- op_sposta(art, da, a, q, nota); op_prepara(imp, da, n, tipo, rif): sposta l'impegnativa in un collo di spedizione
 -- op_spedisci(rif): evade le impegnative dei colli della spedizione; op_collo_sped(cod, rif)
+
+-- ===== Privacy e consensi (dic 2026) — migrazione "privacy_consensi" =====
+-- profili.privacy_il/privacy_ver (informativa del sito pietredirapolano.com letta), profili.marketing/marketing_il (email promozionali, facoltativo)
+-- tabella consensi: registro di ogni scelta (uid, email, tipo privacy|marketing, valore, versione, fonte, data); leggibile dall'utente e dall'admin
+-- nuovo_utente(): registra privacy e marketing dalla registrazione; set_privacy(ver, marketing, fonte): conferma/modifica da «Privacy» nell'app

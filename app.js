@@ -167,25 +167,47 @@ function pivaOk(v){v=pivaN(v);if(/^(IT)?\d{11}$/.test(v)){const d=v.slice(-11);l
  return /^(?!IT)[A-Z]{2}[0-9A-Z]{2,13}$/.test(v)}
 function pivaErr(az,pv){if(!String(az||"").trim())return "Inserisci il nome dell'azienda.";if(!pivaN(pv))return "Inserisci la partita IVA.";if(!pivaOk(pv))return "Partita IVA non valida: controlla le 11 cifre (per l'estero scrivi prima la sigla del paese).";return ""}
 const azTxt=p=>[p.azienda,p.piva?"P.IVA "+p.piva:""].filter(Boolean).join(" · ");
+/* privacy: informativa e termini del sito, consenso facoltativo alle email promozionali (ActiveCampaign) */
+const PRIV_URL="https://www.pietredirapolano.com/privacy-policy/",TERM_URL="https://www.pietredirapolano.com/termini-e-condizioni/",PRIV_VER="sito 2026-12-11";
+const legalH=()=>`<p class="note legal" style="margin:14px 0 0"><a href="${PRIV_URL}" target="_blank" rel="noopener">Privacy Policy</a> · <a href="${TERM_URL}" target="_blank" rel="noopener">Termini e condizioni</a> · PDR srl Pietre di Rapolano · P.IVA IT05909170481</p>`;
+let MYPROF=null;
+function privacyDlg(primo){let D=$("privDlg");if(!D){D=document.createElement("dialog");D.id="privDlg";D.className="opdlg";D.style.setProperty("--oc","#1b1a19");document.body.appendChild(D)}
+ const mk=!!MYPROF?.marketing;
+ D.innerHTML=`<div class="opdh"><div><b>${primo?"Privacy":"I miei dati"}</b><span>${esc(MYPROF?.email||"")}</span></div>${primo?"":'<button type="button" class="opx" id="privX" aria-label="Chiudi">✕</button>'}</div>
+ <form id="privF" method="dialog" style="padding:14px 18px 18px">
+ <p>I tuoi dati sono trattati da <b>PDR srl Pietre di Rapolano</b> per gestire il tuo account e i servizi del portale, come descritto nell'<a href="${PRIV_URL}" target="_blank" rel="noopener">informativa privacy</a>. Per l'uso del sito valgono i <a href="${TERM_URL}" target="_blank" rel="noopener">termini e condizioni</a>.</p>
+ ${MYPROF?.privacy_il?`<p class="note">Informativa letta il ${when(MYPROF.privacy_il)}.</p>`:""}
+ <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:12px 0"><input type="checkbox" id="privMk" ${mk?"checked":""} style="width:22px;height:22px;flex:none;margin-top:2px"><span>Voglio ricevere via email novità, offerte e inviti di Pietre di Rapolano. <span class="note">Facoltativo: puoi cambiare idea quando vuoi, da qui o dal link in fondo a ogni email.</span></span></label>
+ ${MYPROF?.marketing_il?`<p class="note">Ultima scelta sulle email: ${when(MYPROF.marketing_il)}.</p>`:""}
+ <p class="err" id="privE"></p><button class="go" id="privOk" type="button">${primo?"Ho letto l'informativa, continua":"Salva"}</button></form>`;
+ D.querySelector("#privX")?.addEventListener("click",()=>D.close());
+ D.querySelector("#privOk").onclick=async()=>{const b=D.querySelector("#privOk");b.disabled=true;
+  const{error}=await sb.rpc("set_privacy",{p_ver:PRIV_VER,p_marketing:D.querySelector("#privMk").checked,p_fonte:primo?"conferma al primo accesso":"I miei dati"});
+  b.disabled=false;if(error){D.querySelector("#privE").textContent=errMsg(error);return}
+  const{data:pr}=await sb.from("profili").select("*").eq("id",me).maybeSingle();MYPROF=pr;D.close();toast("Scelte privacy salvate")};
+ if(primo)D.addEventListener("cancel",e=>e.preventDefault());
+ D.showModal()}
 function loginForm(mode){const m=mode||"in";
  const t={in:"Accedi",up:"Registrati",rec:"Recupera la password",nuova:"Nuova password"}[m];
  $("lf").innerHTML=`<h2 style="font-size:28px">${t}</h2>
  ${m==="in"?`<p class="note" style="margin:6px 0 4px">Entra con l'email e la password con cui ti sei registrato.</p>`:""}
- ${m==="up"?`<p class="note" style="margin:6px 0 4px">I clienti privati vedono subito articoli, disponibilità e prezzi dello shop. Progettisti, imprese e rivenditori indicano azienda e partita IVA e vedono i loro prezzi dopo l'approvazione di Pietre di Rapolano.</p>`:""}
+ ${m==="up"?`<p class="note" style="margin:6px 0 4px">I clienti privati vedono subito articoli, disponibilità e prezzo di listino. Progettisti, imprese e rivenditori indicano azienda e partita IVA e vedono i loro prezzi dopo l'approvazione di Pietre di Rapolano.</p>`:""}
  ${m==="rec"?`<p class="note" style="margin:6px 0 4px">Ti mandiamo un'email con il link per impostare una nuova password. Se non arriva, chiedi all'amministratore una password temporanea.</p>`:""}
  ${m==="nuova"?`<p class="note" style="margin:6px 0 4px">Scegli la tua nuova password personale.</p>`:""}
  <form id="lform">
  ${m==="up"?`<label for="lN">Nome e cognome</label><input id="lN" autocomplete="name" required><label for="lT">Chi sei</label><select id="lT" required><option value="cliente">Cliente privato</option><option value="progettista">Progettista (architetto, designer…)</option><option value="impresa">Impresa</option><option value="rivenditore">Rivenditore</option><option value="altro">Collaboratore o agente PDR</option></select><div id="lAz" hidden><label for="lA">Nome azienda</label><input id="lA" autocomplete="organization" maxlength="200"><label for="lV">Partita IVA</label><input id="lV" autocomplete="off" maxlength="20" placeholder="11 cifre, o con sigla del paese per l'estero (es. DE123456789)" spellcheck="false"></div>`:""}
  ${m!=="nuova"?`<label for="lE">Email</label><input id="lE" type="email" autocomplete="email" required>`:""}
  ${m!=="rec"?`<label for="lP">Password${m==="up"||m==="nuova"?" (almeno 8 caratteri)":""}</label><input id="lP" type="password" autocomplete="${m==="in"?"current-password":"new-password"}" required minlength="${m==="in"?1:8}">`:""}
+ ${m==="up"?`<label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px"><input type="checkbox" id="lPr" required style="width:22px;height:22px;flex:none;margin-top:2px"><span>Ho letto l'<a href="${PRIV_URL}" target="_blank" rel="noopener">informativa privacy</a> di Pietre di Rapolano.</span></label>
+ <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:10px"><input type="checkbox" id="lMk" style="width:22px;height:22px;flex:none;margin-top:2px"><span>Voglio ricevere via email novità, offerte e inviti di Pietre di Rapolano. <span class="note">Facoltativo.</span></span></label>`:""}
  <p class="err" id="lErr"></p><p class="note" id="lOk"></p>
  <button class="go" type="submit">${t}</button></form>
- <div class="btnrow" style="margin-top:14px">${m==="nuova"?`<button class="sm" onclick="location.reload()">Annulla</button>`:m!=="in"?`<button class="sm" data-lm="in">Ho già un account</button>`:`<button class="sm" data-lm="up">Registrati</button><button class="sm" data-lm="rec">Password dimenticata</button>`}</div>`;
+ <div class="btnrow" style="margin-top:14px">${m==="nuova"?`<button class="sm" onclick="location.reload()">Annulla</button>`:m!=="in"?`<button class="sm" data-lm="in">Ho già un account</button>`:`<button class="sm" data-lm="up">Registrati</button><button class="sm" data-lm="rec">Password dimenticata</button>`}</div>${legalH()}`;
  if(m==="up"){const tg=()=>{const on=AZT.includes($("lT").value);$("lAz").hidden=!on;$("lA").required=on;$("lV").required=on};$("lT").onchange=tg;tg()}
  $("lform").onsubmit=async ev=>{ev.preventDefault();$("lErr").textContent="";$("lOk").textContent="";const b=ev.submitter||$("lform").querySelector("button");b.disabled=true;
   try{const email=$("lE")?.value.trim(),pw=$("lP")?.value;
    if(m==="in"){const{error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
-   else if(m==="up"){if(AZT.includes($("lT").value)){const ez=pivaErr($("lA").value,$("lV").value);if(ez){$("lErr").textContent=ez;b.disabled=false;return}}const{data,error}=await sb.auth.signUp({email,password:pw,options:{data:{nome:$("lN").value.trim(),tipo:$("lT").value,...(AZT.includes($("lT").value)?{azienda:$("lA").value.trim(),piva:pivaN($("lV").value)}:{})},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data?.session){location.reload();return}$("lOk").textContent="Fatto. Controlla la tua email e apri il link di conferma, poi accedi.";}
+   else if(m==="up"){if(AZT.includes($("lT").value)){const ez=pivaErr($("lA").value,$("lV").value);if(ez){$("lErr").textContent=ez;b.disabled=false;return}}const{data,error}=await sb.auth.signUp({email,password:pw,options:{data:{nome:$("lN").value.trim(),tipo:$("lT").value,privacy:$("lPr")?.checked?PRIV_VER:"",marketing:!!$("lMk")?.checked,...(AZT.includes($("lT").value)?{azienda:$("lA").value.trim(),piva:pivaN($("lV").value)}:{})},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data?.session){location.reload();return}$("lOk").textContent="Fatto. Controlla la tua email e apri il link di conferma, poi accedi.";}
    else if(m==="rec"){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;$("lOk").textContent="Se l'email è registrata e il servizio di invio lo permette, arriverà un link. Se non arriva entro qualche minuto, chiedi all'amministratore: può impostarti una password temporanea.";}
    else{const{error}=await sb.auth.updateUser({password:pw});if(error)throw error;toast("Password aggiornata");start()}
   }catch(e){$("lErr").textContent=traduci(errMsg(e))}finally{b.disabled=false}};
@@ -908,11 +930,11 @@ const rSel=(p)=>`<select data-ru="${esc(p.id)}" style="min-width:150px" ${p.id==
 /* pagina utenti: gruppi per ruolo, ordine alfabetico, ricerca su tutti i campi */
 const UGRP=[["attesa","In attesa di ruolo"],["admin","Amministratori"],["pdr","Utenti PDR"],["agente","Agenti"],["rivenditore","Rivenditori"],["impresa","Imprese"],["progettista","Progettisti"],["cliente","Clienti"]];
 const uNome=p=>p.nome||p.email||"";
-const uTxt=p=>[p.nome,p.email,p.telefono,p.agente?"agente "+uNome(PROF.find(x=>x.id===p.agente)||{}):"",p.azienda,p.piva,p.piva?"P.IVA "+p.piva:"",RUOLI[p.ruolo],p.richiesta?RUOLI[p.richiesta]:"",rivScTxt(p),when(p.creato_il)].filter(Boolean).join(" ").toLowerCase();
+const uTxt=p=>[p.marketing?"newsletter email sì":"",p.nome,p.email,p.telefono,p.agente?"agente "+uNome(PROF.find(x=>x.id===p.agente)||{}):"",p.azienda,p.piva,p.piva?"P.IVA "+p.piva:"",RUOLI[p.ruolo],p.richiesta?RUOLI[p.richiesta]:"",rivScTxt(p),when(p.creato_il)].filter(Boolean).join(" ").toLowerCase();
 function uRow(p){const att=p.ruolo==="attesa";
  return `<li class="urow${att?" att":""}"><div class="uinfo"><b>${esc(uNome(p))}${p.id===me?' <span class="note">(tu)</span>':""}</b>
   ${p.azienda||p.piva?`<span class="uaz">${esc(p.azienda||"")}${p.azienda&&p.piva?" · ":""}${p.piva?"P.IVA "+esc(p.piva):""}</span>`:""}
-  <span class="note">${esc(p.email)}${p.email_ct?" · contatto "+esc(p.email_ct):""}${p.telefono?" · tel. "+esc(p.telefono):""}${att?` · registrato il ${when(p.creato_il)}${p.richiesta?` · chiede: <b>${esc(RUOLI[p.richiesta]||"collaboratore")}</b>`:""}`:""}</span></div>
+  <span class="note">${esc(p.email)}${p.marketing?' · <b title="Ha accettato le email promozionali">✉ email sì</b>':""}${p.privacy_ver?"":' · <span title="Non ha ancora confermato l\'informativa">informativa da confermare</span>'}${p.email_ct?" · contatto "+esc(p.email_ct):""}${p.telefono?" · tel. "+esc(p.telefono):""}${att?` · registrato il ${when(p.creato_il)}${p.richiesta?` · chiede: <b>${esc(RUOLI[p.richiesta]||"collaboratore")}</b>`:""}`:""}</span></div>
   <div class="uact">${rSel(p)}${pwBtn(p)}</div>${scRiv(p)}${agRiv(p)}${datiAg(p)}</li>`}
 const NOSTAFF=["rivenditore","impresa","progettista","cliente"];
 const agRiv=p=>!P.adm()||!NOSTAFF.includes(p.ruolo)?"":`<div class="scbox"><span class="sclab">Agente di riferimento</span><select data-ag="${esc(p.id)}" style="width:auto;min-width:180px"><option value="">— nessuno —</option>${PROF.filter(x=>x.ruolo==="agente").sort((a,b)=>uNome(a).localeCompare(uNome(b),"it")).map(x=>`<option value="${esc(x.id)}" ${x.id===p.agente?"selected":""}>${esc(uNome(x))}${x.azienda?" · "+esc(x.azienda):""}</option>`).join("")}</select>${p.ruolo==="rivenditore"&&!p.agente?'<span class="note">senza agente: lo vedono solo staff e amministratore</span>':""}</div>`;
@@ -1670,7 +1692,7 @@ $("vU").addEventListener("change",e=>{const s=e.target.closest("[data-ag]");if(s
 $("vU").addEventListener("change",e=>{if(e.target.closest("[data-sc]"))return;const s=e.target.closest("[data-ru]");if(s)setRole(s.dataset.ru,s.value);if(e.target.id==="impF"&&e.target.files?.[0])importa(e.target.files[0])});
 $("whoami").addEventListener("change",e=>{if(e.target.id==="simSel")simula(e.target.value)});
 $("simbar").addEventListener("click",e=>{if(e.target.closest("#simX"))simula(null)});
-$("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci();if(e.target.closest("#cambiaPw"))mostraLogin("nuova")});
+$("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci();if(e.target.closest("#cambiaPw"))mostraLogin("nuova");if(e.target.closest("#mieiDati"))privacyDlg(false)});
 
 /* ---------- ruolo visibile (l'amministratore può simulare le altre viste) ---------- */
 let EXPT=null;
@@ -1690,14 +1712,15 @@ async function start0(){
  if(!session){mostraLogin("in");return}
  me=session.user.id;
  const{data:pr}=await sb.from("profili").select("*").eq("id",me).maybeSingle();
- ROLE=pr?.ruolo||"attesa";MYNAME=pr?.nome||session.user.email;
- const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="cambiaPw" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Cambia password</button><button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>${(SOTTO[ROLE]||[]).length?`<select id="simSel" aria-label="Vedi l'app come" class="simsel"><option value="${ROLE}">Vista: ${esc(RUOLI[ROLE])}</option>${SOTTO[ROLE].map(r=>`<option value="${r}">Vedi come: ${esc(RUOLI[r])}</option>`).join("")}</select>`:""}`;
+ ROLE=pr?.ruolo||"attesa";MYNAME=pr?.nome||session.user.email;MYPROF=pr;
+ const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="cambiaPw" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Cambia password</button><button class="sm" id="mieiDati" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Privacy</button><button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>${(SOTTO[ROLE]||[]).length?`<select id="simSel" aria-label="Vedi l'app come" class="simsel"><option value="${ROLE}">Vista: ${esc(RUOLI[ROLE])}</option>${SOTTO[ROLE].map(r=>`<option value="${r}">Vedi come: ${esc(RUOLI[r])}</option>`).join("")}</select>`:""}`;
  if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
   $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Quando lo farà, ricarica questa pagina.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;return}
  applyRole();
  tab("A");$("kp").innerHTML="<span>Caricamento…</span>";
  try{await loadAll()}catch(e){$("kp").innerHTML=`<span class="err">Errore di lettura: ${esc(errMsg(e))}</span>`;return}
  if(!applyHash())urlSync();
+ if(MYPROF&&!MYPROF.privacy_ver)setTimeout(()=>privacyDlg(true),600);
  sb.channel("magazzino").on("postgres_changes",{event:"*",schema:"public"},ricarica).subscribe()}
 
 const cfg=window.PDR_CONFIG||{};
