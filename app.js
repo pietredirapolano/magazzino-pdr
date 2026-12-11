@@ -112,6 +112,7 @@ function problemi(a){if(!P.adm())return[];const F=fam(a.tip),p=[];
  else if(a.shop_man!=null&&a.prezzo_sito==null&&a.wc_id)p.push(`prezzo da inserire sul sito: ${eur(a.shop_man)}`);
  if(a.tip&&tipIdx(a.tip)===99)p.push("tipologia «"+a.tip+"» non in elenco");else if(!a.tip)p.push("tipologia mancante");
  if(!a.cod)p.push("codice mancante");
+ if(a.da_completare)p.push("da completare: nascosto a clienti, agenti e rivenditori");
  if(a.verifica)p.push("da controllare: "+a.verifica);
  if(!a.foto)p.push("foto mancante");
  if(a.cod){const d=ARTS.filter(x=>x.id!==a.id&&x.cod===a.cod&&(x.lotto||"")===(a.lotto||""));if(d.length)p.push(`stesso codice di «${d[0].n}»${d.length>1?` e altri ${d.length-1}`:""}: aggiungi il lotto o una variante`)}
@@ -314,7 +315,7 @@ function rivSelH(a,um){if(!["admin","pdr","agente"].includes(ROLE)||!["admin","p
  const sel=RW.length?`<select class="rivsel" data-rivsel aria-label="Rivenditore">${RW.map(d=>`<option value="${esc(d.id)}" ${d.id===c?.id?"selected":""}>${esc(d.nome)} · ${esc(rivScTxt(d))}</option>`).join("")}</select>`:"";
  return `<div class="pt p-riv"><span class="plab">Rivenditore</span>${sel}<b>${a.prezzo_riv!=null?esc(eur(a.prezzo_riv)):"—"}</b><small>${RW.length?"+iva"+um+" · prezzo che vede questo rivenditore":"nessun rivenditore con sconti inseriti"}</small></div>`}
 const pT=(c,lab,val,sub,old)=>`<div class="pt ${c}"><span class="plab">${lab}</span><b>${old?`<s>${esc(old)}</s> `:""}${esc(val)}</b><small>${sub}</small></div>`;
-const prezziH=a=>prezziH0(a)+(P.staff()&&(a.in_listino===false||a.su_richiesta)?`<div class="przno"><span class="scwarn">${a.in_listino===false?"Escluso dal listino":"Nel listino: prezzo su richiesta"}</span></div>`:"");
+const prezziH=a=>prezziH0(a)+(P.staff()&&(a.da_completare||a.in_listino===false||a.su_richiesta)?`<div class="przno"><span class="scwarn">${a.da_completare?"Da completare: visibile solo allo staff":a.in_listino===false?"Escluso dal listino":"Nel listino: prezzo su richiesta"}</span></div>`:"");
 function prezziH0(a){
  const ag=P.adm()?`<button class="sm" id="sitoAgg" title="Rilegge prezzi e prodotti dallo shop">↻ Aggiorna dal sito</button>`:"";
  if(a.prezzo_shop==null&&!(RR()==="cliente"&&a.prezzo_listino!=null))return P.adm()?`<div class="przno"><span class="miss">Prezzo shop: ${a.wc_id?"senza prezzo sul sito":"non collegato al sito"}</span>${ag}</div>`:"";
@@ -381,6 +382,7 @@ function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String
  <p class="note" style="margin:-4px 0 10px">Il prezzo shop del portale vale al posto di quello del sito: se sono diversi, l'articolo compare tra le cose da sistemare finché non aggiorni il sito${a.prezzo_sito!=null?` (oggi sul sito: ${esc(eur(a.prezzo_sito))})`:""}.</p>
  <div class="row2"><div><label for="eMp">Prezzo shop manuale (€, IVA inclusa)</label><input id="eMp" inputmode="decimal" placeholder="es. 450" value="${v(a.prezzo_man)}"></div><div><p class="note" style="margin:30px 0 0">${a.wc_id&&a.prezzo_shop!=null&&!a.solo_negozio?`Il sito ha già il prezzo (${esc(eur(a.prezzo_shop))}): conta quello. Il manuale vale solo se il sito non ce l'ha.`:"Per articoli senza prezzo sul sito: comparirà «Disponibile solo in negozio, non online». Rivenditore e progettista si calcolano da qui."}</p></div></div>
  <div class="lsflag"><b>Listino pavimenti e rivestimenti</b><label class="chk"><input type="checkbox" id="eIl" ${!a||a.in_listino!==false?"checked":""}> In listino</label><label class="chk"><input type="checkbox" id="eSr" ${a&&a.su_richiesta?"checked":""}> Prezzo su richiesta</label><p class="note">Senza «In listino» l'articolo non compare nel listino (es. II scelta, Premium). Con «Prezzo su richiesta» il listino mostra «su richiesta» anche se il prezzo c'è.</p></div>`:""}
+ <label class="chk" style="margin:4px 0 10px"><input type="checkbox" id="eDc" ${a.da_completare?"checked":""} ${a.da_completare&&!P.adm()?"disabled":""}> Da completare: nascondi a clienti, progettisti, imprese, agenti e rivenditori${a.da_completare&&!P.adm()?" (lo toglie solo l'amministratore)":""}</label>
  <label for="eVe">Da controllare (nota per lo staff; vuoto = tutto a posto)</label><input id="eVe" value="${esc(a.verifica||"")}" placeholder="es. misura da verificare col fornitore">
  <div class="row2"><div><label for="eLo">Lotto (facoltativo)</label><input id="eLo" value="${esc(a.lotto||"")}" placeholder="es. arrivo 03/2026"></div><div><label for="eRf">Rif. scelta del fornitore</label><input id="eRf" value="${esc(a.rif_forn||"")}" placeholder="es. Cemar 106"></div></div>
  <label for="eSc">Annotazione vecchia (scelta / fornitore)</label><input id="eSc" value="${esc(a.sc||"")}">
@@ -432,6 +434,7 @@ async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.f
  for(const[id,k]of[["eLi","listino"],["eSh","shop"]])if($(id)){f[k]=pN($(id).value);if(Number.isNaN(f[k])||f[k]<0){E.textContent="Il prezzo deve essere un numero in euro (es. 450 o 450,50).";return}if(f[k]===0)f[k]=null}
  if(P.staff()&&document.querySelector("[data-imt]")){const im=leggiImb();if(im.err){E.textContent=im.err;return}f.imb=im.imb;f.comp=im.comp}
  if($("eMp")){f.prezzo_man=pN($("eMp").value);if(Number.isNaN(f.prezzo_man)||f.prezzo_man<0){E.textContent="Il prezzo deve essere un numero in euro (es. 450 o 450,50).";return}if(f.prezzo_man===0)f.prezzo_man=null}
+ if($("eDc")&&!$("eDc").disabled)f.da_completare=$("eDc").checked;
  if($("eIl")){f.in_listino=$("eIl").checked;f.su_richiesta=$("eSr").checked}
  const b=$("eOk");b.disabled=true;
  try{if(f.mat==="__new"){const c=$("nmC").value.trim().toUpperCase(),nn=$("nmN").value.trim();
@@ -1081,7 +1084,7 @@ const tipGrp=a=>{const i=tipIdx(a.tip);return i<99?TIPOLOGIE[i][1]:(CATS.find(x=
 const ordA=a=>{const i=tipIdx(a.tip);return i<99?i:50+CATS.findIndex(x=>x[0]===catOf(a.tip))};
 function lsRighe(){const q=($("lsQ").value||"").toLowerCase().split(/\s+/).filter(Boolean),c=$("lsC").value,d=$("lsD").checked;
  const okC=a=>!c||(c.startsWith("c:")?catOf(a.tip)===c.slice(2):c.startsWith("t:")?String(a.tip||"").toLowerCase()===c.slice(2).toLowerCase():catOf(a.tip)===c);
- return ARTS.filter(a=>a.in_listino!==false&&okC(a)&&(!d||disp(a)>0)&&q.every(w=>[a.n,a.cod,a.mat,matOf(a.mat)?.nome,a.fin,a.tip].join(" ").toLowerCase().includes(w)))
+ return ARTS.filter(a=>a.in_listino!==false&&!a.da_completare&&okC(a)&&(!d||disp(a)>0)&&q.every(w=>[a.n,a.cod,a.mat,matOf(a.mat)?.nome,a.fin,a.tip].join(" ").toLowerCase().includes(w)))
   .sort((x,y)=>(ordA(x)-ordA(y))||String(x.n).localeCompare(String(y.n),"it",{numeric:true}))}
 const matTxt=a=>a.mat?[a.mat,matOf(a.mat)?.nome].filter(Boolean).join(" "):"";
 const finTxt=a=>a.fin||a.finit||"";
@@ -1095,7 +1098,7 @@ function listino(){const T=lsTipi();if(!T.includes(lsTipo))lsTipo=T[0];
  for(const a of R){const k=tipGrp(a);if(k!==cur){cur=k;const ml=CATS.find(x=>x[0]===catOf(a.tip))?.[1]||"";h+=`<tr class="cat"><td colspan="7">${esc(ml===k?k:ml+" · "+k)}</td></tr>`}
   const p=lsPrezzo(a,lsBase()),p2=lsTipo!=="listino"?lsPrezzo(a,lsTipo):null;
   h+=`<tr><td class="ft">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:`<span class="noimg"></span>`}</td><td><b>${esc(a.n)}</b>${a.solo_negozio?`<br><small class="snote">solo in negozio</small>`:""}</td><td class="cod">${esc(a.cod||"")}</td><td>${esc(dimT(a))}</td><td>${esc(matTxt(a))}</td><td>${esc(finTxt(a))}</td><td class="pz">${p?`${esc(p.txt)}<small>${esc(p.sub)}</small>`:`<span class="sr">su richiesta</span>`}${p2?`<small class="p2">${esc(lt2(lsTipo))}: ${p2.old?`<s>${esc(p2.old)}</s> `:""}<b>${esc(p2.txt)}</b> ${esc(p2.sub.replace(" · in promozione",""))}</small>`:""}</td></tr>`}
- const nx=P.staff()?ARTS.filter(a=>a.in_listino===false).length:0;$("lsN").textContent=`${R.length} ${R.length===1?"articolo":"articoli"}`+(nx?` · ${nx} ${nx===1?"articolo escluso":"articoli esclusi"} dal listino (si cambia nella scheda articolo)`:"");
+ const nx=P.staff()?ARTS.filter(a=>a.in_listino===false||a.da_completare).length:0;$("lsN").textContent=`${R.length} ${R.length===1?"articolo":"articoli"}`+(nx?` · ${nx} ${nx===1?"articolo escluso":"articoli esclusi"} dal listino (si cambia nella scheda articolo)`:"");
  $("lsB").innerHTML=R.length?`<table class="lst"><thead><tr><th></th><th>Articolo</th><th>Codice</th><th>Dimensioni</th><th>Materiale</th><th>Finitura</th><th style="text-align:right">${lsBase()==="shop"?"Prezzo shop":"Prezzo listino"}</th></tr></thead><tbody>${h}</tbody></table>`:`<p class="note">Nessun articolo.</p>`}
 $("lsQ").addEventListener("input",listino);$("uQ").addEventListener("input",utenti);$("lsC").addEventListener("change",listino);$("lsD").addEventListener("change",listino);
 $("lsT").addEventListener("change",e=>{lsTipo=e.target.value;listino()});

@@ -1379,3 +1379,10 @@ grant update (verifica) on public.articoli to authenticated;
 -- solo l'amministratore li cambia (trigger prezzo_man_admin); un nuovo articolo con scelta creato da un utente PDR nasce fuori dal listino
 -- prezzi_registro registra anche «messo/tolto dal listino» e «prezzo su richiesta/visibile»; v_articoli + in_listino, su_richiesta
 -- caselle del listino pavimenti: prezzo = in listino con prezzo; «su richiesta» = in listino senza prezzo o con su_richiesta; ND = nessun articolo in listino
+-- listino_flag_grant_update: grant update (in_listino, su_richiesta) agli utenti (la tabella ha permessi per colonna: senza grant il salvataggio dava «permission denied»)
+
+-- ===== Articoli da completare (11/12/2026) — migrazione "articoli_da_completare" =====
+-- articoli.da_completare: visibile solo ad admin e pdr (policy art_sel e filtro in v_articoli), mai nel listino
+-- lo staff lo mette, solo l'amministratore lo toglie (trigger da_completare_admin); registrato in prezzi_registro
+-- op_impegna: l'agente non può impegnare un articolo da completare
+-- partenza: 33 articoli senza codice o senza materiale
