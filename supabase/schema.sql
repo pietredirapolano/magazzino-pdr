@@ -1371,3 +1371,4 @@ grant update (verifica) on public.articoli to authenticated;
 -- materiali_varianti(mat, sig, nome, note, foto, forn…): scelta/cava/lotto; la sigla è articoli.scelta e nel codice dopo il materiale
 -- RLS: lettura puo_vedere(); nuove ed eliminazione solo admin; staff modifica nome/note/foto/fornitore; sigla solo con variante_rinomina() (admin, aggiorna scelta e codice degli articoli)
 -- i 7 materiali "figli" (PDR067PR, PDR067ST, PDR067LM, PDR067II, PDR068II, PDR040 II, PDR078MX) sono diventati varianti e sono stati tolti da materiali
+-- varianti: note e fornitore solo ad admin e utente PDR (vista v_materiali_varianti, migrazione varianti_note_fornitore_staff)
