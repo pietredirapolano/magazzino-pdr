@@ -10,7 +10,9 @@ const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"
 const COSA={agente:"Agente di riferimento",conta:"Inventario",cassa:"Cassa spostata",ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",zonamod:"Zona modificata",password:"Password reimpostata",tipologia:"Tipologia",gruppo:"Gruppo di zone",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo",codifica:"Codifica"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const nf=new Intl.NumberFormat("it-IT",{maximumFractionDigits:2});
+// Numeri all'italiana con il punto delle migliaia sempre (1.400,00): Intl "it-IT" in alcuni browser non lo mette sotto i 10.000
+const numIt=(v,min=0,max=2)=>{v=+v;if(!isFinite(v))return"";const t=Math.abs(v).toFixed(max).split(".");let d=t[1]||"";while(d.length>min&&d.endsWith("0"))d=d.slice(0,-1);const r=Math.round(Math.abs(v)*10**max)===0;return(v<0&&!r?"-":"")+t[0].replace(/\B(?=(\d{3})+(?!\d))/g,".")+(d?","+d:"")};
+const nf={format:v=>numIt(v,0,2)};
 const fmt=n=>nf.format(Math.round((+n||0)*100)/100);
 const r6=n=>Math.round(n*1e6)/1e6;
 const umL=u=>({M2:"m²",PZ:"pz",ML:"ml",MTL:"ml"}[u]||u||"");
@@ -60,7 +62,7 @@ const form=a=>[a.L,a.H,a.SP].some(v=>v!=null)?[a.L,a.H].filter(v=>v!=null).map(f
 function pesoA(a){const c=catOf(a.tip);if(!["pav","mos"].includes(c)||a.SP==null)return null;
  const n=((a.tip||"")+" "+(matOf(a.mat)?.nome||"")).toLowerCase(),dens=/travertin/.test(n)&&!/mosaici marmo|mattonelle marmo|mattonelle pietra/.test(n)?2500:2700;
  const m2=dens*(+a.SP)/100*(c==="mos"?.8:1),pz=c!=="mos"&&a.L!=null&&a.H!=null?m2*(+a.L)*(+a.H)/1e4:null;return{m2,pz,dens}}
-const kg=v=>v.toLocaleString("it-IT",{maximumFractionDigits:v<10?2:1});
+const kg=v=>numIt(v,0,v<10?2:1);
 const dimT=a=>[["L",a.L],["H",a.H],["SP",a.SP]].filter(x=>x[1]!=null).map(([l,v])=>l+" "+fmt(v)).join(" × ");
 /* dimensioni per la scheda: per le composizioni (COMP40…) il formato con sotto i formati che la compongono */
 function dimH(a){if(/^COMP/i.test(a.formato||"")){const f=[...new Set((Array.isArray(a.comp)?a.comp:[]).map(([,l,h])=>`${fmt(+l)}×${fmt(+h)}`))],sp=a.SP!=null?"SP "+fmt(a.SP):"";
@@ -304,7 +306,7 @@ function list(){const qq=$("q").value.trim().toLowerCase().split(/\s+/).filter(B
 
 /* ---------- scheda articolo ---------- */
 const miss='<span class="miss">da aggiungere</span>';
-const eur=v=>v==null?"":new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(v);
+const eur=v=>v==null||v===""||!isFinite(+v)?"":numIt(v,2,2)+"\u00a0€";
 /* prezzi: una tessera per tipo di prezzo, ognuna con il suo colore */
 /* staff e agenti: tessera rivenditore con la scelta del rivenditore, per vedere il prezzo che vedrà */
 function rivSelH(a,um){if(!["admin","pdr","agente"].includes(ROLE)||!["admin","pdr","agente"].includes(RR())||a.prezzo_listino==null)return "";
@@ -1136,7 +1138,7 @@ function lsCard(R){const out=[],idx=new Map();
 const nomeVirg=n=>{const m=String(n||"").match(/[“"«]([^”"»]+)[”"»]/);return m?m[1].trim():""};
 const cardTit=C=>{const a=C.items[0];if(["bag","cuc"].includes(catOf(a.tip))){const q=nomeVirg(a.n)||(a.modello&&cdN("modello",a.modello))||a.n;return q}
  const mn=["bag","cuc","doc","vas"].includes(catOf(a.tip))&&a.modello?cdN("modello",a.modello):"";return C.items.length>1?(mn||a.n)+" ["+a.modello+"]":mn?mn+" ["+(a.cod_sito||a.modello)+"]":a.n};
-const fE=v=>v%1?v.toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2}):v.toLocaleString("it-IT");
+const fE=v=>v%1?numIt(v,2,2):numIt(v,0,0);
 async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRighe();if(!R.length){toast("Nessun articolo da stampare");return}
  b.disabled=true;const t0=b.textContent;
  try{b.textContent="Preparo…";const L=await pdfLibs(),LOGOB=await imgData("logo.png");
