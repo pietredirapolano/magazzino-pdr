@@ -1372,3 +1372,10 @@ grant update (verifica) on public.articoli to authenticated;
 -- RLS: lettura puo_vedere(); nuove ed eliminazione solo admin; staff modifica nome/note/foto/fornitore; sigla solo con variante_rinomina() (admin, aggiorna scelta e codice degli articoli)
 -- i 7 materiali "figli" (PDR067PR, PDR067ST, PDR067LM, PDR067II, PDR068II, PDR040 II, PDR078MX) sono diventati varianti e sono stati tolti da materiali
 -- varianti: note e fornitore solo ad admin e utente PDR (vista v_materiali_varianti, migrazione varianti_note_fornitore_staff)
+
+-- ===== Flag del listino (11/12/2026) — migrazioni "listino_flag_articoli" e "v_articoli_flag_listino" =====
+-- articoli.in_listino (default true): l'articolo compare nel listino; partenza: false per gli articoli con scelta (II, PR, LM, KO, DZ, LMM, MX, ST)
+-- articoli.su_richiesta (default false): nel listino il prezzo è nascosto e compare «su richiesta»
+-- solo l'amministratore li cambia (trigger prezzo_man_admin); un nuovo articolo con scelta creato da un utente PDR nasce fuori dal listino
+-- prezzi_registro registra anche «messo/tolto dal listino» e «prezzo su richiesta/visibile»; v_articoli + in_listino, su_richiesta
+-- caselle del listino pavimenti: prezzo = in listino con prezzo; «su richiesta» = in listino senza prezzo o con su_richiesta; ND = nessun articolo in listino
