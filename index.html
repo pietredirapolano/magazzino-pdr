@@ -66,7 +66,8 @@ input,select,textarea{font:16px Roboto,sans-serif;color:var(--ink);background:va
 .ph span{font-size:13px;color:var(--mut);text-align:center;padding:8px}
 .fl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:15px}.fl dt{color:var(--mut)}.fl dd{margin:0;font-weight:600}
 .miss{color:var(--imp);font-weight:500}
-.codbox{display:inline-block;background:#1b1a19;color:#fff;font:700 15px Roboto,Arial,sans-serif;letter-spacing:.3px;padding:3px 9px;border-radius:5px;word-break:break-all}
+.codbox{display:inline-block;background:#d9d9d9;color:#000;font:700 15px Roboto,Arial,sans-serif;letter-spacing:.3px;padding:3px 9px;border-radius:5px;white-space:nowrap;max-width:100%;overflow-x:auto}
+.compf{font-weight:500;font-size:12.5px;color:var(--mut)}.fl dd.imbdd{font-size:12.5px;font-weight:500;line-height:1.45}
 .csito{font-weight:400;color:var(--mut);font-size:12px}.it .cs{color:var(--mut);font-size:12px}
 tr.off td{color:var(--mut)}.chk{display:flex;gap:8px;align-items:center;font-weight:500}.chk input{width:auto;min-height:0}
 .kseg{flex-wrap:wrap}
@@ -310,7 +311,7 @@ header{position:relative}
 @container (min-width:500px){#colR .sch{grid-template-columns:minmax(0,190px) minmax(0,1fr)!important}#colR .sch .ph{aspect-ratio:1}#colR .sch .fotobtn{grid-template-columns:1fr}}
 #colR .fl{grid-template-columns:minmax(6.5em,10em) minmax(0,1fr);align-items:baseline}
 #colR .fl dd{min-width:0;overflow-wrap:anywhere}
-#colR .codbox{overflow-wrap:anywhere}
+#colR .codbox{overflow-wrap:normal;word-break:normal}
 @container (max-width:340px){#colR .fl{grid-template-columns:minmax(0,1fr);gap:0}#colR .fl dd{margin-bottom:8px}}
 .prz{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:0 0 12px}
 .pt{--c:var(--mut);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:4px;padding:7px 10px;display:flex;flex-direction:column;gap:1px;background:color-mix(in srgb,var(--c) 9%,var(--card));min-width:0}
@@ -499,5 +500,5 @@ nav button.fuori{display:none!important}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=imb3"></script>
+<script src="app.js?v=sch1"></script>
 </body></html>
