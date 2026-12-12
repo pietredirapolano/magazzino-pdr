@@ -1395,5 +1395,5 @@ grant update (verifica) on public.articoli to authenticated;
 
 -- ===== Prezzo suggerito (dic 2026) — migrazione "prezzo_suggerito" =====
 -- articoli_sugg(art, prezzo, mod_chi, mod_il): tabella a parte, RLS solo staff (lettura e scrittura)
--- v_articoli.prezzo_sugg: valorizzato solo per admin, pdr, agente, rivenditore; mai progettista, impresa, cliente
+-- v_articoli.prezzo_sugg: valorizzato solo per admin, pdr, agente; mai rivenditore, progettista, impresa, cliente (migrazione "prezzo_suggerito_no_rivenditore")
 -- l'app lo mostra solo per pavimenti e rivestimenti e solo se compilato
