@@ -318,9 +318,11 @@ function rivSelH(a,um){if(!["admin","pdr","agente"].includes(ROLE)||!["admin","p
  return `<div class="pt p-riv"><span class="plab">Rivenditore</span>${sel}<b>${a.prezzo_riv!=null?esc(eur(a.prezzo_riv)):"—"}</b><small>${RW.length?"+iva"+um+" · prezzo che vede questo rivenditore":"nessun rivenditore con sconti inseriti"}</small></div>`}
 const pT=(c,lab,val,sub,old)=>`<div class="pt ${c}"><span class="plab">${lab}</span><b>${old?`<s>${esc(old)}</s> `:""}${esc(val)}</b><small>${sub}</small></div>`;
 const prezziH=a=>prezziH0(a)+(P.staff()&&(a.da_completare||a.in_listino===false||a.su_richiesta)?`<div class="przno"><span class="scwarn">${a.da_completare?"Da completare: visibile solo allo staff":a.in_listino===false?"Escluso dal listino":"Nel listino: prezzo su richiesta"}</span></div>`:"");
+/* prezzo suggerito: solo pavimenti e rivestimenti, solo se compilato; mai a progettista, impresa, cliente */
+const vSg=a=>a.prezzo_sugg!=null&&catOf(a.tip)==="pav"&&["admin","pdr","agente","rivenditore"].includes(RR());
 function prezziH0(a){
  const ag=P.adm()?`<button class="sm" id="sitoAgg" title="Rilegge prezzi e prodotti dallo shop">↻ Aggiorna dal sito</button>`:"";
- if(a.prezzo_shop==null&&!(RR()==="cliente"&&a.prezzo_listino!=null))return P.adm()?`<div class="przno"><span class="miss">Prezzo shop: ${a.wc_id?"senza prezzo sul sito":"non collegato al sito"}</span>${ag}</div>`:"";
+ if(a.prezzo_shop==null&&!(RR()==="cliente"&&a.prezzo_listino!=null)&&!(vSg(a)))return P.adm()?`<div class="przno"><span class="miss">Prezzo shop: ${a.wc_id?"senza prezzo sul sito":"non collegato al sito"}</span>${ag}</div>`:"";
  /* prezzi visibili: agente listino, shop, rivenditore · rivenditore e impresa listino, shop e il loro · progettista shop e progettista · cliente solo listino */
  const r=RR(),vL=r!=="progettista"&&a.prezzo_listino!=null,vR=["admin","pdr","agente","rivenditore"].includes(r)&&a.prezzo_riv!=null,vP=["admin","pdr","progettista"].includes(r)&&a.prezzo_prog!=null,vI=["admin","pdr","impresa"].includes(r)&&a.prezzo_imp!=null;
  const um=esc(perUm(a));
@@ -328,7 +330,8 @@ function prezziH0(a){
  ${r==="cliente"||a.prezzo_shop==null?"":a.prezzo_shop_scontato!=null?pT("p-shop","Shop · in promozione",eur(a.prezzo_shop_scontato),"IVA inclusa"+um,eur(a.prezzo_shop)):pT("p-shop","Shop",eur(a.prezzo_shop),"IVA inclusa"+um)}
  ${rivSelH(a,um)||(vR?pT("p-riv","Rivenditore",eur(a.prezzo_riv),"+iva"+um+" · prezzo a te riservato"):"")}
  ${vI?pT("p-imp","Impresa",eur(a.prezzo_imp),"+iva"+um+(r==="impresa"?" · prezzo a te riservato":"")):""}
- ${vP?pT("p-prog","Progettista",eur(a.prezzo_prog),"IVA inclusa"+um):""}</div>
+ ${vP?pT("p-prog","Progettista",eur(a.prezzo_prog),"IVA inclusa"+um):""}
+ ${vSg(a)?pT("p-sug","Prezzo suggerito",eur(a.prezzo_sugg),um.trim()):""}</div>
  ${(a.solo_negozio&&r!=="cliente")||ag||sitoDiff(a)?`<div class="przno">${a.solo_negozio&&r!=="cliente"?`<span class="snote">Disponibile solo in negozio, non online</span>`:""}${sitoDiff(a)?`<span class="scwarn">Sul sito: ${esc(eur(a.prezzo_sito))} · da aggiornare</span>`:""}${ag}</div>`:""}`}
 const sitoDiff=a=>P.staff()&&a.shop_man!=null&&a.prezzo_sito!=null&&Math.abs(a.shop_man-a.prezzo_sito)>0.004;
 async function sitoAggiorna(b){b.disabled=true;const t0=b.textContent;b.textContent="Aggiornamento…";
@@ -383,6 +386,7 @@ function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String
  ${P.adm()?`<div class="row2"><div><label for="eLi">Prezzo listino (€, IVA esclusa)</label><input id="eLi" inputmode="decimal" placeholder="vuoto = ricavato dal prezzo shop" value="${v(a.listino_man)}"></div><div><label for="eSh">Prezzo shop del portale (€, IVA inclusa)</label><input id="eSh" inputmode="decimal" placeholder="vuoto = prezzo del sito" value="${v(a.shop_man)}"></div></div>
  <p class="note" style="margin:-4px 0 10px">Il prezzo shop del portale vale al posto di quello del sito: se sono diversi, l'articolo compare tra le cose da sistemare finché non aggiorni il sito${a.prezzo_sito!=null?` (oggi sul sito: ${esc(eur(a.prezzo_sito))})`:""}.</p>
  <div class="row2"><div><label for="eMp">Prezzo shop manuale (€, IVA inclusa)</label><input id="eMp" inputmode="decimal" placeholder="es. 450" value="${v(a.prezzo_man)}"></div><div><p class="note" style="margin:30px 0 0">${a.wc_id&&a.prezzo_shop!=null&&!a.solo_negozio?`Il sito ha già il prezzo (${esc(eur(a.prezzo_shop))}): conta quello. Il manuale vale solo se il sito non ce l'ha.`:"Per articoli senza prezzo sul sito: comparirà «Disponibile solo in negozio, non online». Rivenditore e progettista si calcolano da qui."}</p></div></div>
+ ${nu||catOf(a.tip)==="pav"?`<div class="row2"><div><label for="eSg">Prezzo suggerito (€, pavimenti e rivestimenti)</label><input id="eSg" inputmode="decimal" placeholder="vuoto = non compare" value="${v(a&&a.prezzo_sugg)}"></div><div><p class="note" style="margin:30px 0 0">Lo vedono amministratore, utenti PDR, agenti e rivenditori. Mai progettisti, imprese e clienti.</p></div></div>`:""}
  <div class="lsflag"><b>Listino pavimenti e rivestimenti</b><label class="chk"><input type="checkbox" id="eIl" ${!a||a.in_listino!==false?"checked":""}> In listino</label><label class="chk"><input type="checkbox" id="eSr" ${a&&a.su_richiesta?"checked":""}> Prezzo su richiesta</label><p class="note">Senza «In listino» l'articolo non compare nel listino (es. II scelta, Premium). Con «Prezzo su richiesta» il listino mostra «su richiesta» anche se il prezzo c'è.</p></div>`:""}
  <label class="chk" style="margin:4px 0 10px"><input type="checkbox" id="eDc" ${a.da_completare?"checked":""} ${a.da_completare&&!P.adm()?"disabled":""}> Da completare: nascondi a clienti, progettisti, imprese, agenti e rivenditori</label><p class="note" style="margin:-6px 0 10px">Si toglie da solo quando codice, tipologia, materiale e dimensioni sono compilati; altrimenti lo toglie solo l'amministratore.</p>
  <label for="eVe">Da controllare (nota per lo staff; vuoto = tutto a posto)</label><input id="eVe" value="${esc(a.verifica||"")}" placeholder="es. misura da verificare col fornitore">
@@ -436,6 +440,7 @@ async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.f
  for(const[id,k]of[["eLi","listino"],["eSh","shop"]])if($(id)){f[k]=pN($(id).value);if(Number.isNaN(f[k])||f[k]<0){E.textContent="Il prezzo deve essere un numero in euro (es. 450 o 450,50).";return}if(f[k]===0)f[k]=null}
  if(P.staff()&&document.querySelector("[data-imt]")){const im=leggiImb();if(im.err){E.textContent=im.err;return}f.imb=im.imb;f.comp=im.comp}
  if($("eMp")){f.prezzo_man=pN($("eMp").value);if(Number.isNaN(f.prezzo_man)||f.prezzo_man<0){E.textContent="Il prezzo deve essere un numero in euro (es. 450 o 450,50).";return}if(f.prezzo_man===0)f.prezzo_man=null}
+ let sgV;if($("eSg")){sgV=pN($("eSg").value);if(Number.isNaN(sgV)||sgV<0){E.textContent="Il prezzo suggerito deve essere un numero in euro (es. 85 o 85,50).";return}if(!sgV)sgV=null}
  if($("eDc")&&!$("eDc").disabled)f.da_completare=$("eDc").checked;
  if($("eIl")){f.in_listino=$("eIl").checked;f.su_richiesta=$("eSr").checked}
  const b=$("eOk");b.disabled=true;
@@ -445,14 +450,18 @@ async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.f
    f.mat=c}
   for(const x of ["cod","tip","mat","fin","sc","cod_sito","lotto","rif_forn","verifica"])if(f[x]==="")f[x]=null;if(f.verifica===undefined)delete f.verifica;
   if(!a){const id="n"+rid(),riga=Math.max(0,...ARTS.map(x=>+x.riga||0))+1;
-   const{error}=await sb.from("articoli").insert({id,riga,...f});if(error)throw error;
+   const{error}=await sb.from("articoli").insert({id,riga,...f});if(error)throw error;if(sgV!=null)await salvaSugg(id,sgV);
    sel=id;edit=false;toast("Articolo creato");await loadAll();detail();return}
   const S_=v=>v==null?null:typeof v==="object"?JSON.stringify(v):String(v);const ch={};for(const k in f){const o=a[k]??null,nv=f[k];if(S_(o)!==S_(nv))ch[k]=nv}
-  if(!Object.keys(ch).length){edit=false;detail();return}
-  const{error}=await sb.from("articoli").update(ch).eq("id",a.id);if(error)throw error;
+  const sgCh=sgV!==undefined&&(sgV??null)!==(a.prezzo_sugg??null);
+  if(!Object.keys(ch).length&&!sgCh){edit=false;detail();return}
+  if(Object.keys(ch).length){const{error}=await sb.from("articoli").update(ch).eq("id",a.id);if(error)throw error}
+  if(sgCh)await salvaSugg(a.id,sgV);
   edit=false;toast("Scheda salvata");await loadAll();detail()}
  catch(e){E.textContent="Non salvato: "+errMsg(e)}finally{if($("eOk"))$("eOk").disabled=false}}
 
+/* prezzo suggerito: tabella a parte, vuoto = si cancella */
+async function salvaSugg(id,v){const r=v==null?await sb.from("articoli_sugg").delete().eq("art",id):await sb.from("articoli_sugg").upsert({art:id,prezzo:v,mod_chi:MYNAME,mod_il:new Date().toISOString()});if(r.error)throw r.error}
 async function eliminaArt(){if(!P.adm())return;const a=ARTS.find(x=>x.id===sel);if(!a)return;
  const ni=impsOf(a).length,no=ordsOf(a).length,f=fis(a);
  const av=[f?`ha ancora <b>${fmt(f)} ${esc(umL(a.um))}</b> in giacenza (${esc(dove(a).map(([l,q])=>l+" "+fmt(q)).join(", "))})`:"",ni?`ha <b>${ni}</b> impegnativ${ni===1?"a":"e"} aperte, che verranno cancellate`:"",no?`ha <b>${no}</b> ordin${no===1?"e":"i"} fornitore in arrivo, che verranno cancellati`:""].filter(Boolean);

@@ -1392,3 +1392,8 @@ grant update (verifica) on public.articoli to authenticated;
 -- ===== Famiglia dei materiali (11/12/2026) — migrazione "materiali_famiglia" =====
 -- materiali.famiglia: travertino | ceppo | marmo | pietra | miscela (impostata dai nomi; PDR074, PDR305, PDR-YW = travertino)
 -- listino e PDF: dentro ogni tipologia l'ordine è travertini, ceppo, marmi, pietre, miscele, poi il resto; si cambia nella scheda materiale
+
+-- ===== Prezzo suggerito (dic 2026) — migrazione "prezzo_suggerito" =====
+-- articoli_sugg(art, prezzo, mod_chi, mod_il): tabella a parte, RLS solo staff (lettura e scrittura)
+-- v_articoli.prezzo_sugg: valorizzato solo per admin, pdr, agente, rivenditore; mai progettista, impresa, cliente
+-- l'app lo mostra solo per pavimenti e rivestimenti e solo se compilato
