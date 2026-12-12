@@ -1155,7 +1155,7 @@ const nomeVirg=n=>{const m=String(n||"").match(/[“"«]([^”"»]+)[”"»]/);r
 const cardTit=C=>{const a=C.items[0];if(["bag","cuc"].includes(catOf(a.tip))){const q=nomeVirg(a.n)||(a.modello&&cdN("modello",a.modello))||a.n;return q}
  const mn=["bag","cuc","doc","vas"].includes(catOf(a.tip))&&a.modello?cdN("modello",a.modello):"";return C.items.length>1?(mn||a.n)+" ["+a.modello+"]":mn?mn+" ["+(a.cod_sito||a.modello)+"]":a.n};
 const fE=v=>v%1?numIt(v,2,2):numIt(v,0,0);
-async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRighe();if(!R.length){toast("Nessun articolo da stampare");return}
+async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;{const T=lsTipi();if(!T.includes(lsTipo))lsTipo=T[0]}/* si stampa solo un prezzo che il ruolo visibile può vedere */const R=lsRighe();if(!R.length){toast("Nessun articolo da stampare");return}
  b.disabled=true;const t0=b.textContent;
  try{b.textContent="Preparo…";const L=await pdfLibs(),LOGOB=await imgData("logo.png");
   const CARDS=lsCard(R).sort((x,y)=>{const a=x.items[0],c=y.items[0];return (ordA(a)-ordA(c))||(famR(a)-famR(c))||cmpNome(a,c)||cardTit(x).localeCompare(cardTit(y),"it",{numeric:true})});
@@ -1775,7 +1775,7 @@ function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousEle
  /* durante la simulazione il menu «Vedi come» sparisce: la vista è identica a quella del ruolo simulato (un cliente non ha scelte di vista) */
  if($("simSel"))$("simSel").hidden=!!SIM;
  const b=$("simbar");b.hidden=!SIM;b.innerHTML=SIM?`Stai vedendo l'app come la vede un <b>${esc(RUOLI[SIM])}</b>. I dati sono quelli veri: quello che registri resta a tuo nome. <button id="simX">Torna alla tua vista</button>`:""}
-function simula(r){SIM=r&&r!==ROLE&&(SOTTO[ROLE]||[]).includes(r)?r:null;sel=null;edit=false;filt="";cat="";svc="";SUB={};mCat="";mTip="";$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||ROLE;applyRole();tab("A");render();scrollTo(0,0)}
+function simula(r){SIM=r&&r!==ROLE&&(SOTTO[ROLE]||[]).includes(r)?r:null;lsTipo=null;sel=null;edit=false;filt="";cat="";svc="";SUB={};mCat="";mTip="";$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||ROLE;applyRole();tab("A");render();scrollTo(0,0)}
 
 /* ---------- avvio ---------- */
 let starting=false;
