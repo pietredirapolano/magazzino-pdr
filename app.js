@@ -117,9 +117,11 @@ function problemi(a){if(!P.adm())return[];const F=fam(a.tip),p=[];
  if(!a.foto)p.push("foto mancante");
  if(a.cod){const d=ARTS.filter(x=>x.id!==a.id&&x.cod===a.cod&&(x.lotto||"")===(a.lotto||""));if(d.length)p.push(`stesso codice di «${d[0].n}»${d.length>1?` e altri ${d.length-1}`:""}: aggiungi il lotto o una variante`)}
  return p}
+/* formato: il codice in pollici è nominale; la misura vera è quella della scheda (L × H in cm) */
+const fmtReale=a=>!a.formato?null:a.L!=null&&a.H!=null?a.formato+" nominale — reale "+fmt(a.L)+"×"+fmt(a.H)+" cm":conNome("formato",a.formato)+" (nominale)";
 const conNome=(t,v)=>v?v+(cdN(t,v)?" — "+cdN(t,v):""):null;
 const codRows=a=>{const F=fam(a.tip),r=[];if(!F)return"";
- if(F==="M")r.push(["Variante materiale",varT(a)],["Formato",conNome("formato",a.formato)],["Spessore",a.spess?a.spess+" mm"+(+a.spess===spStd(a.tip)?" (standard)":""):null]);
+ if(F==="M")r.push(["Variante materiale",varT(a)],["Formato",fmtReale(a)],["Spessore",a.spess?a.spess+" mm"+(+a.spess===spStd(a.tip)?" (standard)":""):null]);
  if(F==="L"){r.push(["Modello",conNome("modello",a.modello)]);if(a.variante)r.push(["Variante",conNome("variante",a.variante)])}
  if(F==="S")r.push(["Formato",a.formato||null]);
  if(F==="B")r.push(["Variante materiale",varT(a)],["Pezzo e misure",a.formato?a.formato+(cdN("pezzo",String(a.formato).slice(0,2))?" — "+cdN("pezzo",String(a.formato).slice(0,2)):""):null]);
