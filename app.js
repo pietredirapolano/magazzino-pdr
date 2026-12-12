@@ -1772,6 +1772,8 @@ function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousEle
  $("tabE").hidden=!P.staff();$("tabQ").hidden=!P.etic();$("tabI").hidden=!P.staff();$("tabO").hidden=!P.staff();$("tabZ").hidden=!P.staff();
  E.textContent=P.staff()?EXPT[0]:"Scarica Excel disponibilità";E.previousElementSibling.textContent=P.staff()?EXPT[1]:"Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi.";
  document.body.classList.toggle("adm",P.adm());if(!P.utenti())$("pend").hidden=true;
+ /* durante la simulazione il menu «Vedi come» sparisce: la vista è identica a quella del ruolo simulato (un cliente non ha scelte di vista) */
+ if($("simSel"))$("simSel").hidden=!!SIM;
  const b=$("simbar");b.hidden=!SIM;b.innerHTML=SIM?`Stai vedendo l'app come la vede un <b>${esc(RUOLI[SIM])}</b>. I dati sono quelli veri: quello che registri resta a tuo nome. <button id="simX">Torna alla tua vista</button>`:""}
 function simula(r){SIM=r&&r!==ROLE&&(SOTTO[ROLE]||[]).includes(r)?r:null;sel=null;edit=false;filt="";cat="";svc="";SUB={};mCat="";mTip="";$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||ROLE;applyRole();tab("A");render();scrollTo(0,0)}
 
