@@ -323,7 +323,7 @@ function prezziH0(a){
  if(a.prezzo_shop==null&&!(RR()==="cliente"&&a.prezzo_listino!=null))return P.adm()?`<div class="przno"><span class="miss">Prezzo shop: ${a.wc_id?"senza prezzo sul sito":"non collegato al sito"}</span>${ag}</div>`:"";
  /* prezzi visibili: agente listino, shop, rivenditore · rivenditore e impresa listino, shop e il loro · progettista shop e progettista · cliente solo listino */
  const r=RR(),vL=r!=="progettista"&&a.prezzo_listino!=null,vR=["admin","pdr","agente","rivenditore"].includes(r)&&a.prezzo_riv!=null,vP=["admin","pdr","progettista"].includes(r)&&a.prezzo_prog!=null,vI=["admin","pdr","impresa"].includes(r)&&a.prezzo_imp!=null;
- const um=a.um&&a.um!=="PZ"?" al "+esc(umL(a.um)):"";
+ const um=esc(perUm(a));
  return `<div class="prz">${vL?pT("p-lis","Listino",eur(a.prezzo_listino),"+iva"+um):""}
  ${r==="cliente"||a.prezzo_shop==null?"":a.prezzo_shop_scontato!=null?pT("p-shop","Shop · in promozione",eur(a.prezzo_shop_scontato),"IVA inclusa"+um,eur(a.prezzo_shop)):pT("p-shop","Shop",eur(a.prezzo_shop),"IVA inclusa"+um)}
  ${rivSelH(a,um)||(vR?pT("p-riv","Rivenditore",eur(a.prezzo_riv),"+iva"+um+" · prezzo a te riservato"):"")}
@@ -1073,7 +1073,8 @@ function lsTipi(){const r=RR();if(LISTINO_SOLO_SHOP)return["listino"];
 /* prezzo principale: listino, tranne il progettista che non vede il listino e parte dal prezzo shop */
 const lsBase=()=>RR()==="progettista"?"shop":"listino";
 const lsBaseTxt=()=>lsBase()==="shop"?"Prezzi shop IVA inclusa":"Prezzi di listino IVA esclusa";
-const perUm=a=>a.um&&a.um!=="PZ"?" al "+umL(a.um):"";
+/* unità di misura sempre accanto al prezzo: al pz, al m², al ml… */
+const perUm=a=>{const u=String(a.um||"").toUpperCase();return u?" "+({PZ:"al pz",M2:"al m²",ML:"al ml",MTL:"al ml",FOGLI:"al foglio",BOX:"a box",PAC:"a pacco"}[u]||"al "+umL(a.um)):""};
 function lsPrezzo(a,t){const r=lsPrezzo0(a,t);if(r)r.sub+=perUm(a);return r}
 function lsPrezzo0(a,t){
  if(a.su_richiesta)return null;
