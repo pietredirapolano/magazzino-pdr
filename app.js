@@ -1168,7 +1168,7 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;const R=lsRi
   let pg=0,slot=COLS*ROWS,curK=null;
   const pagina=(cat,fm,tg)=>{if(pg)d.addPage();pg++;slot=0;
    d.setFillColor(27,26,25);d.rect(0,0,W,16,"F");try{d.addImage(LOGOB,"PNG",W-M-48,3.2,48,11)}catch{}
-   d.setTextColor(255);d.setFont("helvetica","bold");d.setFontSize(15);d.text((CATS.find(x=>x[0]===cat)?.[1]||"").toUpperCase(),M,10.5);
+   d.setTextColor(255);d.setFont("helvetica","bold");d.setFontSize(15);{const t0=tg||CATS.find(x=>x[0]===cat)?.[1]||"",t1=t0.charAt(0).toUpperCase()+t0.slice(1).toLowerCase();d.text(t1+(fm&&!t0.toLowerCase().includes(fm.toLowerCase())?" in "+fm:""),M,10.5)}
    d.setFont("helvetica","normal");d.setFontSize(8);d.text((lsBase()==="shop"?"Listino prezzi shop IVA inclusa":"Listino prezzi IVA esclusa")+(lsTipo!=="listino"?" · con prezzo "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista|Impresa)$/,m=>m.toLowerCase()):"")+" · "+oggi,M,14);
    d.setFillColor(86,84,92);d.rect(M,H-BOT+2,W-2*M,9,"F");d.setFont("helvetica","bold");d.setFontSize(11);
    const ml=CATS.find(x=>x[0]===cat)?.[1]||"";d.text((tg&&tg!==ml?tg:ml+(fm?" - "+fm:"")).toUpperCase(),W/2,H-BOT+8,{align:"center"});
