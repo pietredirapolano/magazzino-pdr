@@ -1350,7 +1350,9 @@ $("sub").addEventListener("change",e=>{const s=e.target.closest("[data-sf]");if(
 $("sub").addEventListener("click",e=>{if(e.target.closest("#sfR")){SUB={};sub();list()}});
 /* ---------- etichette (PDF sui fogli Avery) ---------- */
 const FOGLI={piccola:{nome:"Avery L4773 · 63,5×33,9 mm · 24 per foglio",w:63.5,h:33.9,c:3,r:8,x:6.46,y:12.9,px:66.04,py:33.9},
- grande:{nome:"Avery L4776 · 99,1×42,3 mm · 12 per foglio",w:99.1,h:42.3,c:2,r:6,x:4.65,y:21.6,px:101.6,py:42.3}};
+ grande:{nome:"Avery L4776 · 99,1×42,3 mm · 12 per foglio",w:99.1,h:42.3,c:2,r:6,x:4.65,y:21.6,px:101.6,py:42.3},
+ mostra:{nome:"Cartellini sala mostra · A6 10,5×14,8 cm · 4 per foglio A4 di carta normale (o cartoncino), da ritagliare e plastificare",w:105,h:148.5,c:2,r:2,x:0,y:0,px:105,py:148.5}};
+let eMPrz=(()=>{try{return localStorage.getItem("pdr-mprz")||"ivato"}catch{return "ivato"}})();/* cartellini: ivato | netto | no */
 let eTipo="articoli",eSel=new Map(),eZone=new Set(),eStart=1,eQ="";
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -1376,33 +1378,51 @@ function lblArt(d,x,y,a,L){const S=30.9;qrDraw(d,urlArt(a.id),x+1.5,y+1.5,S,L.Q)
  const r1=[a.mat,m?.nome].filter(Boolean).join(" ");if(r1)d.text(fitText(d,r1,27.8,pt(2),pt(1.6)),x+34,yy);
  if(a.cod_sito&&a.cod_sito!==a.cod)d.text(fitText(d,"sito: "+a.cod_sito,27.8,pt(2),pt(1.6)),x+34,yy+2.6);
  d.addImage(L.W,"PNG",x+33.8,y+25.6,28.2*.92,28.2*.92*160/700)}
+/* cartellino sala mostra: A6 verticale, si stampa su carta normale e si plastifica */
+function taglio(d){d.setDrawColor(190);d.setLineWidth(.15);d.setLineDashPattern([1.5,1.5],0);d.line(105,0,105,297);d.line(0,148.5,210,148.5);d.setLineDashPattern([],0)}
+function lblMostra(d,x,y,a,L){const M=9,W=105-2*M,cx=x+52.5,mq=t=>String(t).replace(/m²/g,"mq");
+ d.addImage(L.W,"PNG",cx-29,y+M,58,58*160/700);
+ d.setDrawColor(200,190,175);d.setLineWidth(.3);d.line(x+M,y+M+17,x+105-M,y+M+17);
+ let yy=y+M+28;d.setTextColor(17,17,17);d.setFont("helvetica","bold");d.setFontSize(17);
+ const nA=d.splitTextToSize(String(a.n||"").toUpperCase(),W),nm=nA.slice(0,3);if(nA.length>3)nm[2]=fitText(d,nm[2]+"…",W,17,17,"bold");d.setFontSize(17);d.text(nm,cx,yy,{align:"center",lineHeightFactor:1.15});yy+=nm.length*7+1;
+ const cod=a.cod||a.id;d.setFontSize(9.5);const cw=Math.min(W,d.getTextWidth(cod)+8);d.setFillColor(17,17,17);d.roundedRect(cx-cw/2,yy-4.6,cw,6.6,1,1,"F");d.setTextColor(255,255,255);d.text(fitText(d,cod,W-6,9.5,6,"bold"),cx,yy,{align:"center"});yy+=9;
+ const dims=[a.L,a.H,a.SP].filter(v=>v!=null).map(v=>fmt(v)).join(" × "),fin=finTxt(a),fn=fin?(cdN("finitura",fin)||fin):"",m=matOf(a.mat);
+ const righe=[["Misure",dims?dims+" cm":""],["Materiale",m?.nome||a.mat||""],["Finitura",fn]].filter(r=>r[1]);
+ d.setFontSize(10);for(const[l,v]of righe){d.setFont("helvetica","normal");d.setTextColor(120,116,110);d.text(l,x+M,yy);d.setTextColor(17,17,17);d.setFont("helvetica","bold");d.text(fitText(d,v,W-24,10,7,"bold"),x+M+24,yy);yy+=6}
+ const by=y+148.5-M-34,qs=34;qrDraw(d,urlArt(a.id),x+105-M-qs,by,qs,L.Q);
+ d.setFont("helvetica","normal");d.setFontSize(7);d.setTextColor(120,116,110);d.text("Inquadra il QR:",x+M,by+24);d.text("scheda e disponibilità",x+M,by+27.5);
+ if(eMPrz!=="no"){const lis=a.prezzo_listino,ok=lis!=null&&!a.su_richiesta;d.setTextColor(17,17,17);
+  if(!ok){d.setFont("helvetica","bold");d.setFontSize(13);d.text("Prezzo su richiesta",x+M,by+12)}
+  else{const v=eMPrz==="ivato"?Math.round(lis*1.22*100)/100:lis;d.setFont("helvetica","bold");d.setFontSize(24);d.text(fitText(d,eur(v).replace(" "," "),W-qs-4,24,14,"bold"),x+M,by+12);
+   d.setFont("helvetica","normal");d.setFontSize(8.5);d.setTextColor(95,94,90);d.text(mq((eMPrz==="ivato"?"IVA inclusa":"+ IVA")+perUm(a)),x+M,by+18)}}}
 function lblBig(d,x,y,kind,code,url,sub,L){const S=38.3;qrDraw(d,url,x+2,y+2,S,L.Q);
  d.setTextColor(95,94,90);d.setFont("helvetica","normal");d.setFontSize(pt(3.4));d.text(kind,x+43,y+8,{charSpace:.8});
  d.setTextColor(17,17,17);const t=fitText(d,code,53,pt(14),pt(5),"bold");d.text(t,x+43,y+24.5);
  d.setTextColor(95,94,90);d.setFont("helvetica","normal");d.setFontSize(pt(2.5));d.text(fitText(d,sub,53,pt(2.5),pt(1.8)),x+43,y+30);
  d.addImage(L.W,"PNG",x+43,y+33,40,40*160/700)}
-function eLista(){if(eTipo==="articoli")return [...eSel].flatMap(([id,n])=>{const a=ARTS.find(x=>x.id===id);return a?Array(n).fill(["a",a]):[]});
+function eLista(){if(eTipo==="articoli"||eTipo==="mostra"){const k=eTipo==="mostra"?"m":"a";return [...eSel].flatMap(([id,n])=>{const a=ARTS.find(x=>x.id===id);return a?Array(n).fill([k,a]):[]})}
  if(eTipo==="zone")return POS.filter(([k])=>eZone.has(k)).map(([k,l])=>["z",k,l]);
  const da=+($("eDa")?.value||0),aa=+($("eA")?.value||0);if(!da||!aa||aa<da)return[];return Array.from({length:Math.min(aa-da+1,600)},(_,i)=>["c",da+i])}
-const eFoglio=()=>FOGLI[eTipo==="articoli"?"piccola":"grande"];
+const eFoglio=()=>FOGLI[eTipo==="articoli"?"piccola":eTipo==="mostra"?"mostra":"grande"];
 async function ePdf(prova){const B=$("ePdf"),E=$("eErr");E.textContent="";const F=eFoglio(),cal=lsGet("pdr.cal",{x:0,y:0}),items=prova?Array(F.c*F.r).fill(["p"]):eLista();
  if(!items.length){E.textContent="Scegli cosa stampare.";return}
  B.disabled=true;const old=B.textContent;B.textContent="Preparo il PDF…";
  try{const L=await pdfLibs();const d=new jspdf.jsPDF({unit:"mm",format:"a4"});const per=F.c*F.r;let pos=prova?0:eStart-1;
   for(const it of items){if(pos>=per){d.addPage();pos=0}const c=pos%F.c,r=Math.floor(pos/F.c),x=F.x+c*F.px+(+cal.x||0),y=F.y+r*F.py+(+cal.y||0);
    if(it[0]==="p"){d.setDrawColor(150);d.setLineWidth(.2);d.roundedRect(x,y,F.w,F.h,1.5,1.5,"S");d.setFontSize(7);d.setTextColor(120);d.text("prova "+(pos+1),x+2,y+4)}
+   else if(it[0]==="m"){if(pos===0||pos===(prova?0:eStart-1))taglio(d);lblMostra(d,x,y,it[1],L)}
    else if(it[0]==="a")lblArt(d,x,y,it[1],L);else if(it[0]==="z")lblBig(d,x,y,"ZONA",it[2],urlZona(it[1]),"Magazzino PDR",L);else lblBig(d,x,y,"COLLO",nCassa(it[1]),urlCassa(nCassa(it[1])),"Scansiona per vedere il contenuto",L);
    pos++}
   if(!prova&&eTipo==="casse")lsSet("pdr.ultimaCassa",Math.max(lsGet("pdr.ultimaCassa",0),+$("eA").value));
-  const nome=prova?"Foglio di prova":eTipo==="articoli"?"Etichette articoli":eTipo==="zone"?"Etichette zone":"Etichette colli "+nCassa($("eDa").value)+"-"+nCassa($("eA").value);
+  const nome=prova?"Foglio di prova":eTipo==="mostra"?"Cartellini sala mostra":eTipo==="articoli"?"Etichette articoli":eTipo==="zone"?"Etichette zone":"Etichette colli "+nCassa($("eDa").value)+"-"+nCassa($("eA").value);
   const blob=d.output("blob"),u=URL.createObjectURL(blob),w=open(u,"_blank");if(!w){const l=document.createElement("a");l.href=u;l.download=nome+".pdf";l.click()}
   toast(prova?"Foglio di prova pronto: stampalo su carta normale al 100% e appoggialo su un foglio di etichette":"PDF pronto: stampa al 100% (senza adattare alla pagina)")}
  catch(e){E.textContent="PDF non creato: "+errMsg(e)}finally{B.disabled=false;B.textContent=old}}
 function etichette(){if(!P.etic())return;if(!P.staff())eTipo="articoli";const F=eFoglio(),per=F.c*F.r;if(eStart>per)eStart=1;
- $("eseg").hidden=!P.staff();$("eseg").innerHTML=[["articoli","Articoli"],["zone","Zone"],["casse","Colli"]].map(([k,l])=>`<button data-et="${k}" aria-pressed="${k===eTipo}">${l}</button>`).join("");
+ $("eseg").hidden=!P.staff();$("eseg").innerHTML=[["articoli","Articoli"],["mostra","Sala mostra"],["zone","Zone"],["casse","Colli"]].map(([k,l])=>`<button data-et="${k}" aria-pressed="${k===eTipo}">${l}</button>`).join("");
  $("eFmt").textContent=F.nome;let h="";
- if(eTipo==="articoli"){const qq=eQ.toLowerCase().split(/\s+/).filter(Boolean);const L=ARTS.filter(a=>qq.every(w=>[a.n,a.cod,a.cod_sito,a.mat].join(" ").toLowerCase().includes(w))).slice(0,qq.length?80:0);
-  h=`<input id="eQ" type="search" placeholder="Cerca articolo da aggiungere (nome o codice)" value="${esc(eQ)}" autocomplete="off">
+ if(eTipo==="articoli"||eTipo==="mostra"){const qq=eQ.toLowerCase().split(/\s+/).filter(Boolean);const L=ARTS.filter(a=>qq.every(w=>[a.n,a.cod,a.cod_sito,a.mat].join(" ").toLowerCase().includes(w))).slice(0,qq.length?80:0);
+  h=`${eTipo==="mostra"?`<label for="eMp">Prezzo sul cartellino</label><select id="eMp"><option value="ivato" ${eMPrz==="ivato"?"selected":""}>Listino IVA inclusa</option><option value="netto" ${eMPrz==="netto"?"selected":""}>Listino + IVA</option><option value="no" ${eMPrz==="no"?"selected":""}>Senza prezzo</option></select>`:""}<input id="eQ" type="search" placeholder="Cerca articolo da aggiungere (nome o codice)" value="${esc(eQ)}" autocomplete="off">
   ${L.length?`<ul class="elist">${L.map(a=>`<li><button data-ea="${esc(a.id)}">${esc(a.cod||"—")} <span class="note">${esc(a.n)}</span></button></li>`).join("")}</ul>`:""}
   <h3 style="margin:14px 0 6px">Da stampare</h3>${eSel.size?`<table class="stack"><tbody>${[...eSel].map(([id,n])=>{const a=ARTS.find(x=>x.id===id);return a?`<tr><td><b>${esc(a.cod||"—")}</b><br><span class="note">${esc(a.n)}</span></td><td style="white-space:nowrap"><label class="note" for="ec_${esc(id)}">copie</label> <input id="ec_${esc(id)}" class="ecop" data-ec="${esc(id)}" inputmode="numeric" value="${n}" style="width:64px"> <button class="sm" data-ex="${esc(id)}" aria-label="Togli">×</button></td></tr>`:""}).join("")}</tbody></table>`:'<p class="note">Cerca un articolo e toccalo per aggiungerlo. Dalla scheda di un articolo c\'è anche il pulsante «Etichette».</p>'}`}
  else if(eTipo==="zone"){h=`<div class="btnrow"><button class="sm" id="eZall">Tutte</button><button class="sm" id="eZnone">Nessuna</button></div><div class="ezone">${GRUPPI.map(([g,f])=>{const zs=POS.filter(([k])=>f(k)&&!isCollo(k));return zs.length?`<h3>${esc(g)}</h3><div class="chips" style="flex-wrap:wrap;overflow:visible">${zs.map(([k,l])=>`<button data-ez="${esc(k)}" aria-pressed="${eZone.has(k)}">${esc(l)}</button>`).join("")}</div>`:""}).join("")}</div>`}
@@ -1416,6 +1436,7 @@ function eAgg(){const F=eFoglio(),per=F.c*F.r;const n=eLista().length,fogli=Math
  $("eRiep").textContent=n?`${n} etichette · ${fogli} ${fogli===1?"foglio":"fogli"}${eStart>1?` · si parte dall'etichetta ${eStart}`:""}`:"Niente da stampare"}
 
 $("eseg").addEventListener("click",e=>{const b=e.target.closest("[data-et]");if(!b)return;eTipo=b.dataset.et;eStart=1;etichette()});
+$("eBody").addEventListener("change",e=>{if(e.target.id==="eMp"){eMPrz=e.target.value;try{localStorage.setItem("pdr-mprz",eMPrz)}catch{}}});
 $("eBody").addEventListener("input",e=>{const t=e.target;if(t.id==="eQ"){eQ=t.value;etichette();const q=$("eQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
  else if(t.dataset.ec){const v=Math.max(1,Math.min(500,parseInt(t.value)||1));eSel.set(t.dataset.ec,v);eAgg()}else if(t.id==="eDa"||t.id==="eA")eAgg()});
 $("eBody").addEventListener("click",e=>{let b;if(b=e.target.closest("[data-ea]")){eSel.set(b.dataset.ea,(eSel.get(b.dataset.ea)||0)+1);etichette()}
