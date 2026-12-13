@@ -1397,3 +1397,7 @@ grant update (verifica) on public.articoli to authenticated;
 -- articoli_sugg(art, prezzo, mod_chi, mod_il): tabella a parte, RLS solo staff (lettura e scrittura)
 -- v_articoli.prezzo_sugg: valorizzato per admin, pdr, agente, rivenditore; mai progettista, impresa, cliente (migrazione "prezzo_suggerito_si_rivenditore")
 -- l'app lo mostra solo per pavimenti e rivestimenti e solo se compilato
+
+-- ===== Registro accessi (dic 2026) — migrazione "registro_accessi" =====
+-- accessi(uid, ruolo, quando, disp): RLS lettura solo admin; scrittura solo tramite segna_accesso() (max 1 ogni 30 min, si tengono 13 mesi)
+-- riepilogo_accessi(): per l'amministratore ultimo login, ultimo accesso e accessi in 30 giorni per ogni utente

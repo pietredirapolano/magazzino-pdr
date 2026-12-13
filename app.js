@@ -990,15 +990,34 @@ const rSel=(p)=>`<select data-ru="${esc(p.id)}" style="min-width:150px" ${p.id==
 const UGRP=[["attesa","In attesa di ruolo"],["admin","Amministratori"],["pdr","Utenti PDR"],["agente","Agenti"],["rivenditore","Rivenditori"],["impresa","Imprese"],["progettista","Progettisti"],["cliente","Clienti"]];
 const uNome=p=>p.nome||p.email||"";
 const uTxt=p=>[p.marketing?"newsletter email sì":"",p.nome,p.email,p.telefono,p.agente?"agente "+uNome(PROF.find(x=>x.id===p.agente)||{}):"",p.azienda,p.piva,p.piva?"P.IVA "+p.piva:"",RUOLI[p.ruolo],p.richiesta?RUOLI[p.richiesta]:"",rivScTxt(p),when(p.creato_il)].filter(Boolean).join(" ").toLowerCase();
+/* registro accessi (solo amministratore) */
+const dispTxt=()=>{const u=navigator.userAgent;const sis=/iPhone/.test(u)?"iPhone":/iPad/.test(u)?"iPad":/Android/.test(u)?(/Mobile/.test(u)?"Telefono Android":"Tablet Android"):/Windows/.test(u)?"Computer Windows":/Mac OS X/.test(u)?"Mac":/Linux/.test(u)?"Computer Linux":"Altro";
+ const br=/Edg\//.test(u)?"Edge":/OPR\//.test(u)?"Opera":/SamsungBrowser/.test(u)?"Samsung Internet":/CriOS|Chrome\//.test(u)?"Chrome":/FxiOS|Firefox\//.test(u)?"Firefox":/Safari\//.test(u)?"Safari":"";
+ return sis+(br?" · "+br:"")+(matchMedia("(display-mode: standalone)").matches?" · app":"")};
+let ACC=new Map(),accT=0,accF="",accOpen=false;
+async function caricaAcc(forza){if(!P.adm())return;if(!forza&&Date.now()-accT<60000)return;accT=Date.now();
+ const{data,error}=await sb.rpc("riepilogo_accessi");if(error)return;ACC=new Map((data||[]).map(r=>[r.uid,r]));utenti(true)}
+const fa=ts=>{if(!ts)return"";const d=new Date(ts),o=new Date(),g=Math.round((new Date(o.toDateString())-new Date(d.toDateString()))/864e5),h=d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+ return g===0?"oggi "+h:g===1?"ieri "+h:g<7?g+" giorni fa":d.toLocaleDateString("it-IT")};
+const accRiga=p=>{if(!P.adm()||!ACC.size)return"";const r=ACC.get(p.id);const u=r&&(r.ultimo_accesso||r.ultimo_login);
+ return u?` · <span title="Ultimo accesso ${esc(when(u))}">ultimo accesso <b>${esc(fa(u))}</b>${r.n30?` · ${r.n30} ${r.n30==1?"accesso":"accessi"} in 30 gg`:""}</span>`:' · <span>mai entrato</span>'};
+async function registroAcc(){const box=$("uAcc");if(!box)return;if(!accOpen){box.innerHTML="";return}
+ box.innerHTML='<p class="note">Carico…</p>';let q=sb.from("accessi").select("uid,ruolo,quando,disp").order("quando",{ascending:false}).limit(300);if(accF)q=q.eq("ruolo",accF);
+ const{data,error}=await q;if(error){box.innerHTML=`<p class="err">${esc(errMsg(error))}</p>`;return}
+ const nome=id=>{const p=PROF.find(x=>x.id===id);return p?uNome(p):"utente eliminato"};
+ box.innerHTML=`<div class="btnrow" style="align-items:center;gap:8px"><label for="uAccF" class="note" style="margin:0">Tipo di utente</label><select id="uAccF" style="width:auto"><option value="">Tutti</option>${UGRP.filter(g=>g[0]!=="attesa").map(([r,t])=>`<option value="${r}" ${r===accF?"selected":""}>${esc(t)}</option>`).join("")}</select><span class="note">ultimi ${data.length} accessi${data.length===300?" (i più recenti)":""}</span></div>
+ ${data.length?`<div class="tw"><table class="uacc"><thead><tr><th>Quando</th><th>Chi</th><th>Ruolo</th><th>Dispositivo</th></tr></thead><tbody>${data.map(a=>`<tr><td style="white-space:nowrap">${esc(when(a.quando))}</td><td><b>${esc(nome(a.uid))}</b></td><td>${esc(RUOLI[a.ruolo]||a.ruolo||"")}</td><td class="note">${esc(a.disp||"")}</td></tr>`).join("")}</tbody></table></div>`:'<p class="note">Nessun accesso registrato.</p>'}
+ <p class="note">Un accesso si registra ogni volta che la persona apre l'app (al massimo uno ogni 30 minuti). Si conservano 13 mesi.</p>`}
 function uRow(p){const att=p.ruolo==="attesa";
  return `<li class="urow${att?" att":""}"><div class="uinfo"><b>${esc(uNome(p))}${p.id===me?' <span class="note">(tu)</span>':""}</b>
   ${p.azienda||p.piva?`<span class="uaz">${esc(p.azienda||"")}${p.azienda&&p.piva?" · ":""}${p.piva?"P.IVA "+esc(p.piva):""}</span>`:""}
-  <span class="note">${esc(p.email)}${p.marketing?' · <b title="Ha accettato le email promozionali">✉ email sì</b>':""}${p.privacy_ver?"":' · <span title="Non ha ancora confermato l\'informativa">informativa da confermare</span>'}${p.email_ct?" · contatto "+esc(p.email_ct):""}${p.telefono?" · tel. "+esc(p.telefono):""}${att?` · registrato il ${when(p.creato_il)}${p.richiesta?` · chiede: <b>${esc(RUOLI[p.richiesta]||"collaboratore")}</b>`:""}`:""}</span></div>
+  <span class="note">${esc(p.email)}${p.marketing?' · <b title="Ha accettato le email promozionali">✉ email sì</b>':""}${p.privacy_ver?"":' · <span title="Non ha ancora confermato l\'informativa">informativa da confermare</span>'}${p.email_ct?" · contatto "+esc(p.email_ct):""}${p.telefono?" · tel. "+esc(p.telefono):""}${accRiga(p)}${att?` · registrato il ${when(p.creato_il)}${p.richiesta?` · chiede: <b>${esc(RUOLI[p.richiesta]||"collaboratore")}</b>`:""}`:""}</span></div>
   <div class="uact">${rSel(p)}${pwBtn(p)}</div>${scRiv(p)}${agRiv(p)}${datiAg(p)}</li>`}
 const NOSTAFF=["rivenditore","impresa","progettista","cliente"];
 const agRiv=p=>!P.adm()||!NOSTAFF.includes(p.ruolo)?"":`<div class="scbox"><span class="sclab">Agente di riferimento</span><select data-ag="${esc(p.id)}" style="width:auto;min-width:180px"><option value="">— nessuno —</option>${PROF.filter(x=>x.ruolo==="agente").sort((a,b)=>uNome(a).localeCompare(uNome(b),"it")).map(x=>`<option value="${esc(x.id)}" ${x.id===p.agente?"selected":""}>${esc(uNome(x))}${x.azienda?" · "+esc(x.azienda):""}</option>`).join("")}</select>${p.ruolo==="rivenditore"&&!p.agente?'<span class="note">senza agente: lo vedono solo staff e amministratore</span>':""}</div>`;
 const datiAg=p=>!P.adm()||p.ruolo!=="agente"?"":`<div class="scbox" data-dag="${esc(p.id)}"><span class="sclab">Scheda agente</span><input data-k="nome" placeholder="Nome e cognome" value="${esc(p.nome||"")}" style="width:auto;flex:1 1 160px"><input data-k="azienda" placeholder="Ditta (se presente)" value="${esc(p.azienda||"")}" style="width:auto;flex:1 1 160px"><input data-k="telefono" type="tel" placeholder="Telefono" value="${esc(p.telefono||"")}" style="width:auto;flex:1 1 120px"><input data-k="email" type="email" placeholder="Email" value="${esc(p.email_ct||p.email||"")}" style="width:auto;flex:1 1 180px"><button class="sm" data-dagok="${esc(p.id)}">Salva</button><span class="note">${PROF.filter(x=>x.agente===p.id).length} clienti seguiti</span></div>`;
-function utenti(){if(!P.utenti())return;$("uurl").textContent=location.origin+location.pathname;$("imp").hidden=!P.adm();
+function utenti(daAcc){if(!P.utenti())return;$("uurl").textContent=location.origin+location.pathname;$("imp").hidden=!P.adm();
+ if(!daAcc)caricaAcc();if($("uAccB"))$("uAccB").hidden=!P.adm();
  const q=($("uQ").value||"").toLowerCase().split(/\s+/).filter(Boolean);
  const L=PROF.filter(p=>q.every(w=>uTxt(p).includes(w))).sort((a,b)=>uNome(a).localeCompare(uNome(b),"it",{sensitivity:"base"}));
  $("uN").textContent=q.length?`${L.length} di ${PROF.length}`:`${PROF.length} ${PROF.length===1?"persona":"persone"}`;
@@ -1121,7 +1140,9 @@ function listino(){const T=lsTipi();if(!T.includes(lsTipo))lsTipo=T[0];
   h+=`<tr><td class="ft">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:`<span class="noimg"></span>`}</td><td><b>${esc(a.n)}</b>${a.solo_negozio?`<br><small class="snote">solo in negozio</small>`:""}</td><td class="cod">${esc(a.cod||"")}</td><td>${esc(dimT(a))}</td><td>${esc(matTxt(a))}</td><td>${esc(finTxt(a))}</td><td class="pz">${p?`${esc(p.txt)}<small>${esc(p.sub)}</small>`:`<span class="sr">su richiesta</span>`}${p2?`<small class="p2">${esc(lt2(lsTipo))}: ${p2.old?`<s>${esc(p2.old)}</s> `:""}<b>${esc(p2.txt)}</b> ${esc(p2.sub.replace(" · in promozione",""))}</small>`:""}</td></tr>`}
  const nx=P.staff()?ARTS.filter(a=>a.in_listino===false||a.da_completare).length:0;$("lsN").textContent=`${R.length} ${R.length===1?"articolo":"articoli"}`+(nx?` · ${nx} ${nx===1?"articolo escluso":"articoli esclusi"} dal listino (si cambia nella scheda articolo)`:"");
  $("lsB").innerHTML=R.length?`<table class="lst"><thead><tr><th></th><th>Articolo</th><th>Codice</th><th>Dimensioni</th><th>Materiale</th><th>Finitura</th><th style="text-align:right">${lsBase()==="shop"?"Prezzo shop":"Prezzo listino"}</th></tr></thead><tbody>${h}</tbody></table>`:`<p class="note">Nessun articolo.</p>`}
-$("lsQ").addEventListener("input",listino);$("uQ").addEventListener("input",utenti);$("lsC").addEventListener("change",listino);$("lsD").addEventListener("change",listino);
+$("lsQ").addEventListener("input",listino);$("uQ").addEventListener("input",()=>utenti(true));
+$("uAccB").addEventListener("click",()=>{accOpen=!accOpen;$("uAccB").setAttribute("aria-expanded",accOpen);$("uAccB").textContent=accOpen?"Chiudi registro accessi":"Registro accessi";if(accOpen)caricaAcc(true);registroAcc()});
+$("uAcc").addEventListener("change",e=>{if(e.target.id==="uAccF"){accF=e.target.value;registroAcc()}});$("lsC").addEventListener("change",listino);$("lsD").addEventListener("change",listino);
 $("lsT").addEventListener("change",e=>{lsTipo=e.target.value;listino()});
 $("lsR").addEventListener("change",e=>{RIVSEL=e.target.value;try{localStorage.setItem("pdr-rivsel",RIVSEL)}catch{};applyRiv();listino()});
 /* foto per il PDF: miniatura 300x300 del sito via proxy (CORS), ridotta e compressa */
@@ -1824,6 +1845,7 @@ async function start0(){
  me=session.user.id;
  const{data:pr}=await sb.from("profili").select("*").eq("id",me).maybeSingle();
  ROLE=pr?.ruolo||"attesa";MYNAME=pr?.nome||session.user.email;MYPROF=pr;
+ if(pr)sb.rpc("segna_accesso",{p_disp:dispTxt()}).then(()=>{},()=>{});
  const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="cambiaPw" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Cambia password</button><button class="sm" id="mieiDati" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Privacy</button><button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>${(SOTTO[ROLE]||[]).length?`<select id="simSel" aria-label="Vedi l'app come" class="simsel"><option value="${ROLE}">Vista: ${esc(RUOLI[ROLE])}</option>${SOTTO[ROLE].map(r=>`<option value="${r}">Vedi come: ${esc(RUOLI[r])}</option>`).join("")}</select>`:""}`;
  if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
   $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Quando lo farà, ricarica questa pagina.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;return}
