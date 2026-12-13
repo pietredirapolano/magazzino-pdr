@@ -1147,13 +1147,13 @@ function inquadra(bm,CW,CH){const W=bm.width,H=bm.height,S=96,sw=S,sh=Math.max(8
  const cv=document.createElement("canvas");cv.width=CW;cv.height=CH;const x=cv.getContext("2d");
  if(iw<CW||ih<CH){x.filter="blur(14px)";const kc=cover*1.1;x.drawImage(bm,(CW-W*kc)/2,(CH-H*kc)/2,W*kc,H*kc);x.filter="none";x.fillStyle="rgba(255,255,255,.25)";x.fillRect(0,0,CW,CH)}
  x.drawImage(bm,dx,dy,iw,ih);return cv.toDataURL("image/jpeg",.8)}
-async function fotoPdf(a){if(!a.foto)return null;const u=a.fotoU,sito=v=>/^https:\/\/www\.pietredirapolano\.com\//.test(v);
+async function fotoPdf(a,CW=480,CH=300){if(!a.foto)return null;const u=a.fotoU,sito=v=>/^https:\/\/www\.pietredirapolano\.com\//.test(v);
  const tryGet=async src=>{let r;if(sito(src)){const{data:{session}}=await sb.auth.getSession();
    r=await fetch(`${PDR_CONFIG.SUPABASE_URL}/functions/v1/img?u=${encodeURIComponent(src)}`,{headers:{Authorization:"Bearer "+(session?.access_token||""),apikey:PDR_CONFIG.SUPABASE_ANON_KEY}})}else r=await fetch(src);
   if(!r.ok)throw new Error(r.status);return await r.blob()};
  const prove=sito(u)?[a.foto_m,u,thumb300(u)].filter(Boolean):[u];let b=null;
  for(const src of prove){try{b=await tryGet(src);break}catch{}}if(!b)return null;
- try{const bm=await createImageBitmap(b);return inquadra(bm,480,300)}catch{return null}}
+ try{const bm=await createImageBitmap(b);return inquadra(bm,CW,CH)}catch{return null}}
 const famMat=a=>{const fm=matOf(a.mat)?.famiglia;if(fm)return FAM_L[fm];const n=(matOf(a.mat)?.nome||"")+" "+(a.tip||"");return /travertin/i.test(n)?"Travertino":/marm/i.test(n)?"Marmo":/basalt|pietra|ceppo|onice|ardesia|quarz/i.test(n)?"Pietra":""};
 const dimCat=a=>{const L=[["",a.L],["",a.H],["h",a.SP]].filter(x=>x[1]!=null);return L.length?L.map(([p,v])=>p+fmt(v)).join("×")+" cm":""};
 /* raggruppa per card: stesso modello, materiale e finitura (es. Akei grande e piccolo) */
@@ -1380,21 +1380,24 @@ function lblArt(d,x,y,a,L){const S=30.9;qrDraw(d,urlArt(a.id),x+1.5,y+1.5,S,L.Q)
  d.addImage(L.W,"PNG",x+33.8,y+25.6,28.2*.92,28.2*.92*160/700)}
 /* cartellino sala mostra: A6 verticale, si stampa su carta normale e si plastifica */
 function taglio(d){d.setDrawColor(190);d.setLineWidth(.15);d.setLineDashPattern([1.5,1.5],0);d.line(105,0,105,297);d.line(0,148.5,210,148.5);d.setLineDashPattern([],0)}
-function lblMostra(d,x,y,a,L){const M=9,W=105-2*M,cx=x+52.5,mq=t=>String(t).replace(/m²/g,"mq");
- d.addImage(L.W,"PNG",cx-29,y+M,58,58*160/700);
- d.setDrawColor(200,190,175);d.setLineWidth(.3);d.line(x+M,y+M+17,x+105-M,y+M+17);
- let yy=y+M+28;d.setTextColor(17,17,17);d.setFont("helvetica","bold");d.setFontSize(17);
- const nA=d.splitTextToSize(String(a.n||"").toUpperCase(),W),nm=nA.slice(0,3);if(nA.length>3)nm[2]=fitText(d,nm[2]+"…",W,17,17,"bold");d.setFontSize(17);d.text(nm,cx,yy,{align:"center",lineHeightFactor:1.15});yy+=nm.length*7+1;
- const cod=a.cod||a.id;d.setFontSize(9.5);const cw=Math.min(W,d.getTextWidth(cod)+8);d.setFillColor(17,17,17);d.roundedRect(cx-cw/2,yy-4.6,cw,6.6,1,1,"F");d.setTextColor(255,255,255);d.text(fitText(d,cod,W-6,9.5,6,"bold"),cx,yy,{align:"center"});yy+=9;
+function lblMostra(d,x,y,a,L){const M=7,W=105-2*M,cx=x+52.5,mq=t=>String(t).replace(/m²/g,"mq");
+ d.addImage(L.W,"PNG",cx-20,y+M,40,40*160/700);
+ d.setDrawColor(200,190,175);d.setLineWidth(.3);d.line(x+M,y+18.5,x+105-M,y+18.5);
+ const PY=y+20.5,PH=48,f=L.F&&L.F[a.id];
+ if(f){try{d.addImage(f,"JPEG",x+M,PY,W,PH)}catch{}}else{d.setFillColor(244,243,240);d.rect(x+M,PY,W,PH,"F");d.setFont("helvetica","normal");d.setFontSize(8);d.setTextColor(150);d.text("foto non disponibile",cx,PY+PH/2,{align:"center"})}
+ let yy=PY+PH+8.5;d.setTextColor(17,17,17);d.setFont("helvetica","bold");d.setFontSize(16);
+ const nA=d.splitTextToSize(String(a.n||"").toUpperCase(),W),nm=nA.slice(0,2);if(nA.length>2)nm[1]=fitText(d,nm[1]+"…",W,16,16,"bold");d.setFontSize(16);
+ d.text(nm,cx,yy,{align:"center",lineHeightFactor:1.15});yy+=nm.length*6.5+.5;
+ const cod=a.cod||a.id;d.setFontSize(9);const cw=Math.min(W,d.getTextWidth(cod)+8);d.setFillColor(17,17,17);d.roundedRect(cx-cw/2,yy-4.4,cw,6.2,1,1,"F");d.setTextColor(255,255,255);d.text(fitText(d,cod,W-6,9,6,"bold"),cx,yy,{align:"center"});yy+=8;
  const dims=[a.L,a.H,a.SP].filter(v=>v!=null).map(v=>fmt(v)).join(" × "),fin=finTxt(a),fn=fin?(cdN("finitura",fin)||fin):"",m=matOf(a.mat);
  const righe=[["Misure",dims?dims+" cm":""],["Materiale",m?.nome||a.mat||""],["Finitura",fn]].filter(r=>r[1]);
- d.setFontSize(10);for(const[l,v]of righe){d.setFont("helvetica","normal");d.setTextColor(120,116,110);d.text(l,x+M,yy);d.setTextColor(17,17,17);d.setFont("helvetica","bold");d.text(fitText(d,v,W-24,10,7,"bold"),x+M+24,yy);yy+=6}
- const by=y+148.5-M-34,qs=34;qrDraw(d,urlArt(a.id),x+105-M-qs,by,qs,L.Q);
- d.setFont("helvetica","normal");d.setFontSize(7);d.setTextColor(120,116,110);d.text("Inquadra il QR:",x+M,by+24);d.text("scheda e disponibilità",x+M,by+27.5);
+ d.setFontSize(9);for(const[l,v]of righe){d.setFont("helvetica","normal");d.setTextColor(120,116,110);d.text(l,x+M,yy);d.setTextColor(17,17,17);d.setFont("helvetica","bold");d.text(fitText(d,v,W-22,9,6.5,"bold"),x+M+22,yy);yy+=5}
+ const qs=26,by=y+148.5-M-qs;qrDraw(d,urlArt(a.id),x+105-M-qs,by,qs,L.Q);
+ d.setFont("helvetica","normal");d.setFontSize(6.5);d.setTextColor(120,116,110);d.text("Inquadra il QR: scheda e disponibilità",x+M,by+qs);
  if(eMPrz!=="no"){const lis=a.prezzo_listino,ok=lis!=null&&!a.su_richiesta;d.setTextColor(17,17,17);
-  if(!ok){d.setFont("helvetica","bold");d.setFontSize(13);d.text("Prezzo su richiesta",x+M,by+12)}
-  else{const v=eMPrz==="ivato"?Math.round(lis*1.22*100)/100:lis;d.setFont("helvetica","bold");d.setFontSize(24);d.text(fitText(d,eur(v).replace(" "," "),W-qs-4,24,14,"bold"),x+M,by+12);
-   d.setFont("helvetica","normal");d.setFontSize(8.5);d.setTextColor(95,94,90);d.text(mq((eMPrz==="ivato"?"IVA inclusa":"+ IVA")+perUm(a)),x+M,by+18)}}}
+  if(!ok){d.setFont("helvetica","bold");d.setFontSize(13);d.text("Prezzo su richiesta",x+M,by+11)}
+  else{const v=eMPrz==="ivato"?Math.round(lis*1.22*100)/100:lis;d.setFont("helvetica","bold");d.setFontSize(22);d.text(fitText(d,eur(v).replace(" "," "),W-qs-4,22,13,"bold"),x+M,by+11);
+   d.setFont("helvetica","normal");d.setFontSize(8.5);d.setTextColor(95,94,90);d.text(mq((eMPrz==="ivato"?"IVA inclusa":"+ IVA")+perUm(a)),x+M,by+17)}}}
 function lblBig(d,x,y,kind,code,url,sub,L){const S=38.3;qrDraw(d,url,x+2,y+2,S,L.Q);
  d.setTextColor(95,94,90);d.setFont("helvetica","normal");d.setFontSize(pt(3.4));d.text(kind,x+43,y+8,{charSpace:.8});
  d.setTextColor(17,17,17);const t=fitText(d,code,53,pt(14),pt(5),"bold");d.text(t,x+43,y+24.5);
@@ -1408,6 +1411,8 @@ async function ePdf(prova){const B=$("ePdf"),E=$("eErr");E.textContent="";const 
  if(!items.length){E.textContent="Scegli cosa stampare.";return}
  B.disabled=true;const old=B.textContent;B.textContent="Preparo il PDF…";
  try{const L=await pdfLibs();const d=new jspdf.jsPDF({unit:"mm",format:"a4"});const per=F.c*F.r;let pos=prova?0:eStart-1;
+  L.F={};const mA=[...new Map(items.filter(t=>t[0]==="m").map(t=>[t[1].id,t[1]])).values()];let fi=0,fd=0;
+  await Promise.all(Array.from({length:4},async()=>{while(fi<mA.length){const a=mA[fi++];L.F[a.id]=await fotoPdf(a,728,384).catch(()=>null);B.textContent=`Foto ${++fd}/${mA.length}…`}}));
   for(const it of items){if(pos>=per){d.addPage();pos=0}const c=pos%F.c,r=Math.floor(pos/F.c),x=F.x+c*F.px+(+cal.x||0),y=F.y+r*F.py+(+cal.y||0);
    if(it[0]==="p"){d.setDrawColor(150);d.setLineWidth(.2);d.roundedRect(x,y,F.w,F.h,1.5,1.5,"S");d.setFontSize(7);d.setTextColor(120);d.text("prova "+(pos+1),x+2,y+4)}
    else if(it[0]==="m"){if(pos===0||pos===(prova?0:eStart-1))taglio(d);lblMostra(d,x,y,it[1],L)}
