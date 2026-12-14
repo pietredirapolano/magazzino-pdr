@@ -25,6 +25,10 @@ let SIM=null;const RR=()=>SIM||ROLE;
 const SOTTO={admin:["pdr","agente","rivenditore","impresa","progettista","cliente"],pdr:["agente","rivenditore","impresa","progettista","cliente"],agente:["rivenditore","impresa","progettista","cliente"],rivenditore:["cliente"],impresa:["cliente"],progettista:["cliente"],cliente:[]};
 let sb=null,me=null,MYNAME="",ROLE="attesa",PROF=[],ARTS=[],MATS=[],VARS=[],IMPS=[],ORDS=[],MOVS=[],REG=[];
 let FORN=[],FM=[],FA=[],fSel=null;
+/* duplica articolo: {src:id di partenza, a:campi copiati} finché la copia non è creata o annullata */
+let CLONE=null;
+const CLONE_K=["n","tip","L","H","SP","mat","scelta","formato","spess","finit","fin","modello","variante","um","minimo","imb","comp","sc","rif_forn","in_listino","su_richiesta"];
+const cloneOf=a=>({src:a.id,srcN:a.n,a:Object.fromEntries(CLONE_K.filter(k=>a[k]!=null).map(k=>[k,typeof a[k]==="object"?JSON.parse(JSON.stringify(a[k])):a[k]]))});
 /* sconti rivenditori: staff e agenti scelgono di quale rivenditore vedere il prezzo */
 let RIVS=[],RIVSEL=(()=>{try{return localStorage.getItem("pdr-rivsel")||""}catch{return ""}})();
 const pct=v=>v==null||v===""?null:+v;
@@ -347,7 +351,7 @@ function scheda(a){const m=matOf(a.mat);
  ${codRows(a)}
  ${a.verifica&&P.staff()&&!P.adm()?`<dt>Da controllare</dt><dd class="err">${esc(a.verifica)}</dd>`:""}${a.lotto&&P.staff()?`<dt>Lotto</dt><dd>${esc(a.lotto)}</dd>`:""}${a.rif_forn&&P.staff()?`<dt>Rif. fornitore</dt><dd>${esc(a.rif_forn)}</dd>`:""}${a.sc&&P.staff()?`<dt>Annotazione vecchia</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd>${P.staff()?`<dt>Scorta minima</dt><dd>${minA(a)>0?`${fmt(minA(a))} ${esc(umL(a.um))}${riord(a)>0?` <span class="rio">sotto scorta: riordinare ${fmt(riord(a))}</span>`:sotto(a)?` <span class="rio ok">sotto scorta, già ordinato</span>`:""}`:'<span class="miss">non impostata</span>'}</dd>`:""}</dl>
  ${a.link?`<div class="btnrow">${linkBtn(a.link)}</div>`:""}
- ${P.staff()?`<div class="btnrow"><button class="sm" id="edB">Modifica scheda</button>${P.adm()?`<button class="sm" id="delB" style="border-color:var(--sca);color:var(--sca)">Elimina articolo</button>`:""}</div><div id="delBox"></div>`:""}
+ ${P.staff()?`<div class="btnrow"><button class="sm" id="edB">Modifica scheda</button><button class="sm" id="cpB" title="Crea un nuovo articolo partendo da questo: cambi solo materiale, finitura o formato">⧉ Duplica</button>${P.adm()?`<button class="sm" id="delB" style="border-color:var(--sca);color:var(--sca)">Elimina articolo</button>`:""}</div><div id="delBox"></div>`:""}
  ${fornLinks("a",a.id,"Fornitori")}
  ${P.staff()?`<p class="note" style="margin:8px 0 0">${a.mod_il?`Scheda modificata da ${esc(a.mod_chi||"—")} il ${when(a.mod_il)}`:a.creato_chi?`Creato da ${esc(a.creato_chi)} il ${when(a.creato_il)}`:"Dati dal foglio Magazzino"}${a.foto_il?` · foto di ${esc(a.foto_chi||"—")} del ${new Date(a.foto_il).toLocaleDateString("it-IT")}`:""}</p>`:""}</div></div>`}
 const selNew=(id,label,vals,cur,nuovo)=>{const all=[...new Set([...vals,cur].filter(Boolean))].sort((x,y)=>x.localeCompare(y,"it"));
@@ -368,9 +372,9 @@ const linkOk=u=>/^https:\/\/[^\s]+$/i.test(u||"");
 const linkBtn=(u,t)=>linkOk(u)?`<a class="sm sitebtn" href="${esc(u)}" target="_blank" rel="noopener">${t||"Vedi sul sito"} ↗</a>`:"";
 const normLink=v=>{v=(v||"").trim();if(!v)return null;if(!/^https?:\/\//i.test(v))v="https://"+v.replace(/^\/+/,"");return v.replace(/^http:/i,"https:")};
 const dl_=(id,vals)=>`<datalist id="${id}">${vals.map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
-function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String(x).replace(".",","));
+function editForm(a,cl){const nu=!a||!!cl;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String(x).replace(".",","));
  const fins=[...new Set([...FINITURE,...ARTS.map(x=>x.fin)].filter(Boolean))].sort((x,y)=>x.localeCompare(y,"it")),tips=[...new Set(ARTS.map(x=>x.tip).filter(Boolean))].sort();
- return `<div class="card"><button class="sm back" id="bk">← Elenco</button><h2 style="font-size:22px">${nu?"Nuovo articolo":"Modifica scheda"}</h2>${nu?"":`<p class="note" style="margin:4px 0 0">${esc(a.n)}</p>`}
+ return `<div class="card"><button class="sm back" id="bk">← Elenco</button><h2 style="font-size:22px">${cl?"Duplica articolo":nu?"Nuovo articolo":"Modifica scheda"}</h2>${cl?`<p class="note dupnote" style="margin:4px 0 0">Copia di <b>${esc(cl.srcN||"")}</b>. Cambia materiale, finitura o formato: il codice si ricompone da solo. Non si copiano foto, giacenze, prezzi, codice sito, lotto e collegamento al sito; i fornitori sì.</p>`:nu?"":`<p class="note" style="margin:4px 0 0">${esc(a.n)}</p>`}
  <form id="ef">
  <label for="eN">Nome articolo</label><input id="eN" value="${esc(a.n||"")}" required>
  <div class="row2"><div>${tipSel(a.tip||"")}</div>
@@ -396,7 +400,7 @@ function editForm(a){const nu=!a;a=a||{um:"PZ"};const v=x=>x==null?"":esc(String
  <label for="eLk">Link al sito (facoltativo)</label><input id="eLk" type="url" inputmode="url" value="${esc(a.link||"")}" placeholder="https://www.pietredirapolano.com/…">
  ${P.staff()?`<p class="note" style="margin:4px 0 0">${a.wc_id?"✓ Collegato al prodotto del sito: prezzi e disponibilità arrivano da lì.":"Non collegato al sito. Incolla il link della pagina prodotto (o scrivi il codice sito, es. TR017BA) e salva: l'app lo collega da sola. Se il prodotto è nuovo sul sito, prima premi «↻ Aggiorna dal sito»."}</p>`:""}
  <p class="err" id="eE"></p>
- <button type="button" class="go" id="eOk">${nu?"Crea articolo":"Salva scheda"}</button><button type="button" class="go alt" id="eNo">Annulla</button></form></div>`}
+ <button type="button" class="go" id="eOk">${cl?"Crea la copia":nu?"Crea articolo":"Salva scheda"}</button><button type="button" class="go alt" id="eNo">Annulla</button></form></div>`}
 function finField(a,F,fins){if(F){const L=CD("finitura").filter(c=>c.attiva||c.sig===a.finit);
   return `<label for="eFi">Finitura</label><select id="eFi" data-cc="1"><option value="">— scegli —</option>${L.map(c=>`<option value="${esc(c.sig)}" ${c.sig===a.finit?"selected":""}>${esc(c.sig)} — ${esc(c.nome)}</option>`).join("")}</select>`}
  fins=fins||[...new Set([...FINITURE,...ARTS.map(x=>x.fin)].filter(Boolean))].sort((x,y)=>x.localeCompare(y,"it"));return selNew("eF","Finitura",fins,a.fin||"","Nuova finitura")}
@@ -449,9 +453,11 @@ async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.f
    if(!matOf(c)){const{error}=await sb.from("materiali").insert({cod:c,nome:nn});if(error)throw error}
    f.mat=c}
   for(const x of ["cod","tip","mat","fin","sc","cod_sito","lotto","rif_forn","verifica"])if(f[x]==="")f[x]=null;if(f.verifica===undefined)delete f.verifica;
-  if(!a){const id="n"+rid(),riga=Math.max(0,...ARTS.map(x=>+x.riga||0))+1;
+  if(!a){if(f.cod){const dup=ARTS.find(x=>x.cod&&x.cod.toUpperCase()===f.cod.toUpperCase()&&(x.lotto||"").toUpperCase()===(f.lotto||"").toUpperCase());if(dup){E.textContent=`Esiste già un articolo con codice ${f.cod}${f.lotto?" e lotto "+f.lotto:""} (${dup.n}). Cambia materiale, finitura o formato; se è un altro lotto dello stesso articolo, scrivi il lotto.`;return}}
+   const id="n"+rid(),riga=Math.max(0,...ARTS.map(x=>+x.riga||0))+1;
    const{error}=await sb.from("articoli").insert({id,riga,...f});if(error)throw error;if(sgV!=null)await salvaSugg(id,sgV);
-   sel=id;edit=false;toast("Articolo creato");await loadAll();detail();return}
+   let fwarn="";if(CLONE){const fs=FA.filter(x=>x.art===CLONE.src).map(x=>({forn:x.forn,art:id}));if(fs.length){const r=await sb.from("fornitore_articoli").insert(fs);if(r.error)fwarn=" (fornitori non copiati: "+errMsg(r.error)+")"}}
+   const wasClone=!!CLONE;CLONE=null;sel=id;edit=false;toast((wasClone?"Copia creata":"Articolo creato")+fwarn);await loadAll();detail();return}
   const S_=v=>v==null?null:typeof v==="object"?JSON.stringify(v):String(v);const ch={};for(const k in f){const o=a[k]??null,nv=f[k];if(S_(o)!==S_(nv))ch[k]=nv}
   const sgCh=sgV!==undefined&&(sgV??null)!==(a.prezzo_sugg??null);
   if(!Object.keys(ch).length&&!sgCh){edit=false;detail();return}
@@ -498,7 +504,7 @@ function detail(){const keep=opOpen&&$("opDlg")?.open?[...document.querySelector
  if(opOpen&&!D.open){D.showModal();
   if(keep){for(const[id,v,rv]of keep){if(rv!=null){const r=document.querySelector(`#op input[type=radio][value="${CSS.escape(rv)}"]`);if(r)r.checked=v}else if(id&&$(id))$(id).value=v}preview()}
   else ($("fp")&&!$("fp").value?$("fp"):$("fq"))?.focus()}}
-function detail0(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("colR").innerHTML=editForm(sel==="__new"?null:a);codAuto();return}
+function detail0(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("colR").innerHTML=sel==="__new"&&CLONE?editForm(CLONE.a,CLONE):editForm(sel==="__new"?null:a);codAuto();return}
  const a=ARTS.find(x=>x.id===sel);if(!a)return;const u=esc(umL(a.um));
  if(P.ops().length&&!P.ops().includes(tipo))tipo=P.ops()[0];
  const gp=POS.filter(([k])=>+a.g?.[k]);
@@ -1713,14 +1719,15 @@ async function condividi(){urlSync();const u=location.href,t=document.title;
  try{if(navigator.share){await navigator.share({title:t,url:u});return}await navigator.clipboard.writeText(u);toast("Link copiato")}catch(e){if(e?.name!=="AbortError")prompt("Copia il link:",u)}}
 document.addEventListener("click",e=>{if(e.target.closest("[data-share]"))condividi();if(e.target.closest("[data-lbl]")&&sel&&sel!=="__new"){eTipo="articoli";if(!eSel.has(sel))eSel.set(sel,1);eStart=1;tab("Q");scrollTo(0,0)}});
 const openR=()=>{if(innerWidth<900){$("colL").hidden=true;scrollTo(0,0)}};
-const apri=id=>{sel=id;edit=false;tab("A");list();detail();openR()};
+const apri=id=>{CLONE=null;sel=id;edit=false;tab("A");list();detail();openR()};
 $("list").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;if(sel!==b.dataset.id){posSel=""}apri(b.dataset.id)});
-$("newA").onclick=()=>{sel="__new";edit=false;list();detail();openR();$("eN")?.focus()};
+$("newA").onclick=()=>{CLONE=null;sel="__new";edit=false;list();detail();openR();$("eN")?.focus()};
 $("colR").addEventListener("click",e=>{const t=e.target;
- if(t.closest("#bk")){$("colL").hidden=false;sel=null;edit=false;list();$("colR").innerHTML="";return}
+ if(t.closest("#bk")){CLONE=null;$("colL").hidden=false;sel=null;edit=false;list();$("colR").innerHTML="";return}
  if(t.closest("#phI")){const l=$("lb");l.querySelector("img").src=t.closest("#phI").src;l.hidden=false;return}
  const gm=t.closest("[data-gomat]");if(gm){matSel=gm.dataset.gomat;matDisp=false;$("qm").value="";tab("T");if(innerWidth<900)$("matF").scrollIntoView();else document.querySelector(`[data-m="${CSS.escape(matSel)}"]`)?.scrollIntoView({block:"center"});return}
  if(t.closest("#edB")){edit=true;detail();return}
+ if(t.closest("#cpB")){const a=ARTS.find(x=>x.id===sel);if(!a||!P.staff())return;CLONE=cloneOf(a);sel="__new";edit=false;detail();scrollTo(0,0);$("eN")?.focus();return}
  if(t.closest("#sitoAgg")){sitoAggiorna(t.closest("#sitoAgg"));return}
  if(t.closest("#delB")){eliminaArt();return}
  if(t.closest("#fotoX")){rimuoviFoto();return}
@@ -1729,7 +1736,7 @@ $("colR").addEventListener("click",e=>{const t=e.target;
  if(t.closest("#delNo")){$("delBox").innerHTML="";return}
  if(t.closest("#delOk")){eliminaOk();return}
  if(t.closest("#eOk")){saveEdit();return}
- if(t.closest("#eNo")){if(sel==="__new"){sel=null;$("colL").hidden=false;$("colR").innerHTML="";list()}else{edit=false;detail()}return}
+ if(t.closest("#eNo")){if(sel==="__new"&&CLONE&&ARTS.some(x=>x.id===CLONE.src)){sel=CLONE.src;CLONE=null;edit=false;list();detail();return}if(sel==="__new"){CLONE=null;sel=null;$("colL").hidden=false;$("colR").innerHTML="";list()}else{edit=false;detail()}return}
  if(t.closest("#opX")){$("opDlg")?.close();return}
  const s=t.closest(".seg [data-t]");if(s){tipo=s.dataset.t;opOpen=true;$("opDlg")?.close();detail();return}
  const p=t.closest("[data-p]");if(p&&P.staff()){posSel=p.dataset.p;if(tipo==="impegnativa"||tipo==="ordine")tipo="scarico";detail();$("fq")?.focus();return}
