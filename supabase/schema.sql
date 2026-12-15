@@ -1401,3 +1401,11 @@ grant update (verifica) on public.articoli to authenticated;
 -- ===== Registro accessi (dic 2026) — migrazione "registro_accessi" =====
 -- accessi(uid, ruolo, quando, disp): RLS lettura solo admin; scrittura solo tramite segna_accesso() (max 1 ogni 30 min, si tengono 13 mesi)
 -- riepilogo_accessi(): per l'amministratore ultimo login, ultimo accesso e accessi in 30 giorni per ogni utente
+
+-- ===== Visibile per (15/12/2026) — migrazione "visibile_per_ruolo" =====
+-- articoli.vis e materiali.vis (text[], default tutti: agente, rivenditore, progettista, impresa, cliente; vuoto = solo uso interno)
+-- admin e pdr vedono sempre tutto; per gli altri ruoli un articolo è visibile se: non da completare, il ruolo è in articoli.vis e nel vis del suo materiale
+-- vede_mat(mat), vede_art(vis, mat, da_completare): usate da art_sel, mat_sel, mv_sel, v_articoli, v_materiali_varianti, op_impegna
+-- trigger a_vis_admin: ordina i ruoli; l'utente PDR può solo togliere ruoli (aggiungerli spetta all'amministratore); vis_registro scrive nel registro
+-- set_visibilita(ids, vis): visibilità in blocco, solo amministratore (Inventario → Visibilità in blocco), una riga nel registro
+-- v_articoli.vis valorizzato solo per lo staff

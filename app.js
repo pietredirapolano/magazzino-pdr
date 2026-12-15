@@ -23,11 +23,11 @@ const errMsg=e=>(e&&(e.message||e.error_description||e.msg))||String(e||"errore"
 /* ---------- stato ---------- */
 let SIM=null;const RR=()=>SIM||ROLE;
 const SOTTO={admin:["pdr","agente","rivenditore","impresa","progettista","cliente"],pdr:["agente","rivenditore","impresa","progettista","cliente"],agente:["rivenditore","impresa","progettista","cliente"],rivenditore:["cliente"],impresa:["cliente"],progettista:["cliente"],cliente:[]};
-let sb=null,me=null,MYNAME="",ROLE="attesa",PROF=[],ARTS=[],MATS=[],VARS=[],IMPS=[],ORDS=[],MOVS=[],REG=[];
+let sb=null,me=null,MYNAME="",ROLE="attesa",PROF=[],ARTS=[],MATS=[],VARS=[],ARTS_ALL=[],MATS_ALL=[],VARS_ALL=[],IMPS=[],ORDS=[],MOVS=[],REG=[];
 let FORN=[],FM=[],FA=[],fSel=null;
 /* duplica articolo: {src:id di partenza, a:campi copiati} finché la copia non è creata o annullata */
 let CLONE=null;
-const CLONE_K=["n","tip","L","H","SP","mat","scelta","formato","spess","finit","fin","modello","variante","um","minimo","imb","comp","sc","rif_forn","in_listino","su_richiesta"];
+const CLONE_K=["vis","n","tip","L","H","SP","mat","scelta","formato","spess","finit","fin","modello","variante","um","minimo","imb","comp","sc","rif_forn","in_listino","su_richiesta"];
 const cloneOf=a=>({src:a.id,srcN:a.n,a:Object.fromEntries(CLONE_K.filter(k=>a[k]!=null).map(k=>[k,typeof a[k]==="object"?JSON.parse(JSON.stringify(a[k])):a[k]]))});
 /* sconti rivenditori: staff e agenti scelgono di quale rivenditore vedere il prezzo */
 let RIVS=[],RIVSEL=(()=>{try{return localStorage.getItem("pdr-rivsel")||""}catch{return ""}})();
@@ -73,6 +73,19 @@ function dimH(a){if(/^COMP/i.test(a.formato||"")){const f=[...new Set((Array.isA
  return `${esc(String(a.formato).toUpperCase())}${f.length?`<br><small class="compf">(${esc(f.join(" · "))})</small>`:""}${sp?`<br>${esc(sp)}`:""}`}
  return dimT(a)?esc(dimT(a)):""}
 const matOf=c=>MATS.find(m=>m.cod===c);
+/* ---------- visibilità per ruolo: admin e utenti PDR vedono tutto; per gli altri ruoli decidono articolo e materiale ---------- */
+const VIS_R=["agente","rivenditore","progettista","impresa","cliente"];
+const visOf=x=>Array.isArray(x?.vis)?x.vis:VIS_R;
+const effVis=a=>{const m=MATS_ALL.find(x=>x.cod===a.mat);return visOf(a).filter(r=>!m||visOf(m).includes(r))};
+const visTxt=v=>!v.length?"solo uso interno":v.length===VIS_R.length?"tutti":v.map(r=>RUOLI[r]).join(", ");
+const visLim=a=>P.staff()&&effVis(a).length<VIS_R.length;
+/* durante «Vedi come» lo staff vede solo ciò che vedrebbe il ruolo simulato (il database lo applica ai ruoli veri) */
+function applySim(){const s=SIM&&!["admin","pdr"].includes(SIM);
+ ARTS=s?ARTS_ALL.filter(a=>!a.da_completare&&effVis(a).includes(SIM)):ARTS_ALL;
+ MATS=s?MATS_ALL.filter(m=>visOf(m).includes(SIM)):MATS_ALL;
+ VARS=s?VARS_ALL.filter(v=>!MATS_ALL.some(m=>m.cod===v.mat)||MATS.some(m=>m.cod===v.mat)):VARS_ALL}
+const visForm=(x,pre,nu)=>{const v=visOf(x||{});return `<div class="lsflag"><b>Visibile per</b>${VIS_R.map(r=>`<label class="chk"><input type="checkbox" data-${pre}vis="${r}" ${v.includes(r)?"checked":""} ${!P.adm()&&!nu&&!v.includes(r)?"disabled":""}> ${esc(RUOLI[r])}</label>`).join("")}<p class="note">Amministratore e utenti PDR vedono sempre tutto. Nessuna casella = solo uso interno.${P.adm()?"":" Puoi togliere ruoli; per aggiungerne serve l'amministratore."}</p></div>`};
+const visLeggi=pre=>[...document.querySelectorAll(`[data-${pre}vis]`)].filter(i=>i.checked).map(i=>i.getAttribute(`data-${pre}vis`));
 /* varianti di un materiale (scelta, cava, lotto…): tabella materiali_varianti; la sigla entra nel codice articolo dopo il materiale */
 const varDi=c=>VARS.filter(v=>v.mat===c).sort((x,y)=>x.sig.localeCompare(y.sig,"it",{numeric:true}));
 const varOf=(c,s)=>VARS.find(v=>v.mat===c&&v.sig===s);
@@ -238,7 +251,7 @@ async function esci(){await sb.auth.signOut();location.reload()}
 async function q(p){const{data,error}=await p;if(error)throw error;return data||[]}
 async function loadAll(){
  const [arts,mats]=await Promise.all([q(sb.from("v_articoli").select("*").order("riga",{ascending:true,nullsFirst:false})),q(sb.from("materiali").select("*"))]);
- setZone(await q(sb.from("zone").select("*")).catch(()=>[]));COD=await q(sb.from("codifiche").select("*")).catch(e=>{console.error("codifiche",e);if(P.staff())toast("Sigle della codifica non caricate: "+errMsg(e));return[]});ARTS=arts.map(mapArt);MATS=mats.sort((x,y)=>String(x.cod).localeCompare(String(y.cod),"it",{numeric:true}));VARS=await q(sb.from("v_materiali_varianti").select("*")).catch(e=>{console.error("varianti",e);return[]});
+ setZone(await q(sb.from("zone").select("*")).catch(()=>[]));COD=await q(sb.from("codifiche").select("*")).catch(e=>{console.error("codifiche",e);if(P.staff())toast("Sigle della codifica non caricate: "+errMsg(e));return[]});ARTS=arts.map(mapArt);MATS=mats.sort((x,y)=>String(x.cod).localeCompare(String(y.cod),"it",{numeric:true}));VARS=await q(sb.from("v_materiali_varianti").select("*")).catch(e=>{console.error("varianti",e);return[]});ARTS_ALL=ARTS;MATS_ALL=MATS;VARS_ALL=VARS;applySim();
  IMPS=P.imp()?await q(sb.from("impegnative").select("*").order("creato_il")):[];
  ORDS=P.staff()?await q(sb.from("ordini").select("*")):await q(sb.from("v_arrivi").select("*"));
  if(["admin","pdr","agente"].includes(ROLE)){RIVS=await q(sb.rpc("rivenditori_sconti")).catch(e=>{console.error("rivenditori",e);return[]});applyRiv()}
@@ -274,8 +287,8 @@ const tipIdx=t=>{const i=TIPOLOGIE.findIndex(x=>x[1].toLowerCase()===String(t||"
 const catOf=t=>TIPK[String(t||"").toLowerCase()]||(["pav","mos","cuc","bag","doc","vas"].map(k=>CATS.find(c=>c[0]===k)).find(c=>c[2].test(t||""))||CATS[CATS.length-1])[0];
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const tipCorto=(t,c)=>{const b=String(t).replace(/^(mattonelle|mosaici|lavabo|lavabi)\s+/i,"");return b?b[0].toUpperCase()+b.slice(1):t};
-const SVC=()=>[...(P.adm()?[["!sys","Da sistemare"]]:[]),...(P.staff()?[["!rio","Da riordinare"],["!min","Sotto scorta"],["!ord","In arrivo"],["!foto","Senza foto"]]:[]),...(P.adm()?[["!prz","Senza prezzo"]]:[])];
-const svcOk=a=>!svc||(svc==="!prz"?a.prezzo_shop==null:svc==="!foto"?!a.foto:svc==="!ord"?ordT(a)>0:svc==="!rio"?riord(a)>0:svc==="!min"?sotto(a):svc==="!sys"?problemi(a).length>0:true);
+const SVC=()=>[...(P.adm()?[["!sys","Da sistemare"]]:[]),...(P.staff()?[["!rio","Da riordinare"],["!min","Sotto scorta"],["!ord","In arrivo"],["!foto","Senza foto"]]:[]),...(P.adm()?[["!prz","Senza prezzo"]]:[]),...(P.staff()?[["!vis","Visibilità limitata"]]:[])];
+const svcOk=a=>!svc||(svc==="!prz"?a.prezzo_shop==null:svc==="!foto"?!a.foto:svc==="!ord"?ordT(a)>0:svc==="!rio"?riord(a)>0:svc==="!min"?sotto(a):svc==="!sys"?problemi(a).length>0:svc==="!vis"?visLim(a):true);
 function catBar(cur,cs,nOf,tot){return `<div class="cats" role="group" aria-label="Categorie">${[["","Tutti"],...cs].map(([k,l])=>`<button data-c="${k}" aria-pressed="${k===cur}" title="${l}">${ico(k||"all")}<span>${l}</span><small>${k?nOf(k):tot}</small></button>`).join("")}</div>`}
 function chips(){if(cat&&!ARTS.some(a=>catOf(a.tip)===cat)){cat="";filt=""}
  const pre=ARTS.filter(a=>(!soloDisp||disp(a)>0)&&svcOk(a)),n=k=>pre.filter(a=>catOf(a.tip)===k).length;
@@ -283,7 +296,7 @@ function chips(){if(cat&&!ARTS.some(a=>catOf(a.tip)===cat)){cat="";filt=""}
  let h=catBar(cat,cs,n,pre.length);
  if(cat){const ts=[...new Set(ARTS.filter(a=>catOf(a.tip)===cat).map(a=>a.tip||""))].sort((x,y)=>x.localeCompare(y,"it"));
   if(ts.length>1)h+=`<div class="chips tchips" role="group" aria-label="Tipologie">${[["","Tutte"],...ts.map(t=>[t,t?tipCorto(t):"Senza tipologia"])].map(([v,l])=>`<button data-tp="${esc(v)}" aria-pressed="${v===filt}">${esc(l)} <span class="note">${v?pre.filter(a=>(a.tip||"")===v).length:n(cat)}</span></button>`).join("")}</div>`}
- h+=`<div class="chips schips" role="group" aria-label="Filtri"><button aria-pressed="${soloDisp}" data-d="1" class="dchip">Disponibile</button>${SVC().map(([v,l])=>{const k=v==="!rio"||v==="!min"||v==="!sys",c=ARTS.filter(a=>v==="!foto"?!a.foto:v==="!ord"?ordT(a)>0:v==="!rio"?riord(a)>0:v==="!min"?sotto(a):problemi(a).length).length;
+ h+=`<div class="chips schips" role="group" aria-label="Filtri"><button aria-pressed="${soloDisp}" data-d="1" class="dchip">Disponibile</button>${SVC().map(([v,l])=>{const k=v==="!rio"||v==="!min"||v==="!sys",c=ARTS.filter(a=>v==="!vis"?visLim(a):v==="!foto"?!a.foto:v==="!ord"?ordT(a)>0:v==="!rio"?riord(a)>0:v==="!min"?sotto(a):problemi(a).length).length;
   return `<button aria-pressed="${v===svc}" data-s="${v}"${k&&c?` class="warnchip${v==="!sys"?" syschip":""}"`:""}>${esc(l)} <span class="note">${c}</span></button>`}).join("")}</div>`;
  $("chips").innerHTML=h}
 /* sotto-filtri per tipologia: materiale, finitura, L, H, SP */
@@ -309,7 +322,7 @@ function list(){const qq=$("q").value.trim().toLowerCase().split(/\s+/).filter(B
  const r2=ordina(r);
  $("cnt").textContent=r.length+" articoli";
  $("expR2").hidden=!(P.staff()&&(svc==="!rio"||svc==="!min"));
- $("list").innerHTML=r2.map(a=>{const pb=problemi(a);return `<li><button class="it${a.foto?" wf":""}${pb.length?" ko":""}" data-id="${esc(a.id)}" aria-current="${a.id===sel}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span>${a.cod_sito&&a.cod_sito!==a.cod?`<span class="cs"> · sito ${esc(a.cod_sito)}</span>`:""}${a.lotto&&P.staff()?`<span class="cs"> · lotto ${esc(a.lotto)}</span>`:""}${pb.length?`<span class="kol">⚠ ${esc(pb.join(" · "))}</span>`:""}${P.staff()?`<span class="w">${doveH(a)}</span>`:""}</span>${P.staff()?`<span class="q">${fmt(fis(a))} ${esc(umL(a.um))}<small>disp. ${fmt(disp(a))}</small>${ordT(a)?`<small class="o">+${fmt(ordT(a))} dal ${esc(dtL(prossimo(a)))}</small>`:""}${riord(a)>0?`<small class="rio">riordina ${fmt(riord(a))}</small>`:sotto(a)?`<small class="rio ok">sotto scorta · ordinato</small>`:""}</span>`:`<span class="q">${fmt(disp(a))} ${esc(umL(a.um))}<small>disponibile</small></span>`}</button></li>`}).join("")||`<li class="note">Nessun articolo trovato.</li>`}
+ $("list").innerHTML=r2.map(a=>{const pb=problemi(a);return `<li><button class="it${a.foto?" wf":""}${pb.length?" ko":""}" data-id="${esc(a.id)}" aria-current="${a.id===sel}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span>${a.cod_sito&&a.cod_sito!==a.cod?`<span class="cs"> · sito ${esc(a.cod_sito)}</span>`:""}${a.lotto&&P.staff()?`<span class="cs"> · lotto ${esc(a.lotto)}</span>`:""}${visLim(a)?`<span class="cs vis"> · ${effVis(a).length?"visibile per "+esc(visTxt(effVis(a))):"uso interno"}</span>`:""}${pb.length?`<span class="kol">⚠ ${esc(pb.join(" · "))}</span>`:""}${P.staff()?`<span class="w">${doveH(a)}</span>`:""}</span>${P.staff()?`<span class="q">${fmt(fis(a))} ${esc(umL(a.um))}<small>disp. ${fmt(disp(a))}</small>${ordT(a)?`<small class="o">+${fmt(ordT(a))} dal ${esc(dtL(prossimo(a)))}</small>`:""}${riord(a)>0?`<small class="rio">riordina ${fmt(riord(a))}</small>`:sotto(a)?`<small class="rio ok">sotto scorta · ordinato</small>`:""}</span>`:`<span class="q">${fmt(disp(a))} ${esc(umL(a.um))}<small>disponibile</small></span>`}</button></li>`}).join("")||`<li class="note">Nessun articolo trovato.</li>`}
 
 /* ---------- scheda articolo ---------- */
 const miss='<span class="miss">da aggiungere</span>';
@@ -321,7 +334,8 @@ function rivSelH(a,um){if(!["admin","pdr","agente"].includes(ROLE)||!["admin","p
  const sel=RW.length?`<select class="rivsel" data-rivsel aria-label="Rivenditore">${RW.map(d=>`<option value="${esc(d.id)}" ${d.id===c?.id?"selected":""}>${esc(d.nome)} · ${esc(rivScTxt(d))}</option>`).join("")}</select>`:"";
  return `<div class="pt p-riv"><span class="plab">Rivenditore</span>${sel}<b>${a.prezzo_riv!=null?esc(eur(a.prezzo_riv)):"—"}</b><small>${RW.length?"+iva"+um+" · prezzo che vede questo rivenditore":"nessun rivenditore con sconti inseriti"}</small></div>`}
 const pT=(c,lab,val,sub,old)=>`<div class="pt ${c}"><span class="plab">${lab}</span><b>${old?`<s>${esc(old)}</s> `:""}${esc(val)}</b><small>${sub}</small></div>`;
-const prezziH=a=>prezziH0(a)+(P.staff()&&(a.da_completare||a.in_listino===false||a.su_richiesta)?`<div class="przno"><span class="scwarn">${a.da_completare?"Da completare: visibile solo allo staff":a.in_listino===false?"Escluso dal listino":"Nel listino: prezzo su richiesta"}</span></div>`:"");
+const prezziH=a=>prezziH0(a)+(P.staff()&&(a.da_completare||a.in_listino===false||a.su_richiesta)?`<div class="przno"><span class="scwarn">${a.da_completare?"Da completare: visibile solo allo staff":a.in_listino===false?"Escluso dal listino":"Nel listino: prezzo su richiesta"}</span></div>`:"")+(visLim(a)?`<div class="przno"><span class="scwarn">${visH(a)}</span></div>`:"");
+const visH=a=>{const e=effVis(a),m=MATS_ALL.find(x=>x.cod===a.mat),dm=m&&visOf(a).some(r=>!visOf(m).includes(r));return e.length?"Visibile solo per: "+esc(visTxt(e)):"Solo uso interno"+(dm&&visOf(a).length?" (nascosto dal materiale "+esc(m.cod)+")":"")};
 /* prezzo suggerito: solo pavimenti e rivestimenti, solo se compilato; mai a progettista, impresa, cliente */
 const vSg=a=>a.prezzo_sugg!=null&&catOf(a.tip)==="pav"&&["admin","pdr","agente","rivenditore"].includes(RR());
 function prezziH0(a){
@@ -392,6 +406,7 @@ function editForm(a,cl){const nu=!a||!!cl;a=a||{um:"PZ"};const v=x=>x==null?"":e
  <div class="row2"><div><label for="eMp">Prezzo shop manuale (€, IVA inclusa)</label><input id="eMp" inputmode="decimal" placeholder="es. 450" value="${v(a.prezzo_man)}"></div><div><p class="note" style="margin:30px 0 0">${a.wc_id&&a.prezzo_shop!=null&&!a.solo_negozio?`Il sito ha già il prezzo (${esc(eur(a.prezzo_shop))}): conta quello. Il manuale vale solo se il sito non ce l'ha.`:"Per articoli senza prezzo sul sito: comparirà «Disponibile solo in negozio, non online». Rivenditore e progettista si calcolano da qui."}</p></div></div>
  ${nu||catOf(a.tip)==="pav"?`<div class="row2"><div><label for="eSg">Prezzo suggerito (€, pavimenti e rivestimenti)</label><input id="eSg" inputmode="decimal" placeholder="vuoto = non compare" value="${v(a&&a.prezzo_sugg)}"></div><div><p class="note" style="margin:30px 0 0">Lo vedono amministratore, utenti PDR, agenti e rivenditori. Mai progettisti, imprese e clienti.</p></div></div>`:""}
  <div class="lsflag"><b>Listino pavimenti e rivestimenti</b><label class="chk"><input type="checkbox" id="eIl" ${!a||a.in_listino!==false?"checked":""}> In listino</label><label class="chk"><input type="checkbox" id="eSr" ${a&&a.su_richiesta?"checked":""}> Prezzo su richiesta</label><p class="note">Senza «In listino» l'articolo non compare nel listino (es. II scelta, Premium). Con «Prezzo su richiesta» il listino mostra «su richiesta» anche se il prezzo c'è.</p></div>`:""}
+ ${P.staff()?visForm(a,"e",nu):""}
  <label class="chk" style="margin:4px 0 10px"><input type="checkbox" id="eDc" ${a.da_completare?"checked":""} ${a.da_completare&&!P.adm()?"disabled":""}> Da completare: nascondi a clienti, progettisti, imprese, agenti e rivenditori</label><p class="note" style="margin:-6px 0 10px">Si toglie da solo quando codice, tipologia, materiale e dimensioni sono compilati; altrimenti lo toglie solo l'amministratore.</p>
  <label for="eVe">Da controllare (nota per lo staff; vuoto = tutto a posto)</label><input id="eVe" value="${esc(a.verifica||"")}" placeholder="es. misura da verificare col fornitore">
  <div class="row2"><div><label for="eLo">Lotto (facoltativo)</label><input id="eLo" value="${esc(a.lotto||"")}" placeholder="es. arrivo 03/2026"></div><div><label for="eRf">Rif. scelta del fornitore</label><input id="eRf" value="${esc(a.rif_forn||"")}" placeholder="es. Cemar 106"></div></div>
@@ -446,6 +461,7 @@ async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.f
  if($("eMp")){f.prezzo_man=pN($("eMp").value);if(Number.isNaN(f.prezzo_man)||f.prezzo_man<0){E.textContent="Il prezzo deve essere un numero in euro (es. 450 o 450,50).";return}if(f.prezzo_man===0)f.prezzo_man=null}
  let sgV;if($("eSg")){sgV=pN($("eSg").value);if(Number.isNaN(sgV)||sgV<0){E.textContent="Il prezzo suggerito deve essere un numero in euro (es. 85 o 85,50).";return}if(!sgV)sgV=null}
  if($("eDc")&&!$("eDc").disabled)f.da_completare=$("eDc").checked;
+ if(document.querySelector("[data-evis]"))f.vis=visLeggi("e");
  if($("eIl")){f.in_listino=$("eIl").checked;f.su_richiesta=$("eSr").checked}
  const b=$("eOk");b.disabled=true;
  try{if(f.mat==="__new"){const c=$("nmC").value.trim().toUpperCase(),nn=$("nmN").value.trim();
@@ -817,6 +833,7 @@ function matForm(){const m=MATS.find(x=>x.cod===matSel);
  ${m?(P.code()?`<p class="note" style="margin:4px 0 0">Se cambi il codice, si aggiorna da solo anche sui ${na} articoli che usano questo materiale.</p>`:`<p class="note" style="margin:4px 0 0">Solo l'amministratore può cambiare il codice.</p>`):""}
  <label for="mN">Nome</label><input id="mN" value="${esc(m?.nome||"")}" placeholder="es. Travertino Silver">
  <label for="mFa">Famiglia</label><select id="mFa">${[["","— da indicare —"],...FAMIGLIE.map(f=>[f,FAM_L[f]])].map(([k,l])=>`<option value="${k}" ${(m?.famiglia||"")===k?"selected":""}>${esc(l)}</option>`).join("")}</select>
+ ${visForm(m,"m",!m)}
  <label for="mO">Note</label><input id="mO" value="${esc(m?.note||"")}" placeholder="provenienza, fornitore…">
  <label for="mL">Link al sito (facoltativo)</label><input id="mL" type="url" inputmode="url" value="${esc(m?.link||"")}" placeholder="https://www.pietredirapolano.com/…">
  <label for="mA">Album Google Foto (facoltativo)</label><input id="mA" type="url" inputmode="url" value="${esc(m?.album||"")}" placeholder="https://photos.app.goo.gl/…">
@@ -874,17 +891,17 @@ async function varFoto(sig,file){const m=MATS.find(x=>x.cod===matSel);if(!m||!fi
   if(old&&!/^https?:/.test(old))await sb.storage.from("foto").remove([old]).catch(()=>{});toast("Foto della variante salvata");await loadAll();matForm()}
  catch(e){toast("Foto non salvata: "+errMsg(e))}}
 async function saveMat(){if(!P.staff())return;const E=$("mE");E.textContent="";const m=MATS.find(x=>x.cod===matSel);
- const cod=$("mC").value.trim().toUpperCase(),nome=$("mN").value.trim(),note=$("mO").value.trim(),link=normLink($("mL").value),album=normLink($("mA").value),famiglia=$("mFa").value||null;
+ const cod=$("mC").value.trim().toUpperCase(),nome=$("mN").value.trim(),note=$("mO").value.trim(),link=normLink($("mL").value),album=normLink($("mA").value),famiglia=$("mFa").value||null,vis=visLeggi("m");
  if(!cod){E.textContent="Il codice è obbligatorio.";return}
  if(link&&!linkOk(link)){E.textContent="Il link al sito non è valido.";return}
  if(album&&!linkOk(album)){E.textContent="Il link dell'album non è valido.";return}
  const b=$("mOk");b.disabled=true;
  try{if(!m){if(matOf(cod)){E.textContent="Questo codice esiste già.";return}
-   const{error}=await sb.from("materiali").insert({cod,nome,note,link,album,famiglia});if(error)throw error;toast("Materiale "+cod+" aggiunto");matSel=null}
+   const{error}=await sb.from("materiali").insert({cod,nome,note,link,album,famiglia,vis});if(error)throw error;toast("Materiale "+cod+" aggiunto");matSel=null}
   else{if(cod!==m.cod&&!P.code()){E.textContent="Solo l'amministratore può cambiare il codice.";return}
    if(cod!==m.cod&&matOf(cod)){E.textContent="Questo codice è già usato da un altro materiale.";return}
-   if(cod===m.cod&&nome===(m.nome||"")&&note===(m.note||"")&&(link||null)===(m.link||null)&&(album||null)===(m.album||null)&&famiglia===(m.famiglia||null))return;
-   const{error}=await sb.from("materiali").update({cod,nome,note,link,album,famiglia}).eq("cod",m.cod);if(error)throw error;
+   if(cod===m.cod&&nome===(m.nome||"")&&note===(m.note||"")&&(link||null)===(m.link||null)&&(album||null)===(m.album||null)&&famiglia===(m.famiglia||null)&&vis.join()===visOf(m).join())return;
+   const{error}=await sb.from("materiali").update({cod,nome,note,link,album,famiglia,vis}).eq("cod",m.cod);if(error)throw error;
    toast(cod!==m.cod?`Codice cambiato in ${cod}`:"Materiale salvato");matSel=cod}
   await loadAll()}
  catch(e){E.textContent="Non salvato: "+errMsg(e)}finally{if($("mOk"))$("mOk").disabled=false}}
@@ -1130,7 +1147,7 @@ const famR=a=>{const i=FAMIGLIE.indexOf(matOf(a.mat)?.famiglia);return i<0?9:i};
 const ordA=a=>{const i=tipIdx(a.tip);return i<99?i:50+CATS.findIndex(x=>x[0]===catOf(a.tip))};
 function lsRighe(){const q=($("lsQ").value||"").toLowerCase().split(/\s+/).filter(Boolean),c=$("lsC").value,d=$("lsD").checked;
  const okC=a=>!c||(c.startsWith("c:")?catOf(a.tip)===c.slice(2):c.startsWith("t:")?String(a.tip||"").toLowerCase()===c.slice(2).toLowerCase():catOf(a.tip)===c);
- return ARTS.filter(a=>a.in_listino!==false&&!a.da_completare&&okC(a)&&(!d||disp(a)>0)&&q.every(w=>[a.n,a.cod,a.mat,matOf(a.mat)?.nome,a.fin,a.tip].join(" ").toLowerCase().includes(w)))
+ return ARTS.filter(a=>a.in_listino!==false&&!a.da_completare&&(!P.staff()||effVis(a).length)&&okC(a)&&(!d||disp(a)>0)&&q.every(w=>[a.n,a.cod,a.mat,matOf(a.mat)?.nome,a.fin,a.tip].join(" ").toLowerCase().includes(w)))
   .sort((x,y)=>(ordA(x)-ordA(y))||(famR(x)-famR(y))||cmpNome(x,y)||String(x.n).localeCompare(String(y.n),"it",{numeric:true}))}
 const matTxt=a=>a.mat?[a.mat,matOf(a.mat)?.nome].filter(Boolean).join(" "):"";
 const finTxt=a=>a.fin||a.finit||"";
@@ -1573,7 +1590,23 @@ function inventario(){if(!P.staff())return;const zs=ZONE.filter(z=>z.tipo==="zon
  $("iProg").innerHTML=`<b>${ch}</b> zone contate su ${zs.length}<div class="iprog"><i style="width:${zs.length?ch/zs.length*100:0}%"></i></div>`;
  $("iZone").innerHTML=GRUPPI.map(([g,f])=>{const L=zs.filter(z=>f(z.cod));if(!L.length)return"";return `<h3>${esc(g)}</h3><div class="izg">${L.map(z=>{const c=contaDi(z.cod),st=c?.stato==="chiusa"?"ok":c?"wip":"";
   return `<button data-iz="${esc(z.cod)}" class="iz ${st}" aria-current="${z.cod===iZona}"><b>${esc(z.nome)}</b><small>${c?.stato==="chiusa"?"contata ✓":c?"in conta · "+esc(c.chi||""):"da contare"}</small></button>`}).join("")}</div>`}).join("");
- izona()}
+ izona();visBlocco()}
+/* ---------- visibilità in blocco (amministratore): si parte da ciò che è codificato e inventariato ---------- */
+let vbG="ok";const VB_VIS=new Set(VIS_R);
+const codificato=a=>!a.da_completare&&!!a.cod&&(!fam(a.tip)||compCod(a)===a.cod);
+const invSet=()=>new Set(CRIGHE.filter(r=>r.art&&contaDi(r.zona)?.stato==="chiusa").map(r=>r.art));
+const VB_G=[["ok","Codificati e inventariati"],["no","Non codificati o non inventariati"],["cod","Codificati"],["inv","Inventariati"],["tutti","Tutti gli articoli"]];
+function vbArts(){const I=invSet();return ARTS_ALL.filter(a=>{const c=codificato(a),i=I.has(a.id);return vbG==="ok"?c&&i:vbG==="no"?!(c&&i):vbG==="cod"?c:vbG==="inv"?i:true})}
+function visBlocco(){const el=$("iVis");if(!el)return;el.hidden=!P.adm()||!!SIM;if(el.hidden)return;
+ const L=vbArts(),v=VIS_R.filter(r=>VB_VIS.has(r)),cambia=L.filter(a=>visOf(a).join()!==v.join()).length,I=invSet(),ok=ARTS_ALL.filter(a=>codificato(a)&&I.has(a.id)).length;
+ el.innerHTML=`<h3 style="margin:0 0 4px">Visibilità in blocco</h3><p class="note" style="margin:0 0 8px">${ok} articoli su ${ARTS_ALL.length} sono codificati (codice conforme, non da completare) e contati in una zona chiusa. Amministratore e utenti PDR vedono sempre tutto.</p>
+ <label for="vbG">Articoli</label><select id="vbG">${VB_G.map(([k,l])=>`<option value="${k}" ${k===vbG?"selected":""}>${esc(l)}</option>`).join("")}</select>
+ <div class="lsflag" style="margin-top:10px"><b>Visibile per</b>${VIS_R.map(r=>`<label class="chk"><input type="checkbox" data-vb="${r}" ${VB_VIS.has(r)?"checked":""}> ${esc(RUOLI[r])}</label>`).join("")}<p class="note">Nessuna casella = solo uso interno. Un materiale nascosto a un ruolo nasconde anche i suoi articoli.</p></div>
+ <p class="note">${L.length} articoli nel gruppo, ${cambia} da cambiare → ${esc(visTxt(v))}.</p><button class="go" id="vbOk" ${cambia?"":"disabled"}>Applica a ${cambia} articoli</button><p class="err" id="vbE"></p>`}
+$("iVis").addEventListener("change",e=>{if(e.target.id==="vbG"){vbG=e.target.value;visBlocco()}const c=e.target.closest("[data-vb]");if(c){c.checked?VB_VIS.add(c.dataset.vb):VB_VIS.delete(c.dataset.vb);visBlocco()}});
+$("iVis").addEventListener("click",async e=>{const b=e.target.closest("#vbOk");if(!b||b.disabled)return;const v=VIS_R.filter(r=>VB_VIS.has(r)),ids=vbArts().filter(a=>visOf(a).join()!==v.join()).map(a=>a.id);
+ if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent=`Confermi? ${ids.length} articoli → ${visTxt(v)}`;return}
+ b.disabled=true;try{const{data,error}=await sb.rpc("set_visibilita",{p_ids:ids,p_vis:v});if(error)throw error;toast(`Visibilità aggiornata su ${data} articoli`);await loadAll();visBlocco()}catch(err){$("vbE").textContent="Non salvato: "+errMsg(err);b.disabled=false}});
 function izona(){const el=$("iR");if(!iZona||!zRow(iZona)){el.innerHTML=`<p class="note" style="margin:0">Scansiona l'etichetta di una zona, o toccala nell'elenco, per iniziare.</p><button class="go" id="iScanZ">Scansiona zona</button>`;return}
  const z=zRow(iZona),c=contaDi(iZona),R=righeZona(iZona),ap=c?.stato==="aperta";
  let h=`<button class="sm back" id="ibk">← Zone</button><div class="hrow"><h2 style="font-size:24px">${esc(z.nome)}</h2>${ap?'<span class="pill wip">in conta</span>':c?.stato==="chiusa"?'<span class="pill ok">contata</span>':""}</div>`;
@@ -1841,7 +1874,7 @@ function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousEle
  /* durante la simulazione il menu «Vedi come» sparisce: la vista è identica a quella del ruolo simulato (un cliente non ha scelte di vista) */
  if($("simSel"))$("simSel").hidden=!!SIM;
  const b=$("simbar");b.hidden=!SIM;b.innerHTML=SIM?`Stai vedendo l'app come la vede un <b>${esc(RUOLI[SIM])}</b>. I dati sono quelli veri: quello che registri resta a tuo nome. <button id="simX">Torna alla tua vista</button>`:""}
-function simula(r){SIM=r&&r!==ROLE&&(SOTTO[ROLE]||[]).includes(r)?r:null;lsTipo=null;sel=null;edit=false;filt="";cat="";svc="";SUB={};mCat="";mTip="";$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||ROLE;applyRole();tab("A");render();scrollTo(0,0)}
+function simula(r){SIM=r&&r!==ROLE&&(SOTTO[ROLE]||[]).includes(r)?r:null;applySim();lsTipo=null;sel=null;edit=false;filt="";cat="";svc="";SUB={};mCat="";mTip="";$("colL").hidden=false;$("colR").innerHTML="";if($("simSel"))$("simSel").value=SIM||ROLE;applyRole();tab("A");render();scrollTo(0,0)}
 
 /* ---------- avvio ---------- */
 let starting=false;
