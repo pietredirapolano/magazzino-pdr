@@ -107,11 +107,12 @@ const mapArt=r=>({...r,L:num(r.l),H:num(r.h),SP:num(r.sp),g:r.g||{},fotoU:fotoUr
    mattonelle: MATERIALE[-SCELTA]-FORMATO[/SPESSORE mm se diverso dallo standard]-FINITURA
    lavabi, lavelli, piatti doccia: MATERIALE-MODELLO[-VARIANTE]-FINITURA
    mosaici: MATERIALE-DISEGNO+MISURE+POSA-FINITURA (il formato contiene disegno, misure in mm e posa)
-   bordure (torelli, battiscopa, bordo piscina): MATERIALE[-SCELTA]-PEZZO+MISURE-FINITURA (pezzo: BT, BP, BO, BC, BS) */
+   bordure (torelli, battiscopa, bordo piscina): MATERIALE[-SCELTA]-PEZZO+MISURE-FINITURA (pezzo: BT, BP, BO, BC, BS)
+   griglie, canaline, pozzini: MATERIALE-PEZZO+MISURE/SPESSORE mm-FINITURA (pezzo: GL griglia, CN canalina, PZ pozzino; es. PDR067-GL1024/30-RU) */
 const KT=[["finitura","Finiture"],["scelta","Scelte"],["formato","Formati"],["modello","Modelli"],["variante","Varianti"],["disegno","Disegni mosaico"],["posa","Pose mosaico"],["pezzo","Pezzi bordura"],["spessore","Spessori standard"]];
 const CD=t=>COD.filter(c=>c.tipo===t).sort((a,b)=>(a.ord||0)-(b.ord||0)||String(a.sig).localeCompare(String(b.sig),"it",{numeric:true}));
 const cdN=(t,s)=>COD.find(c=>c.tipo===t&&c.sig===s)?.nome||"";
-const fam=t=>/^mattonell/i.test(t||"")?"M":/^(lavab|lavell|piatt)/i.test(t||"")?"L":/^mosaic/i.test(t||"")?"S":/^(torell|battiscop|bordo piscin)/i.test(t||"")?"B":"";
+const fam=t=>/^mattonell/i.test(t||"")?"M":/^(lavab|lavell|piatt)/i.test(t||"")?"L":/^mosaic/i.test(t||"")?"S":/^(torell|battiscop|bordo piscin|grigli)/i.test(t||"")?"B":"";
 const spStd=t=>{const v=COD.find(c=>c.tipo==="spessore"&&c.sig===t)?.nome;return v?+v:null};
 function compCod(f){const F=fam(f.tip);if(!F)return null;const m=String(f.mat||"").replace(/\//g,"+");
  const p=F==="M"?[m,f.scelta,f.formato&&f.formato+(f.spess&&+f.spess!==spStd(f.tip)?"/"+f.spess:""),f.finit]:F==="L"?[m,f.modello,f.variante,f.finit]:F==="B"?[m,f.scelta,f.formato,f.finit]:[m,f.formato,f.finit];
@@ -433,7 +434,7 @@ function codFields(a,F){if(!F)return"";
  if(F==="B"){
   return `<div class="row2"><div><label for="eSel">Variante materiale</label><select id="eSel" data-cc="1">${varOpts(a.mat,a.scelta)}</select></div>
   <div><label for="eFo">Pezzo e misure</label><input id="eFo" data-cc="1" value="${esc(a.formato||"")}" placeholder="es. BO020020, BT0316, BP1324T/30"></div></div>
-  <p class="note" style="margin:4px 0 0">Pezzi: ${esc(CD("pezzo").map(c=>c.sig+" "+c.nome.toLowerCase()).join(", "))}. Torelli e corner: sezione in mm a 3 cifre. Battiscopa e bordo piscina: pollici, /spessore in mm se serve, T se c'è il toro.</p>`}
+  <p class="note" style="margin:4px 0 0">Pezzi: ${esc(CD("pezzo").map(c=>c.sig+" "+c.nome.toLowerCase()).join(", "))}. Torelli e corner: sezione in mm a 3 cifre. Battiscopa e bordo piscina: pollici, /spessore in mm se serve, T se c'è il toro. Griglie, canaline, pozzini: pollici e sempre /spessore in mm (es. GL1024/30).</p>`}
  return `<label for="eFo">Formato mosaico (disegno + misure mm + posa)</label><input id="eFo" data-cc="1" value="${esc(a.formato||"")}" placeholder="es. QU050050S, RE025050B, SP020075, EX048048">
   <p class="note" style="margin:4px 0 0">Disegni: ${esc(CD("disegno").map(c=>c.sig).join(", "))}. Pose: ${esc(CD("posa").map(c=>c.sig+" "+c.nome.toLowerCase()).join(", "))}.</p>`}
 const leggiTip=()=>$("eT")?leggiSel("eT"):"";
