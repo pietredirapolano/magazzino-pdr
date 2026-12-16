@@ -497,7 +497,13 @@ nav button.fuori{display:none!important}
  <div id="gdBody"><p class="note">Caricamento…</p></div></section></main>
 <main id="vE" hidden><section class="card"><h2 style="font-size:22px">Esporta la situazione attuale</h2>
  <p>File Excel già formattati: intestazione, colonne con il nome dell'articolo, righe alternate, filtri automatici su ogni colonna e prima riga bloccata. Il file giacenze contiene tre fogli: giacenze (totali, poi una colonna per ogni zona occupata), impegnative aperte e merce in arrivo.</p>
- <button class="go" id="exp" style="max-width:360px">Scarica Excel giacenze</button><button class="go alt" id="expR" style="max-width:360px" hidden>Scarica Excel riordino</button><button class="go alt" id="expM" style="max-width:360px" hidden>Scarica Excel movimenti</button><button class="go alt" id="expT" style="max-width:360px">Scarica Excel materiali e fornitori</button><p class="note" id="expN"></p></section></main>
+ <button class="go" id="exp" style="max-width:360px">Scarica Excel giacenze</button><button class="go alt" id="expR" style="max-width:360px" hidden>Scarica Excel riordino</button><button class="go alt" id="expM" style="max-width:360px" hidden>Scarica Excel movimenti</button><button class="go alt" id="expT" style="max-width:360px">Scarica Excel materiali e fornitori</button><p class="note" id="expN"></p></section>
+ <section class="card" id="impC" style="margin-top:14px"><h2 style="font-size:22px">Stampa articoli impegnati</h2>
+ <p>Lista delle impegnative aperte su A4, pronta da stampare o salvare in PDF dalla finestra di stampa.</p>
+ <div class="row2"><div><label for="impG">Raggruppa per</label><select id="impG"><option value="conf">Conferma d'ordine (cliente)</option><option value="art">Articolo</option></select></div>
+ <div><label for="impV">Venditore / agente</label><select id="impV"></select></div></div>
+ <label style="font-weight:400"><input type="checkbox" id="impP" style="width:auto;margin-right:6px">Solo quelli ancora da preparare</label>
+ <button class="go" id="impS" style="max-width:360px;margin-top:10px">Stampa lista impegnati</button><p class="note" id="impN"></p></section></main>
 <div id="lb" hidden><img alt=""></div>
 <button id="fabScan" class="fab" hidden aria-label="Scansiona un'etichetta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg><span>Scansiona</span></button>
 <div id="scan" class="scan" hidden role="dialog" aria-modal="true" aria-labelledby="scanT"><div class="scanbox">
@@ -510,5 +516,5 @@ nav button.fuori{display:none!important}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=ean1"></script>
+<script src="app.js?v=imp1"></script>
 </body></html>
