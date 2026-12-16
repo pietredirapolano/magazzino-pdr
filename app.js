@@ -326,7 +326,7 @@ function sub(){const el=$("sub");if(!isTip()){el.hidden=true;el.innerHTML="";ret
   return `<div><label for="sf_${k}">${lab}</label><select id="sf_${k}" data-sf="${k}" class="${SUB[k]!=null?"on":""}"><option value="">Tutti</option>${vals.map(v=>`<option value="${esc(v)}" ${v===SUB[k]?"selected":""}>${esc(txt(v))} (${cnt.get(v)||0})</option>`).join("")}</select></div>`}).join("")
   +(Object.values(SUB).some(v=>v!=null)?`<button class="sm rs" id="sfR">Azzera filtri</button>`:"")}
 function list(){const qq=$("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
- const r=ARTS.filter(a=>baseTip(a)&&(!isTip()||passSub(a))&&qq.every(w=>[a.n,a.mat,matOf(a.mat)?.nome,a.cod,a.cod_sito,a.lotto,a.sc,a.fin,a.tip,form(a),...dove(a).map(x=>x[0])].join(" ").toLowerCase().includes(w)));
+ const r=ARTS.filter(a=>baseTip(a)&&(!isTip()||passSub(a))&&qq.every(w=>[a.n,a.mat,matOf(a.mat)?.nome,a.cod,a.cod_sito,...(a.ean||[]),a.lotto,a.sc,a.fin,a.tip,form(a),...dove(a).map(x=>x[0])].join(" ").toLowerCase().includes(w)));
  const r2=ordina(r);
  $("cnt").textContent=r.length+" articoli";
  $("expR2").hidden=!(P.staff()&&(svc==="!rio"||svc==="!min"));
@@ -368,7 +368,7 @@ async function sitoAggiorna(b){b.disabled=true;const t0=b.textContent;b.textCont
 function scheda(a){const m=matOf(a.mat);
  const up=P.staff()?`<div class="fotobtn"><label class="sm fb" title="Scatta una foto con la fotocamera">📷 Scatta<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="sm fb" title="Carica una foto dal dispositivo">🖼 Da file<input type="file" accept="image/*" hidden data-up></label>${a.foto&&P.adm()?`<button class="sm rm" id="fotoX">Rimuovi foto</button>`:""}</div><div id="fotoBox"></div>`:"";
  return `<div class="sch"><div class="schtop"><div class="ph" id="ph">${a.foto?`<img src="${esc(a.fotoU)}" alt="Foto di ${esc(a.n)}" id="phI">`:`<span>Nessuna foto</span>`}</div>${up}</div>
- <div class="schinfo">${prezziH(a)}${problemi(a).length?`<div class="kobox"><b>Da sistemare</b><ul>${problemi(a).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}<dl class="fl"><dt>Codice</dt><dd>${a.cod?`<span class="codbox">${esc(a.cod).replace(/-/g,"-<wbr>")}</span>`:miss}${a.cod_sito&&a.cod_sito!==a.cod?`<br><small class="csito">codice sito / precedente: ${esc(a.cod_sito)}</small>`:""}</dd><dt>Dimensioni</dt><dd>${dimH(a)||miss}</dd>${(()=>{const w=pesoA(a);return w?`<dt>Peso</dt><dd>${w.pz!=null?`<b>${kg(w.pz)} kg</b> al pezzo · `:""}${kg(w.m2)} kg/m² <small class="note">circa${a.tip&&/^mosaic/i.test(a.tip)?", fughe comprese":""}</small></dd>`:""})()}${(()=>{const pm=m2Pacco(a),L=(Array.isArray(a.imb)?a.imb:[]).filter(lv=>!(pm!=null&&lv.tipo==="pacco"&&Math.abs((imbQ(a,lv)??-1)-pm)<0.01)).map(lv=>imbTxt(a,lv)).filter(Boolean),ch=P.staff()?colliH(a):"";return (L.length||pm?`<dt>Imballo standard</dt><dd class="imbdd">${pm!=null?`Pacco: ${a.comp.map(([n,l,h])=>`${fmt(+n)} pz ${fmt(+l)}×${fmt(+h)}`).join(" + ")} = ${fmt(Math.round(pm*1000)/1000)} m²${pesoA(a)?` · ${kg(pm*pesoA(a).m2)} kg`:""}${L.length?"<br>":""}`:""}${L.join("<br>")}</dd>`:"")+(ch?`<dt>Nei colli</dt><dd>${ch}</dd>`:"")})()}
+ <div class="schinfo">${prezziH(a)}${problemi(a).length?`<div class="kobox"><b>Da sistemare</b><ul>${problemi(a).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}<dl class="fl"><dt>Codice</dt><dd>${a.cod?`<span class="codbox">${esc(a.cod).replace(/-/g,"-<wbr>")}</span>`:miss}${a.cod_sito&&a.cod_sito!==a.cod?`<br><small class="csito">codice sito / precedente: ${esc(a.cod_sito)}</small>`:""}</dd>${(a.ean||[]).length||P.staff()?`<dt>Codice a barre</dt><dd>${(a.ean||[]).map(e=>`<span class="codbox">${esc(e)}</span>`).join(" ")}${P.staff()?` <button class="sm" id="eanAdd" title="Scansiona il codice a barre della scatola per associarlo">+ Codice a barre</button>`:""}</dd>`:""}<dt>Dimensioni</dt><dd>${dimH(a)||miss}</dd>${(()=>{const w=pesoA(a);return w?`<dt>Peso</dt><dd>${w.pz!=null?`<b>${kg(w.pz)} kg</b> al pezzo · `:""}${kg(w.m2)} kg/m² <small class="note">circa${a.tip&&/^mosaic/i.test(a.tip)?", fughe comprese":""}</small></dd>`:""})()}${(()=>{const pm=m2Pacco(a),L=(Array.isArray(a.imb)?a.imb:[]).filter(lv=>!(pm!=null&&lv.tipo==="pacco"&&Math.abs((imbQ(a,lv)??-1)-pm)<0.01)).map(lv=>imbTxt(a,lv)).filter(Boolean),ch=P.staff()?colliH(a):"";return (L.length||pm?`<dt>Imballo standard</dt><dd class="imbdd">${pm!=null?`Pacco: ${a.comp.map(([n,l,h])=>`${fmt(+n)} pz ${fmt(+l)}×${fmt(+h)}`).join(" + ")} = ${fmt(Math.round(pm*1000)/1000)} m²${pesoA(a)?` · ${kg(pm*pesoA(a).m2)} kg`:""}${L.length?"<br>":""}`:""}${L.join("<br>")}</dd>`:"")+(ch?`<dt>Nei colli</dt><dd>${ch}</dd>`:"")})()}
  ${a.mat||catOf(a.tip)!=="acc"?`<dt>Materiale</dt><dd>${a.mat?`<button class="matlink" data-gomat="${esc(a.mat)}">${esc(a.mat)}${m?.nome?` <span>${esc(m.nome)}</span>`:""} →</button>`:miss}</dd>`:""}${a.fin||a.finit||catOf(a.tip)!=="acc"?`<dt>Finitura</dt><dd>${a.fin?esc(a.fin)+(a.finit?` (${esc(a.finit)})`:""):a.finit?esc(a.finit):miss}</dd>`:""}
  ${kitRows(a)}${codRows(a)}
  ${a.verifica&&P.staff()&&!P.adm()?`<dt>Da controllare</dt><dd class="err">${esc(a.verifica)}</dd>`:""}${a.lotto&&P.staff()?`<dt>Lotto</dt><dd>${esc(a.lotto)}</dd>`:""}${a.rif_forn&&P.staff()?`<dt>Rif. fornitore</dt><dd>${esc(a.rif_forn)}</dd>`:""}${a.sc&&P.staff()?`<dt>Annotazione vecchia</dt><dd>${esc(a.sc)}</dd>`:""}<dt>Tipologia</dt><dd>${esc(a.tip||"—")}</dd><dt>UM</dt><dd>${esc(a.um||"—")}</dd>${P.staff()?`<dt>Scorta minima</dt><dd>${minA(a)>0?`${fmt(minA(a))} ${esc(umL(a.um))}${riord(a)>0?` <span class="rio">sotto scorta: riordinare ${fmt(riord(a))}</span>`:sotto(a)?` <span class="rio ok">sotto scorta, già ordinato</span>`:""}`:'<span class="miss">non impostata</span>'}</dd>`:""}</dl>
@@ -401,6 +401,7 @@ function editForm(a,cl){const nu=!a||!!cl;a=a||{um:"PZ"};const v=x=>x==null?"":e
  <label for="eN">Nome articolo</label><input id="eN" value="${esc(a.n||"")}" required>
  <div class="row2"><div>${tipSel(a.tip||"")}</div>
  <div><label for="eCs">Codice sito / precedente</label><input id="eCs" value="${esc(a.cod_sito||"")}" placeholder="es. VA052CH"></div></div>
+ ${cl?"":`<label for="eEan">Codici a barre (EAN), separati da virgola</label><input id="eEan" value="${esc((a.ean||[]).join(", "))}" placeholder="es. 8019952149998" inputmode="text" autocomplete="off">`}
  <label>Dimensioni</label><div class="row3"><input id="eL" inputmode="decimal" placeholder="L" aria-label="Lunghezza" value="${v(a.L)}"><input id="eH" inputmode="decimal" placeholder="H" aria-label="Altezza" value="${v(a.H)}"><input id="eS" inputmode="decimal" placeholder="SP" aria-label="Spessore" value="${v(a.SP)}"></div>
  <label for="eM">Materiale</label><select id="eM"><option value="">— nessuno —</option>${MATS.map(m=>`<option value="${esc(m.cod)}" ${m.cod===a.mat?"selected":""}>${esc(m.cod)}${m.nome?" — "+esc(m.nome):""}</option>`).join("")}<option value="__new">+ Nuovo materiale…</option></select>
  <div class="newm" id="nm" hidden><div class="row2"><div><label for="nmC" style="margin-top:0">Codice nuovo materiale</label><input id="nmC" placeholder="es. PDR151"></div><div><label for="nmN" style="margin-top:0">Nome</label><input id="nmN" placeholder="es. Travertino Silver"></div></div><p class="note" style="margin:6px 0 0">Verrà aggiunto all'elenco materiali con il tuo nome.</p></div>
@@ -457,7 +458,7 @@ const pN=x=>{const s=x.replace(/\s/g,"").replace(",",".");return s===""?null:(is
 async function saveEdit(){if(!P.staff())return;const a=sel==="__new"?null:ARTS.find(x=>x.id===sel);const E=$("eE");E.textContent="";
  const k=leggiCod(),F=fam(k.tip);
  const f={n:$("eN").value.trim(),cod:$("eC").value.trim(),tip:leggiSel("eT"),l:pN($("eL").value),h:pN($("eH").value),sp:pN($("eS").value),mat:$("eM").value,fin:F?(k.finit?cdN("finitura",k.finit)||k.finit:null):leggiSel("eF"),um:$("eU").value,sc:$("eSc").value.trim(),link:normLink($("eLk").value),minimo:pN($("eMin").value),
-  cod_sito:$("eCs").value.trim(),lotto:$("eLo").value.trim(),rif_forn:$("eRf").value.trim(),verifica:$("eVe")?$("eVe").value.trim():undefined,scelta:k.scelta,formato:k.formato,spess:k.spess,finit:k.finit,modello:k.modello,variante:k.variante};
+  cod_sito:$("eCs").value.trim(),...($("eEan")?{ean:$("eEan").value.split(/[,;\n]+/).map(eanNorm).filter(Boolean)}:{}),lotto:$("eLo").value.trim(),rif_forn:$("eRf").value.trim(),verifica:$("eVe")?$("eVe").value.trim():undefined,scelta:k.scelta,formato:k.formato,spess:k.spess,finit:k.finit,modello:k.modello,variante:k.variante};
  if(F&&!f.cod)f.cod=compCod({...k,mat:f.mat==="__new"?k.mat:f.mat})||"";
  if(!f.n){E.textContent="Il nome è obbligatorio.";return}
  if([f.l,f.h,f.sp].some(Number.isNaN)){E.textContent="Le dimensioni devono essere numeri (es. 30,5).";return}
@@ -1519,14 +1520,29 @@ $("eGrid").addEventListener("click",e=>{const b=e.target.closest("[data-es]");if
 for(const id of["eCx","eCy"])$(id).addEventListener("change",()=>{const n=v=>{const x=parseFloat(String(v).replace(",","."));return isNaN(x)?0:Math.max(-10,Math.min(10,x))};lsSet("pdr.cal",{x:n($("eCx").value),y:n($("eCy").value)});toast("Spostamento salvato su questo dispositivo")});
 $("ePdf").onclick=()=>ePdf(false);$("eProva").onclick=()=>ePdf(true);
 
-/* ---------- scansione QR con la fotocamera ---------- */
+/* ---------- scansione QR e codici a barre con la fotocamera ---------- */
 let SC=null; // {stream,timer,cb,last,lastT}
+const F_BARRE=["ean_13","ean_8","upc_a","upc_e","code_128","code_39","itf"];
+/* lettore di codici a barre per i telefoni senza BarcodeDetector (es. iPhone) */
+function zxLettore(){const Z=window.ZXing;if(!Z)return null;const B=Z.BarcodeFormat,h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[B.EAN_13,B.EAN_8,B.UPC_A,B.UPC_E,B.CODE_128,B.CODE_39,B.ITF]);h.set(Z.DecodeHintType.TRY_HARDER,true);const r=new Z.MultiFormatReader();r.setHints(h);
+ return(d,w,hh)=>{const l=new Uint8ClampedArray(w*hh);for(let i=0,j=0;i<l.length;i++,j+=4)l[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;try{return r.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.RGBLuminanceSource(l,w,hh)))).getText()}catch{return null}}}
+/* EAN-8, UPC-A (12), EAN-13, GTIN-14: cifra di controllo giusta? */
+function eanOk(t){if(!/^(\d{8}|\d{12,14})$/.test(t))return false;const d=[...t].map(Number),c=d.pop();let s=0;d.reverse().forEach((x,i)=>{s+=x*(i%2===0?3:1)});return(10-s%10)%10===c}
+const eanNorm=t=>String(t||"").toUpperCase().replace(/\s+/g,"");
+/* articolo con quel codice a barre (un UPC-A da 12 cifre vale anche come EAN-13 con lo 0 davanti) */
+function artDaEan(t){const u=eanNorm(t);if(!u)return null;const alt=/^\d{12}$/.test(u)?"0"+u:/^0\d{12}$/.test(u)?u.slice(1):null;return ARTS.find(a=>(a.ean||[]).some(e=>e===u||e===alt))||null}
+async function eanAggiungi(a,e){if(!P.staff())throw new Error("Solo gli utenti PDR possono associare i codici a barre");const{error}=await sb.from("articoli").update({ean:[...(a.ean||[]),eanNorm(e)]}).eq("id",a.id);if(error)throw error;await loadAll()}
+function eanScan(a){scanApri((c,txt)=>{const e=eanNorm(c?.ean||c?.t||txt);
+  if(c?.k==="art"&&c.ean){if(c.id===a.id){scanMsg("Questo codice è già associato all'articolo");return true}const o=ARTS.find(x=>x.id===c.id);scanMsg(`Il codice ${e} è già associato a ${o?.cod||o?.n||"un altro articolo"}`,false);return true}
+  if(!c||!["ean","?"].includes(c.k)||!/^[0-9A-Z.\-/]{4,40}$/.test(e)){scanMsg("Inquadra il codice a barre della scatola",false);return true}
+  (async()=>{try{await eanAggiungi(a,e);scanChiudi();toast(`Codice a barre ${e} associato`);detail()}catch(er){scanMsg(errMsg(er),false)}})();return true},"Scansiona il codice a barre di "+(a.cod||a.n))}
 function leggiCodice(txt){const t=String(txt||"").trim();if(!t)return null;
  const h=t.indexOf("#/");if(h>=0){const [path]=t.slice(h+2).split("?");const p=path.split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
   if(p[0]==="articoli"&&p[1])return{k:"art",id:p[1]};if(p[0]==="zone"&&p[1])return{k:"zona",cod:p[1]};if((p[0]==="casse"||p[0]==="colli")&&p[1])return{k:"cassa",n:p[1].padStart(4,"0")};if(p[0]==="imp"&&p[1])return{k:"imp",n:p[1]};
   return{k:"link",hash:"#/"+t.slice(h+2)}}
  const m=t.match(/[?&]a=([^&#]+)/);if(m)return{k:"art",id:decodeURIComponent(m[1])};
  const u=t.toUpperCase().replace(/\s+/g," ");
+ const ea=artDaEan(u);if(ea)return{k:"art",id:ea.id,ean:eanNorm(u)};if(eanOk(eanNorm(u)))return{k:"ean",t:eanNorm(u)};
  const cm=u.match(/^(?:(?:CASSA|COLLO|PALLET|LEGACCIO|PACCO|SCATOLA)\s*|C)?(\d{1,6})$/);if(cm)return{k:"cassa",n:cm[1].padStart(4,"0")};
  const a=ARTS.find(x=>String(x.cod||"").toUpperCase()===u)||ARTS.find(x=>String(x.cod_sito||"").toUpperCase()===u);if(a)return{k:"art",id:a.id};
  const z=POS.find(([k,l])=>k===u.replace(/[ #-]/g,"_")||String(l).toUpperCase()===u);if(z)return{k:"zona",cod:z[0]};
@@ -1537,16 +1553,21 @@ function apriCodice(c){if(!c)return;
  else if(c.k==="zona"){if(PL[c.cod]==null){toast("Zona "+c.cod+" non trovata");return}location.hash="#/zone/"+encodeURIComponent(c.cod)}
  else if(c.k==="cassa"){if(PL[cassaCod(c.n)]==null){if(P.staff()){nuovoCollo(String(+c.n));toast("Collo "+c.n+" nuovo: scegli tipo e posizione")}else toast("Il collo "+c.n+" non è ancora registrato");return}location.hash="#/zone/"+cassaCod(c.n)}
  else if(c.k==="link")location.hash=c.hash;
+ else if(c.k==="ean")toast(`Codice a barre ${c.t} non associato a nessun articolo${P.staff()?": apri la scheda dell'articolo e tocca «+ Codice a barre»":""}`);
  else toast("Codice non riconosciuto: "+c.t)}
-async function scanApri(cb,titolo){const o=$("scan");o.hidden=false;$("scanT").textContent=titolo||"Inquadra il QR";$("scanM").value="";$("scanR").textContent="";$("scanE").textContent="";
+async function scanApri(cb,titolo){const o=$("scan");o.hidden=false;$("scanT").textContent=titolo||"Inquadra il QR o il codice a barre";$("scanM").value="";$("scanR").textContent="";$("scanE").textContent="";
  SC={cb:cb||(c=>{apriCodice(c);return false}),last:"",lastT:0};
  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
   if(!SC){st.getTracks().forEach(t=>t.stop());return}SC.stream=st;const v=$("scanV");v.srcObject=st;await v.play();
-  let det=null;if("BarcodeDetector" in window){try{if((await BarcodeDetector.getSupportedFormats()).includes("qr_code"))det=new BarcodeDetector({formats:["qr_code"]})}catch{}}
+  let det=null,lin=false,zx=null,turno=0;if("BarcodeDetector" in window){try{const sup=await BarcodeDetector.getSupportedFormats();if(sup.includes("qr_code")){const fm=["qr_code",...F_BARRE.filter(f=>sup.includes(f))];det=new BarcodeDetector({formats:fm});lin=fm.includes("ean_13")}}catch{}}
   if(!det)await carica("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js");
+  if(!lin){try{await carica("https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js");zx=zxLettore()}catch{}}
   const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
-  const giro=async()=>{if(!SC||!SC.stream)return;let txt=null;
-   try{if(det){const r=await det.detect(v);txt=r[0]?.rawValue||null}else if(v.videoWidth){const w=Math.min(800,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);cv.width=w;cv.height=h;cx.drawImage(v,0,0,w,h);const r=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:"dontInvert"});txt=r?.data||null}}catch{}
+  const giro=async()=>{if(!SC||!SC.stream)return;let txt=null;turno++;
+   try{if(det){const r=await det.detect(v);txt=r[0]?.rawValue||null}
+    if(!txt&&v.videoWidth&&(!det||(zx&&turno%2===0))){const w=Math.min(800,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);cv.width=w;cv.height=h;cx.drawImage(v,0,0,w,h);const img=cx.getImageData(0,0,w,h);
+     if(!det){const r=jsQR(img.data,w,h,{inversionAttempts:"dontInvert"});txt=r?.data||null}
+     if(!txt&&zx&&(det||turno%2===0))txt=zx(img.data,w,h)}}catch{}
    if(txt&&!(txt===SC.last&&Date.now()-SC.lastT<2500)){SC.last=txt;SC.lastT=Date.now();scanEsito(txt)}
    if(SC&&SC.stream)SC.timer=setTimeout(giro,det?120:200)};giro()}
  catch(e){$("scanE").textContent=(e&&e.name==="NotAllowedError")?"La fotocamera non è permessa: consentila dalle impostazioni del browser, oppure scrivi il codice qui sotto.":"Fotocamera non disponibile ("+errMsg(e)+"). Puoi scrivere il codice qui sotto."}}
@@ -1689,6 +1710,7 @@ function iScanCb(c){if(!c)return true;
   if(modoConta(a)==="singolo"){(async()=>{try{const id=await irpc("op_conta_riga",{p_zona:iZona,p_pos:pos,p_art:a.id,p_q:pzToQ(a,1),p_pz:1});CRIGHE.push({id,zona:iZona,pos,art:a.id,q:pzToQ(a,1),pz:1,chi:MYNAME});
    const tot=contati(iZona).get(a.id+"|"+pos)?.q||0;scanMsg(`${a.n} +1 · contati ${fmt(tot)} ${umL(a.um)}`);izona()}catch(e){scanMsg(errMsg(e),false)}})();return true}
   iFormApri(a,pos);return false}
+ if(c.k==="ean"){if(!P.staff()){scanMsg("Codice a barre "+c.t+" non associato a nessun articolo",false);return true}iEan=c.t;iCerca();return false}
  scanMsg("Codice non riconosciuto",false);return true}
 /* chiusura */
 function iChiudiDraw(){const R=righeZona(iZona),ug=R.filter(r=>r.righe.length&&r6(r.cnt)===r6(r.att)),df=R.filter(r=>r.righe.length&&r6(r.cnt)!==r6(r.att)),nt=R.filter(r=>!r.righe.length&&r.att>0);
@@ -1725,14 +1747,17 @@ $("iR").addEventListener("click",async e=>{const t=e.target;let b;
  if(b=t.closest("[data-io]")){iOpen=iOpen===b.dataset.io?null:b.dataset.io;izona();return}
  if(b=t.closest("[data-iadd]")){const [id,pos]=b.dataset.iadd.split("|");const a=ARTS.find(x=>x.id===id);if(a)iFormApri(a,pos);return}
  if(b=t.closest("[data-idel]")){try{await irpc("op_conta_togli",{p_id:+b.dataset.idel});CRIGHE=CRIGHE.filter(r=>r.id!=b.dataset.idel);izona()}catch(er){toast(errMsg(er))}return}
- if(b=t.closest("[data-isel]")){const a=ARTS.find(x=>x.id===b.dataset.isel);if(a)iFormApri(a,iCassa||iZona);return}
- if(t.closest("#fOk")){iFormOk(false);return}if(t.closest("#fPiena")){iFormOk(true);return}if(t.closest("[data-fstd]")){iFormStd(t.closest("[data-fstd]"));return}if(t.closest("#fNo")){iForm=null;izona();return}
+ if(b=t.closest("[data-isel]")){const a=ARTS.find(x=>x.id===b.dataset.isel);if(!a)return;
+  if(iEan){const e=iEan;iEan=null;try{await eanAggiungi(a,e);toast(`Codice a barre ${e} associato a ${a.cod||a.n}`)}catch(er){toast(errMsg(er))}}
+  const a2=ARTS.find(x=>x.id===b.dataset.isel)||a;iFormApri(a2,iCassa||iZona);return}
+ if(t.closest("#fOk")){iFormOk(false);return}if(t.closest("#fPiena")){iFormOk(true);return}if(t.closest("[data-fstd]")){iFormStd(t.closest("[data-fstd]"));return}if(t.closest("#fNo")){iForm=null;iEan=null;izona();return}
  if(t.closest("#iChiudi")){iForm=null;iChiudi=true;izona();$("iBox").scrollIntoView({behavior:"smooth",block:"center"});return}
  if(t.closest("#cNo")){iChiudi=false;izona();return}if(t.closest("#cOk")){iChiudiOk();return}
  if(t.closest("#cAnn")){if(!confirmBox("cAnn","Annullare la conta? Le scansioni fatte si perdono e le giacenze restano come prima."))return;try{await irpc("op_conta_annulla",{p_zona:iZona});iChiudi=false;await loadAll()}catch(er){toast(errMsg(er))}return}});
 $("iR").addEventListener("input",e=>{if(e.target.closest(".ibox"))iFormCalc();if(e.target.id==="iQ")iCercaList()});
-function iCerca(){iForm=null;iChiudi=false;$("iBox").innerHTML=`<div class="ibox"><label for="iQ">Cerca l'articolo da aggiungere${iCassa?" alla "+esc(nomeP(iCassa)):""}</label><input id="iQ" type="search" autocomplete="off" placeholder="nome o codice"><ul class="elist" id="iQL"></ul><button class="go alt" id="fNo">Annulla</button></div>`;$("iQ").focus()}
-function iCercaList(){const qq=$("iQ").value.trim().toLowerCase().split(/\s+/).filter(Boolean);const L=qq.length?ARTS.filter(a=>qq.every(w=>[a.n,a.cod,a.cod_sito,a.mat].join(" ").toLowerCase().includes(w))).slice(0,40):[];
+let iEan=null;
+function iCerca(){iForm=null;iChiudi=false;$("iBox").innerHTML=`<div class="ibox">${iEan?`<p class="note" style="margin:0 0 6px"><b>Codice a barre ${esc(iEan)}</b> non ancora associato. Scegli l'articolo: il codice resta associato e la prossima volta basta scansionarlo.</p>`:""}<label for="iQ">Cerca l'articolo da aggiungere${iCassa?" alla "+esc(nomeP(iCassa)):""}</label><input id="iQ" type="search" autocomplete="off" placeholder="nome o codice"><ul class="elist" id="iQL"></ul><button class="go alt" id="fNo">Annulla</button></div>`;$("iQ").focus()}
+function iCercaList(){const qq=$("iQ").value.trim().toLowerCase().split(/\s+/).filter(Boolean);const L=qq.length?ARTS.filter(a=>qq.every(w=>[a.n,a.cod,a.cod_sito,a.mat,...(a.ean||[])].join(" ").toLowerCase().includes(w))).slice(0,40):[];
  $("iQL").innerHTML=L.map(a=>`<li><button data-isel="${esc(a.id)}">${esc(a.cod||"—")} <span class="note">${esc(a.n)}</span></button></li>`).join("")}
 let cbArm=null;function confirmBox(id,msg){if(cbArm===id){cbArm=null;return true}cbArm=id;toast(msg+" Tocca di nuovo per confermare.");setTimeout(()=>{if(cbArm===id)cbArm=null},4000);return false}
 
@@ -1788,6 +1813,7 @@ $("colR").addEventListener("click",e=>{const t=e.target;
  if(t.closest("#delB")){eliminaArt();return}
  if(t.closest("#kitB")){kitEdit(ARTS.find(x=>x.id===sel));return}
  const ga=t.closest("[data-goart]");if(ga){if(ARTS.some(x=>x.id===ga.dataset.goart)){posSel="";apri(ga.dataset.goart)}return}
+ if(t.closest("#eanAdd")){const a=ARTS.find(x=>x.id===sel);if(a)eanScan(a);return}
  if(t.closest("#fotoX")){rimuoviFoto();return}
  if(t.closest("#fotoNo")){$("fotoBox").innerHTML="";return}
  if(t.closest("#fotoOk")){rimuoviFotoOk();return}
