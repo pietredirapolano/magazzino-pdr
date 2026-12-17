@@ -385,6 +385,14 @@ nav button.fuori{display:none!important}
 .imbbox{border:1px dashed var(--trav);border-radius:6px;padding:10px 12px;margin:12px 0}.imbr{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;margin:4px 0}.imbg{padding:4px 0 6px;border-bottom:1px dotted var(--line)}.imbg:last-of-type{border-bottom:0}.imbr2{display:grid;grid-template-columns:1.4fr 1fr;gap:6px}.imbr2 input,.imbr2 select{font-size:13px;min-height:34px}
 .pill.ok{background:light-dark(#e3f1e5,#1e3323);color:light-dark(#24692F,#8fd19a)}
 @media(pointer:coarse){button.sm,label.sm{min-height:42px}#sez+nav button{min-height:44px}}
+#scan[popover]{width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;color:inherit;overflow:auto}
+.selscan{display:flex;gap:8px;align-items:center}.selscan select{flex:1;min-width:0}.selscan .sm{flex:none}
+.efs{border-top:1px solid var(--line);margin-top:16px}.efs>summary{cursor:pointer;padding:12px 0 4px;font:700 12px Roboto,sans-serif;letter-spacing:1.5px;text-transform:uppercase;min-height:40px}
+.sm.appr{background:#2e6b45;border-color:#2e6b45;color:#fff;white-space:nowrap;flex-basis:100%}
+.uact{flex-wrap:wrap}
+.aiuto{position:fixed;left:14px;bottom:16px;z-index:20;width:40px;height:40px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 18px Roboto,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer}
+@media(max-width:700px){body.consez .aiuto{bottom:calc(78px + env(safe-area-inset-bottom))}}
+@media print{.aiuto{display:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header>
  <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div><div class="kp" id="kp"><span>Collegamento in corso…</span></div></div>
@@ -509,7 +517,7 @@ nav button.fuori{display:none!important}
  <button class="go" id="impS" style="max-width:360px;margin-top:10px">Stampa lista impegnati</button><p class="note" id="impN"></p></section></main>
 <div id="lb" hidden><img alt=""></div>
 <button id="fabScan" class="fab" hidden aria-label="Scansiona un'etichetta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg><span>Scansiona</span></button>
-<div id="scan" class="scan" hidden role="dialog" aria-modal="true" aria-labelledby="scanT"><div class="scanbox">
+<div id="scan" class="scan" hidden popover="manual" role="dialog" aria-modal="true" aria-labelledby="scanT"><div class="scanbox">
  <div class="scanhd"><b id="scanT">Inquadra il QR</b><button class="sm" id="scanX">Chiudi</button></div>
  <div class="scanvid"><video id="scanV" playsinline muted></video><i></i></div>
  <p id="scanR" class="scok"></p><p id="scanE" class="err"></p>
@@ -519,5 +527,5 @@ nav button.fuori{display:none!important}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=ux1"></script>
+<script src="app.js?v=ux2"></script>
 </body></html>

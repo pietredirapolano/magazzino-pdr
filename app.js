@@ -399,6 +399,7 @@ function editForm(a,cl){const nu=!a||!!cl;a=a||{um:"PZ"};const v=x=>x==null?"":e
  const fins=[...new Set([...FINITURE,...ARTS.map(x=>x.fin)].filter(Boolean))].sort((x,y)=>x.localeCompare(y,"it")),tips=[...new Set(ARTS.map(x=>x.tip).filter(Boolean))].sort();
  return `<div class="card"><button class="sm back" id="bk">← Elenco</button><h2 style="font-size:22px">${cl?"Duplica articolo":nu?"Nuovo articolo":"Modifica scheda"}</h2>${cl?`<p class="note dupnote" style="margin:4px 0 0">Copia di <b>${esc(cl.srcN||"")}</b>. Cambia materiale, finitura o formato: il codice si ricompone da solo. Non si copiano foto, giacenze, prezzi, codice sito, lotto e collegamento al sito; i fornitori sì.</p>`:nu?"":`<p class="note" style="margin:4px 0 0">${esc(a.n)}</p>`}
  <form id="ef">
+ <details class="efs" open><summary>Identità e codice</summary>
  <label for="eN">Nome articolo</label><input id="eN" value="${esc(a.n||"")}" required>
  <div class="row2"><div>${tipSel(a.tip||"")}</div>
  <div><label for="eCs">Codice sito / precedente</label><input id="eCs" value="${esc(a.cod_sito||"")}" placeholder="es. VA052CH"></div></div>
@@ -409,21 +410,28 @@ function editForm(a,cl){const nu=!a||!!cl;a=a||{um:"PZ"};const v=x=>x==null?"":e
  <div id="eCod">${codFields(a,fam(a.tip))}</div>
  <div class="row2"><div id="eFw">${finField(a,fam(a.tip),fins)}</div>
  <div><label for="eU">Unità di misura</label><select id="eU">${[...new Set([...UMS,a.um].filter(Boolean))].map(u=>`<option ${u===a.um?"selected":""}>${esc(u)}</option>`).join("")}</select></div></div>
- <div class="row2"><div><label for="eMin">Scorta minima (facoltativa)</label><input id="eMin" inputmode="decimal" placeholder="es. 10" value="${v(a.minimo)}"></div><div><p class="note" style="margin:30px 0 0">Sotto questa quantità disponibile l'articolo va riordinato.</p></div></div>
  <label for="eC">Codice</label><input id="eC" value="${esc(a.cod||"")}" placeholder="si compone dai campi della codifica" data-man="${a.cod&&a.cod!==compCod(a)?1:""}"><p class="note" id="eCn" style="margin:4px 0 0"></p>
+ </details>
+ <details class="efs" open><summary>${P.adm()?"Prezzi":"Listino e visibilità"}</summary>
  ${P.adm()?`${a&&a.is_kit?`<p class="note" style="margin:0 0 10px"><b>Prezzi del kit:</b> sono la somma dei componenti${a.prezzo_listino!=null?` (listino ${esc(eur(a.prezzo_listino))} +iva, shop ${esc(eur(a.prezzo_shop))} IVA inclusa)`:" (manca il prezzo di qualche componente)"}. Per cambiarli modifica i prezzi dei componenti.</p>`:`<div class="row2"><div><label for="eLi">Prezzo listino (€, IVA esclusa)</label><input id="eLi" inputmode="decimal" placeholder="vuoto = ricavato dal prezzo shop" value="${v(a.listino_man)}"></div><div><label for="eSh">Prezzo shop del portale (€, IVA inclusa)</label><input id="eSh" inputmode="decimal" placeholder="vuoto = prezzo del sito" value="${v(a.shop_man)}"></div></div>
  <p class="note" style="margin:-4px 0 10px">Il prezzo shop del portale vale al posto di quello del sito: se sono diversi, l'articolo compare tra le cose da sistemare finché non aggiorni il sito${a.prezzo_sito!=null?` (oggi sul sito: ${esc(eur(a.prezzo_sito))})`:""}.</p>
  <div class="row2"><div><label for="eMp">Prezzo shop manuale (€, IVA inclusa)</label><input id="eMp" inputmode="decimal" placeholder="es. 450" value="${v(a.prezzo_man)}"></div><div><p class="note" style="margin:30px 0 0">${a.wc_id&&a.prezzo_shop!=null&&!a.solo_negozio?`Il sito ha già il prezzo (${esc(eur(a.prezzo_shop))}): conta quello. Il manuale vale solo se il sito non ce l'ha.`:"Per articoli senza prezzo sul sito: comparirà «Disponibile solo in negozio, non online». Rivenditore e progettista si calcolano da qui."}</p></div></div>`}
  ${nu||catOf(a.tip)==="pav"?`<div class="row2"><div><label for="eSg">Prezzo suggerito (€, pavimenti e rivestimenti)</label><input id="eSg" inputmode="decimal" placeholder="vuoto = non compare" value="${v(a&&a.prezzo_sugg)}"></div><div><p class="note" style="margin:30px 0 0">Lo vedono amministratore, utenti PDR, agenti e rivenditori. Mai progettisti, imprese e clienti.</p></div></div>`:""}
+ </details>
+ <details class="efs" open><summary>Listino e visibilità</summary>
  <div class="lsflag"><b>Listino pavimenti e rivestimenti</b><label class="chk"><input type="checkbox" id="eIl" ${!a||a.in_listino!==false?"checked":""}> In listino</label><label class="chk"><input type="checkbox" id="eSr" ${a&&a.su_richiesta?"checked":""}> Prezzo su richiesta</label><p class="note">Senza «In listino» l'articolo non compare nel listino (es. II scelta, Premium). Con «Prezzo su richiesta» il listino mostra «su richiesta» anche se il prezzo c'è.</p></div>`:""}
  ${P.staff()?visForm(a,"e",nu):""}
  <label class="chk" style="margin:4px 0 10px"><input type="checkbox" id="eDc" ${a.da_completare?"checked":""} ${a.da_completare&&!P.adm()?"disabled":""}> Da completare: nascondi a clienti, progettisti, imprese, agenti e rivenditori</label><p class="note" style="margin:-6px 0 10px">Si toglie da solo quando codice, tipologia, materiale e dimensioni sono compilati; altrimenti lo toglie solo l'amministratore.</p>
  <label for="eVe">Da controllare (nota per lo staff; vuoto = tutto a posto)</label><input id="eVe" value="${esc(a.verifica||"")}" placeholder="es. misura da verificare col fornitore">
+ </details>
+ <details class="efs" open><summary>Magazzino, imballi e sito</summary>
+ <div class="row2"><div><label for="eMin">Scorta minima (facoltativa)</label><input id="eMin" inputmode="decimal" placeholder="es. 10" value="${v(a.minimo)}"></div><div><p class="note" style="margin:30px 0 0">Sotto questa quantità disponibile l'articolo va riordinato.</p></div></div>
  <div class="row2"><div><label for="eLo">Lotto (facoltativo)</label><input id="eLo" value="${esc(a.lotto||"")}" placeholder="es. arrivo 03/2026"></div><div><label for="eRf">Rif. scelta del fornitore</label><input id="eRf" value="${esc(a.rif_forn||"")}" placeholder="es. Cemar 106"></div></div>
  <label for="eSc">Annotazione vecchia (scelta / fornitore)</label><input id="eSc" value="${esc(a.sc||"")}">
  ${P.staff()?imbForm(a):""}
  <label for="eLk">Link al sito (facoltativo)</label><input id="eLk" type="url" inputmode="url" value="${esc(a.link||"")}" placeholder="https://www.pietredirapolano.com/…">
  ${P.staff()?`<p class="note" style="margin:4px 0 0">${a.wc_id?"✓ Collegato al prodotto del sito: prezzi e disponibilità arrivano da lì.":"Non collegato al sito. Incolla il link della pagina prodotto (o scrivi il codice sito, es. TR017BA) e salva: l'app lo collega da sola. Se il prodotto è nuovo sul sito, prima premi «↻ Aggiorna dal sito»."}</p>`:""}
+ </details>
  <p class="err" id="eE"></p>
  <button type="button" class="go" id="eOk">${cl?"Crea la copia":nu?"Crea articolo":"Salva scheda"}</button><button type="button" class="go alt" id="eNo">Annulla</button></form></div>`}
 function finField(a,F,fins){if(F){const L=CD("finitura").filter(c=>c.attiva||c.sig===a.finit);
@@ -548,9 +556,9 @@ function detail0(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("c
  ${!P.staff()?"":a.is_kit?`<p class="note" style="margin:0">È un kit: la giacenza è quella dei componenti (vedi sopra).</p>`:!gp.length?`<p class="note" style="margin:0">Nessuna giacenza registrata.</p>`:P.staff()?`<div class="pos">${gp.map(([k,l])=>`<button data-p="${k}" aria-pressed="${k===posSel}">${esc(l)} · <b>${fmt(a.g[k])}</b></button>`).join("")}</div><p class="note" style="margin:6px 0 0">Tocca una posizione e poi l'operazione: la trovi già scelta.</p>`:`<div class="it" style="all:unset"><span class="w" style="display:flex;flex-wrap:wrap;gap:6px">${doveH(a)}</span></div>`}
  ${ops.length?`<h3 style="margin:20px 0 8px">Nuova operazione</h3>
  <div class="seg ops">${ops.map(t=>`<button data-t="${t}" aria-haspopup="dialog">${TIPI[t]}</button>`).join("")}</div>
- <dialog id="opDlg" class="opdlg" data-t="${tipo}" aria-label="${esc(TIPI[tipo])}"><div class="opdh"><div><b>${esc(TIPI[tipo])}</b><span>${esc(a.n)}${a.cod?` · ${esc(a.cod)}`:""}</span></div><button type="button" class="opx" id="opX" aria-label="Chiudi">✕</button></div>
+ <dialog id="opDlg" class="opdlg" data-t="${tipo}" aria-label="${esc(TIPI[tipo])}"><div class="opdh"><div><b>${esc(TIPI[tipo])}</b><span>${esc(a.n)}${a.cod?` · ${esc(a.cod)}`:""}</span></div><button type="button" class="opx" data-aiuto aria-label="Aiuto su questa operazione" style="margin-left:auto;margin-right:6px">?</button><button type="button" class="opx" id="opX" aria-label="Chiudi">✕</button></div>
  <form id="op">
-  ${needPos?`<label for="fp">${tipo==="sposta"?"Da posizione":"Posizione"}</label><select id="fp"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}" ${k===defPos?"selected":""}>${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select>${tipo==="sposta"?`<label for="fp2">A posizione</label><select id="fp2"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}">${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select>`:""}`:""}
+  ${needPos?`<label for="fp">${tipo==="sposta"?"Da posizione":"Posizione"}</label><div class="selscan"><select id="fp"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}" ${k===defPos?"selected":""}>${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select><button type="button" class="sm" data-scanpos="fp" aria-label="Scansiona l'etichetta della zona o del collo">📷 Scansiona</button></div>${tipo==="sposta"?`<label for="fp2">A posizione</label><div class="selscan"><select id="fp2"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}">${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select><button type="button" class="sm" data-scanpos="fp2" aria-label="Scansiona l'etichetta della zona o del collo di arrivo">📷 Scansiona</button></div>`:""}`:""}
  ${tipo==="impegnativa"?`<div class="row2"><div><label for="fv">Venditore / agente</label><input id="fv" list="dlV" autocomplete="off" value="${esc(RR()==="agente"?MYNAME:"")}">${dl_("dlV",[...new Set([...VEND,MYNAME].filter(Boolean))])}</div><div><label for="fc">Conferma d'ordine</label><input id="fc" placeholder="es. CO 245/26"></div></div>`:""}
  ${tipo==="ordine"?`<div class="row2"><div><label for="ff">Fornitore</label>${FORN.length?`<select id="ff"><option value="">— scegli —</option>${(()=>{const fa=new Set(fornDi("a",a.id).map(f=>f.id)),fm=new Set(a.mat?fornDi("m",a.mat).map(f=>f.id):[]);const g1=FORN.filter(f=>fa.has(f.id)),g2=FORN.filter(f=>!fa.has(f.id)&&fm.has(f.id)),g3=FORN.filter(f=>!fa.has(f.id)&&!fm.has(f.id));
   const op=l=>l.map(f=>`<option>${esc(f.nome)}</option>`).join("");if(!g1.length&&!g2.length)return op(g3);
@@ -650,7 +658,7 @@ function arrivoColli(box,a,o){const L=Array.isArray(a.imb)&&a.imb.length?a.imb:[
   const occ=c.righe.filter(r=>{const k="C"+r.n.padStart(4,"0");return zRow(k)&&(ARTS.some(x=>+x.g?.[k])||casseIn(k).length)});if(occ.length){E.textContent="Etichette già in uso: "+occ.map(r=>r.n).join(", ")+". Cambia la prima etichetta.";return}
   const b=box.querySelector("#okC");b.disabled=true;
   try{const{error}=await sb.rpc("op_arrivo_colli",{p_id:+o.id,p_zona:z,p_righe:c.righe,p_sfusi:c.sf||null});if(error)throw error;toast(`Merce caricata in ${c.righe.length} colli`);
-   if(c.righe.length){ETRANGE=[+c.righe[0].n,+c.righe[c.righe.length-1].n];}await loadAll();detail();if(c.righe.length&&P.etic())toast("Etichette da stampare: "+nCassa(ETRANGE[0])+"–"+nCassa(ETRANGE[1])+" (Magazzino → Etichette → Colli)")}
+   if(c.righe.length){ETRANGE=[+c.righe[0].n,+c.righe[c.righe.length-1].n];}await loadAll();detail();if(c.righe.length&&P.etic())$("colR").querySelector(".card")?.insertAdjacentHTML("afterbegin",`<div class="prev etdopo" style="margin-bottom:10px"><b>Merce caricata in ${c.righe.length} colli.</b> Etichette da stampare: <b>${nCassa(ETRANGE[0])}–${nCassa(ETRANGE[1])}</b><div class="btnrow" style="margin-top:8px"><button class="sm" data-etcolli>Stampa etichette colli</button><button class="sm" data-etno>Chiudi</button></div></div>`)}
   catch(e){E.textContent="Non caricato: "+errMsg(e);b.disabled=false}}}
 let ETRANGE=null;
 /* ---------- arrivi ---------- */
@@ -1064,7 +1072,7 @@ function uRow(p){const att=p.ruolo==="attesa";
  return `<li class="urow${att?" att":""}"><div class="uinfo"><b>${esc(uNome(p))}${p.id===me?' <span class="note">(tu)</span>':""}</b>
   ${p.azienda||p.piva?`<span class="uaz">${esc(p.azienda||"")}${p.azienda&&p.piva?" · ":""}${p.piva?"P.IVA "+esc(p.piva):""}</span>`:""}
   <span class="note">${esc(p.email)}${p.marketing?' · <b title="Ha accettato le email promozionali">✉ email sì</b>':""}${p.privacy_ver?"":' · <span title="Non ha ancora confermato l\'informativa">informativa da confermare</span>'}${p.email_ct?" · contatto "+esc(p.email_ct):""}${p.telefono?" · tel. "+esc(p.telefono):""}${accRiga(p)}${att?` · registrato il ${when(p.creato_il)}${p.richiesta?` · chiede: <b>${esc(RUOLI[p.richiesta]||"collaboratore")}</b>`:""}`:""}</span></div>
-  <div class="uact">${rSel(p)}${pwBtn(p)}</div>${scRiv(p)}${agRiv(p)}${datiAg(p)}</li>`}
+  <div class="uact">${att&&p.richiesta&&RUOLI[p.richiesta]&&p.richiesta!=="attesa"&&(P.adm()||["cliente","progettista","impresa"].includes(p.richiesta))?`<button class="sm appr" data-appr="${esc(p.id)}" data-r="${esc(p.richiesta)}">Approva come ${esc(RUOLI[p.richiesta])}</button>`:""}${rSel(p)}${pwBtn(p)}</div>${scRiv(p)}${agRiv(p)}${datiAg(p)}</li>`}
 const NOSTAFF=["rivenditore","impresa","progettista","cliente"];
 const agRiv=p=>!P.adm()||!NOSTAFF.includes(p.ruolo)?"":`<div class="scbox"><span class="sclab">Agente di riferimento</span><select data-ag="${esc(p.id)}" style="width:auto;min-width:180px"><option value="">— nessuno —</option>${PROF.filter(x=>x.ruolo==="agente").sort((a,b)=>uNome(a).localeCompare(uNome(b),"it")).map(x=>`<option value="${esc(x.id)}" ${x.id===p.agente?"selected":""}>${esc(uNome(x))}${x.azienda?" · "+esc(x.azienda):""}</option>`).join("")}</select>${p.ruolo==="rivenditore"&&!p.agente?'<span class="note">senza agente: lo vedono solo staff e amministratore</span>':""}</div>`;
 const datiAg=p=>!P.adm()||p.ruolo!=="agente"?"":`<div class="scbox" data-dag="${esc(p.id)}"><span class="sclab">Scheda agente</span><input data-k="nome" placeholder="Nome e cognome" value="${esc(p.nome||"")}" style="width:auto;flex:1 1 160px"><input data-k="azienda" placeholder="Ditta (se presente)" value="${esc(p.azienda||"")}" style="width:auto;flex:1 1 160px"><input data-k="telefono" type="tel" placeholder="Telefono" value="${esc(p.telefono||"")}" style="width:auto;flex:1 1 120px"><input data-k="email" type="email" placeholder="Email" value="${esc(p.email_ct||p.email||"")}" style="width:auto;flex:1 1 180px"><button class="sm" data-dagok="${esc(p.id)}">Salva</button><span class="note">${PROF.filter(x=>x.agente===p.id).length} clienti seguiti</span></div>`;
@@ -1096,9 +1104,22 @@ async function salvaDati(uid,box){const g=k=>box.querySelector(`[data-k="${k}"]`
  const em=box.querySelector('[data-k="email"]');if(em&&em.value.trim()&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.value.trim())){toast("Email non valida");return false}
  return await rpc("set_contatto",{p_uid:uid,p_nome:g("nome"),p_azienda:g("azienda"),p_telefono:g("telefono"),p_email:em?em.value.trim():null},"Dati salvati")}
 async function setRole(uid,r){await rpc("set_ruolo",{p_uid:uid,p_ruolo:r},"Ruolo salvato")}
-function chiediRuolo(s){const old=s.querySelector("option[selected]")?.value||"",r=s.value;document.querySelectorAll(".prev.ruok").forEach(x=>x.remove());if(r===old)return;
- const box=document.createElement("div");box.className="prev ruok";box.style.marginTop="8px";box.innerHTML=`Assegnare il ruolo <b>${esc(RUOLI[r]||r)}</b>${old?` (ora: ${esc(RUOLI[old]||old)})`:""}?${r==="admin"?`<br><span class="err">L'amministratore ha tutti i poteri, anche sui codici e sugli utenti.</span>`:""}<div style="margin-top:8px"><button class="sm" data-rok>Sì, assegna</button> <button class="sm" data-rno>No</button></div>`;
- (s.closest(".uact")||s).after(box);box.querySelector("[data-rno]").onclick=()=>{s.value=old;box.remove()};box.querySelector("[data-rok]").onclick=()=>{box.remove();setRole(s.dataset.ru,r)}}
+function chiediRuolo(s){const old=s.querySelector("option[selected]")?.value||"",r=s.value,uid=s.dataset.ru;document.querySelectorAll(".prev.ruok").forEach(x=>x.remove());if(r===old)return;
+ const p=PROF.find(x=>x.id===uid)||{},att=old==="attesa",conSc=P.adm()&&r==="rivenditore",conAg=P.adm()&&NOSTAFF.includes(r);
+ const scH=conSc?`<div class="scbox" style="margin-top:8px"><span class="sclab">Sconti sul listino</span><span class="scin">${[1,2,3].map(i=>`<input data-aps="${i}" inputmode="decimal" aria-label="Sconto ${i}" placeholder="0" value="${p["sc"+i]==null?"":String(+p["sc"+i]).replace(".",",")}">${i<3?"<i>+</i>":"<i>%</i>"}`).join("")}</span><span class="note">vuoti = non vede prezzi rivenditore</span></div>`:"";
+ const agH=conAg?`<div class="scbox"><span class="sclab">Agente di riferimento</span><select data-apag style="width:auto;min-width:180px"><option value="">— nessuno —</option>${PROF.filter(x=>x.ruolo==="agente").sort((a,b)=>uNome(a).localeCompare(uNome(b),"it")).map(x=>`<option value="${esc(x.id)}" ${x.id===p.agente?"selected":""}>${esc(uNome(x))}</option>`).join("")}</select></div>`:"";
+ const box=document.createElement("div");box.className="prev ruok";box.style.marginTop="8px";box.style.flexBasis="100%";box.innerHTML=`${att?"Attivare":"Assegnare il ruolo"} <b>${esc(RUOLI[r]||r)}</b>${att?` per ${esc(uNome(p))}`:old?` (ora: ${esc(RUOLI[old]||old)})`:""}?${r==="admin"?`<br><span class="err">L'amministratore ha tutti i poteri, anche sui codici e sugli utenti.</span>`:""}${scH}${agH}<div style="margin-top:8px"><button class="sm" data-rok>${att?"Sì, approva e attiva":"Sì, assegna"}</button> <button class="sm" data-rno>No</button></div>`;
+ (s.closest(".uact")||s).after(box);box.querySelector("[data-rno]").onclick=()=>{s.value=old;box.remove()};
+ box.querySelector("[data-rok]").onclick=()=>{if(!conSc&&!conAg){box.remove();setRole(uid,r);return}
+  const sc=conSc?[1,2,3].map(i=>{const t=box.querySelector(`[data-aps="${i}"]`).value.trim().replace("%","").replace(",",".");return t===""?null:+t}):null;
+  if(sc&&sc.some(x=>x!=null&&(!isFinite(x)||x<0||x>100))){toast("Gli sconti devono essere numeri tra 0 e 100");return}
+  const ag=conAg?box.querySelector("[data-apag]").value||null:undefined;box.remove();approva(uid,r,sc,ag)}}
+async function approva(uid,r,sc,ag){if(busy)return false;busy=true;let ok=false;
+ try{let x=await sb.rpc("set_ruolo",{p_uid:uid,p_ruolo:r});if(x.error)throw x.error;
+  if(sc&&sc.some(v=>v!=null)){x=await sb.rpc("set_sconti",{p_uid:uid,p1:sc[0],p2:sc[1],p3:sc[2]});if(x.error)throw x.error}
+  if(ag!==undefined){x=await sb.rpc("set_agente",{p_uid:uid,p_agente:ag});if(x.error)throw x.error}
+  ok=true;toast("Fatto: "+(RUOLI[r]||r))}
+ catch(e){toast("Non completato: "+errMsg(e))}finally{busy=false;try{await loadAll()}catch{}}return ok}
 
 
 /* ---------- spedizioni ---------- */
@@ -1595,7 +1616,7 @@ function apriCodice(c){if(!c)return;
  else if(c.k==="link")location.hash=c.hash;
  else if(c.k==="ean")toast(`Codice a barre ${c.t} non associato a nessun articolo${P.staff()?": apri la scheda dell'articolo e tocca «+ Codice a barre»":""}`);
  else toast("Codice non riconosciuto: "+c.t)}
-async function scanApri(cb,titolo){const o=$("scan");o.hidden=false;$("scanT").textContent=titolo||"Inquadra il QR o il codice a barre";$("scanM").value="";$("scanR").textContent="";$("scanE").textContent="";
+async function scanApri(cb,titolo){const o=$("scan");o.hidden=false;try{if(o.showPopover){if(o.matches(":popover-open"))o.hidePopover();o.showPopover()}}catch{}$("scanT").textContent=titolo||"Inquadra il QR o il codice a barre";$("scanM").value="";$("scanR").textContent="";$("scanE").textContent="";
  SC={cb:cb||(c=>{apriCodice(c);return false}),last:"",lastT:0};
  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
   if(!SC){st.getTracks().forEach(t=>t.stop());return}SC.stream=st;const v=$("scanV");v.srcObject=st;await v.play();
@@ -1612,7 +1633,7 @@ async function scanApri(cb,titolo){const o=$("scan");o.hidden=false;$("scanT").t
    if(SC&&SC.stream)SC.timer=setTimeout(giro,det?120:200)};giro()}
  catch(e){$("scanE").textContent=(e&&e.name==="NotAllowedError")?"La fotocamera non è permessa: consentila dalle impostazioni del browser, oppure scrivi il codice qui sotto.":"Fotocamera non disponibile ("+errMsg(e)+"). Puoi scrivere il codice qui sotto."}}
 function scanEsito(txt){if(!SC)return;try{navigator.vibrate?.(60)}catch{}const c=leggiCodice(txt);const resta=SC.cb(c,txt);if(!resta)scanChiudi()}
-function scanChiudi(){if(!SC)return;clearTimeout(SC.timer);SC.stream?.getTracks().forEach(t=>t.stop());SC=null;$("scanV").srcObject=null;$("scan").hidden=true}
+function scanChiudi(){if(!SC)return;clearTimeout(SC.timer);SC.stream?.getTracks().forEach(t=>t.stop());SC=null;$("scanV").srcObject=null;$("scan").hidden=true;try{if($("scan").matches(":popover-open"))$("scan").hidePopover()}catch{}}
 const scanMsg=(t,ok)=>{const r=$("scanR");r.textContent=t;r.className=ok===false?"err":"scok"};
 $("scanX").onclick=scanChiudi;
 $("scanF").addEventListener("submit",e=>{e.preventDefault();const v=$("scanM").value.trim();if(v){SC&&(SC.last="");scanEsito(v);$("scanM").value=""}});
@@ -1974,12 +1995,14 @@ async function start0(){
  const{data:{session}}=await sb.auth.getSession();
  if(!session){mostraLogin("in");return}
  me=session.user.id;
- const{data:pr}=await sb.from("profili").select("*").eq("id",me).maybeSingle();
+ const{data:pr,error:prE}=await sb.from("profili").select("*").eq("id",me).maybeSingle();
+ if(prE){views(null);$("nav").hidden=true;$("vL").hidden=false;$("lf").innerHTML=`<h2 style="font-size:24px">Connessione non riuscita</h2><p>Non riesco a leggere il tuo profilo (${esc(errMsg(prE))}).</p><button class="go" onclick="location.reload()">Riprova</button>`;return}
  ROLE=pr?.ruolo||"attesa";MYNAME=pr?.nome||session.user.email;MYPROF=pr;
  if(pr)sb.rpc("segna_accesso",{p_disp:dispTxt()}).then(()=>{},()=>{});
  const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="cambiaPw" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Cambia password</button><button class="sm" id="mieiDati" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Privacy</button><button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>${(SOTTO[ROLE]||[]).length?`<select id="simSel" aria-label="Vedi l'app come" class="simsel"><option value="${ROLE}">Vista: ${esc(RUOLI[ROLE])}</option>${SOTTO[ROLE].map(r=>`<option value="${r}">Vedi come: ${esc(RUOLI[r])}</option>`).join("")}</select>`:""}`;
  if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
-  $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Quando lo farà, ricarica questa pagina.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;return}
+  $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Appena lo farà questa pagina si aggiornerà da sola: puoi lasciarla aperta.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;
+  const tA=setInterval(async()=>{try{const{data}=await sb.rpc("mio_ruolo");if(data&&data!=="attesa"){clearInterval(tA);location.reload()}}catch{}},20000);return}
  applyRole();
  tab("A");$("kp").innerHTML="<span>Caricamento…</span>";
  try{await loadAll()}catch(e){$("kp").innerHTML=`<span class="err">Errore di lettura: ${esc(errMsg(e))}</span>`;return}
@@ -1993,4 +2016,30 @@ if(!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY||/INCOLLA/.test(cfg.SUPABASE_URL+cf
 else{sb=supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
  sb.auth.onAuthStateChange((ev)=>{if(ev==="PASSWORD_RECOVERY")mostraLogin("nuova");else if(ev==="SIGNED_IN"&&!me)start();else if(ev==="SIGNED_OUT"){me=null}});
  if(!/type=recovery/.test(location.hash))start()}
+
+/* scansione della posizione dentro il dialogo operazione */
+document.addEventListener("click",e=>{const b=e.target.closest("[data-scanpos]");if(!b)return;const id=b.dataset.scanpos;
+ scanApri(c=>{let k=null;if(c&&c.k==="zona")k=c.cod;else if(c&&c.k==="cassa")k=cassaCod(c.n);
+  if(!k||PL[k]==null){scanMsg(c&&c.k==="art"?"Questa è l'etichetta di un articolo: inquadra quella della zona o del collo.":"Zona o collo non trovato: riprova o scegli dal menu.",false);return true}
+  const s=$(id);if(s){s.value=k;if(id==="fp")posSel=k;preview()}toast("Posizione: "+PL[k]);return false},"Inquadra l'etichetta della zona o del collo")});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-appr]");if(!b)return;const s=document.querySelector(`[data-ru="${CSS.escape(b.dataset.appr)}"]`);if(!s)return;s.value=b.dataset.r;chiediRuolo(s)});
+document.addEventListener("click",e=>{if(e.target.closest("[data-etno]")){e.target.closest(".etdopo")?.remove();return}if(e.target.closest("[data-etcolli]")){eTipo="casse";eStart=1;tab("Q");scrollTo(0,0)}});
+
+/* aiuto contestuale: apre il manuale del ruolo alla sezione giusta */
+function aiutoDove(){const r=manRuolo(),man=(MANUALI.find(m=>m[0]===r)||[])[1]||"cliente",staff=["admin","pdr"].includes(r);
+ const v=[...document.querySelectorAll("#nav button[aria-pressed=true]")].map(b=>b.id.slice(3))[0]||"A";
+ const dlg=document.querySelector("#opDlg[open]");
+ if($("scan")&&!$("scan").hidden)return[man,"Scansionare un'etichetta"];
+ if(dlg)return[man,tipo==="impegnativa"?"Impegnative":staff?"Operazioni di magazzino":"La scheda dell'articolo"];
+ if(v==="I")return["inventario",null];
+ if(v==="Z"||v==="S")return["colli",null];
+ if(v==="Q")return r==="agente"?[man,"Etichette per campioni e consegne"]:staff?["inventario","Le etichette"]:[man,null];
+ if(v==="U"||v==="F"||v==="Y"||v==="K"||v==="G")return r==="admin"?["amministratore","Amministrazione"]:[man,null];
+ if(v==="P")return[man,"I prezzi"];if(v==="T")return[man,"Materiali"];if(v==="E")return[man,"Impegnative"];
+ if(v==="A"&&sel&&sel!=="__new")return[man,"La scheda dell'articolo"];if(v==="A")return[man,"Trovare un articolo"];
+ return[man,null]}
+function aiuto(){const[m,h]=aiutoDove();window.open(`guida/manuale-${m}.html${h?"#:~:text="+encodeURIComponent(h):""}`,"_blank","noopener")}
+document.addEventListener("click",e=>{if(e.target.closest("[data-aiuto]")){e.preventDefault();aiuto()}});
+(()=>{const b=document.createElement("button");b.type="button";b.className="aiuto";b.dataset.aiuto="1";b.setAttribute("aria-label","Aiuto su questa schermata");b.title="Aiuto su questa schermata";b.textContent="?";b.hidden=true;document.body.appendChild(b);
+ const mo=()=>{b.hidden=!me||ROLE==="attesa"||!$("vL").hidden};setInterval(mo,1500);mo()})();
 }
