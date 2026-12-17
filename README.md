@@ -71,7 +71,7 @@ Dopo una modifica: `python3 tools/guida.py` (crea `guida/guida.html`) e `python3
 Nell'app le tabelle delle sigle si leggono sempre dal database.
 
 ## Manuali per ruolo (`guida/manuale-*.html` e `.pdf`)
-I testi sono in `tools/manuali/`: `roles.py` (un manuale per ruolo), `build.py` (inventario e stile comune), `colli.py` (imballi e colli), `lab.py` (disegni delle etichette).
+I testi sono in `tools/manuali/`: `roles.py` (un manuale di uso ordinario per ruolo, più il manuale di magazzino `manuale-magazzino`), `build.py` (inventario e stile comune), `colli.py` (imballi e colli), `lab.py` (disegni delle etichette).
 Per rigenerarli dopo una modifica:
 
 ```
@@ -80,7 +80,7 @@ cd /tmp && mkdir -p fnt && cd fnt && npm pack @fontsource/gloock && tar xzf font
 cd <repo>/tools/manuali && python3 roles.py && python3 colli.py && python3 build.py
 ```
 
-I file vengono scritti direttamente in `guida/`. Il pulsante **?** dell'app apre il manuale del ruolo alla sezione giusta cercando il **titolo** della sezione (es. «Operazioni di magazzino»): se rinomini un titolo, aggiorna anche `aiutoDove()` in `app.js`.
+I file vengono scritti direttamente in `guida/`. La sezione Guida dell'app ha tre schede: **Uso ordinario** (manuali per ruolo), **Magazzino** (solo staff: manuale di magazzino, inventario, imballi e colli), **Come leggere i codici**. Il pulsante **?** dell'app apre il manuale del ruolo (o quello di magazzino per le operazioni) alla sezione giusta cercando il **titolo** della sezione (es. «Operazioni di magazzino»): se rinomini un titolo, aggiorna anche `aiutoDove()` in `app.js`.
 
 ## Database
 Le modifiche al database sono in `supabase/migrazioni/` (dal 16/12/2026). Il file `supabase/schema.sql` non contiene ancora tutte le modifiche precedenti: va riallineato con un'esportazione dello schema dal progetto Supabase.

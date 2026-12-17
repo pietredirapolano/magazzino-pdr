@@ -159,8 +159,8 @@ let GUIDA=null,gParte="manuale";
 const PDFR={admin:"amministratore",pdr:"utente-pdr",agente:"agente",rivenditore:"rivenditore",impresa:"impresa",progettista:"progettista",cliente:"cliente"};
 function sigleLive(t){const L=CD(t).filter(c=>c.attiva);if(!L.length)return null;const sp=t==="spessore",n=L.some(c=>c.descr);
  return `<table class="sigle"><thead><tr><th>${sp?"Tipologia":"Sigla"}</th><th>${sp?"Standard (mm)":"Nome"}</th>${n?"<th>Note</th>":""}</tr></thead><tbody>${L.map(c=>`<tr><td>${esc(c.sig)}</td><td>${esc(c.nome)}</td>${n?`<td>${esc(c.descr)}</td>`:""}</tr>`).join("")}</tbody></table>`}
-const MANUALI=[["admin","amministratore","Amministratore","#1b1a19","Tutte le funzioni: giacenze, operazioni, etichette, inventario e amministrazione (utenti, fornitori, codifiche, zone)."],
- ["pdr","utente-pdr","Utente PDR","#7A4E1D","Giacenze e posizioni, carico, scarico, conta, ordini e arrivi, impegnative, etichette e inventario."],
+const MANUALI=[["admin","amministratore","Amministratore","#1b1a19","Cercare, giacenze, prezzi, impegnative, modificare le schede e l'amministrazione (utenti, fornitori, codifiche, zone)."],
+ ["pdr","utente-pdr","Utente PDR","#7A4E1D","Cercare gli articoli, giacenze e posizioni, prezzi, impegnative, modificare le schede, «Vedi come»."],
  ["agente","agente","Agente","#33508F","Cercare gli articoli, leggere la disponibilità, fare e annullare le impegnative per i clienti."],
  ["rivenditore","rivenditore","Rivenditore","#0E7C7B","Cercare gli articoli, leggere la disponibilità, il listino, lo shop e il prezzo riservato, scansionare e condividere."],
  ["impresa","impresa","Impresa","#B35C12","Cercare gli articoli, leggere la disponibilità, il listino, lo shop e il prezzo impresa riservato."],
@@ -187,10 +187,13 @@ function manCard(f,nome,col,desc,mio){return `<div class="mcard" style="--mc:${c
  <div class="mbtn"><a class="go" href="guida/manuale-${f}.html" target="_blank" rel="noopener">Leggi</a><a class="go alt" href="guida/manuale-${f}.pdf" download>PDF</a><button class="go alt" data-mshare="${f}" data-mt="Manuale ${esc(nome)}">Condividi</button></div></div>`}
 async function guida(){const B=$("gdBody");
  document.querySelectorAll("[data-gp]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.gp===gParte));
- const man=gParte==="manuale";$("gdPdf").hidden=man;$("gdAll").hidden=true;
+ const stf=["admin","pdr"].includes(manRuolo());if(gParte==="magazzino"&&!stf)gParte="manuale";
+ const gm=document.querySelector('[data-gp="magazzino"]');if(gm)gm.hidden=!stf;
+ document.querySelectorAll("[data-gp]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.gp===gParte));
+ const man=gParte!=="codici";$("gdPdf").hidden=man;$("gdAll").hidden=true;
+ if(gParte==="magazzino"){B.innerHTML=`<p class="note" style="margin:8px 0 12px">Il lavoro di magazzino: movimenti, conta, ordini e arrivi, consegne, inventario, imballi e colli.</p><div class="mgrid">${manCard("magazzino","di magazzino","#2F6B3A","Carico, scarico, sposta, conta fisica, a pezzi o in m², ordini e arrivi, preparare ed evadere le impegnative.",false)+manCard("inventario","inventario","#1F5F7A","Inventario per zona con la scansione: etichette, casse, conta, chiusura, foglio della zona.",false)+manCard("colli","operativo imballi e colli","#6B4E2E","Imballi standard, etichette dei colli, arrivo in colli, inventario, prelievi, spedizioni, con disegni.",false)}</div>`;return}
  if(man){const L=manVisibili(),r=manRuolo();
-  B.innerHTML=installaH()+`<p class="note" style="margin:8px 0 12px">${L.length>1?"Il tuo manuale e quelli dei ruoli sotto il tuo, per aiutare i colleghi: puoi leggerli, scaricarli o condividerli.":"Il manuale a colori, da leggere qui, scaricare o condividere."}</p><div class="mgrid">${L.map(m=>manCard(m[1],m[2],m[3],m[4],m[0]===r)).join("")}
-  ${["admin","pdr"].includes(r)?manCard("inventario","inventario","#1F5F7A","Inventario per zona con la scansione: etichette, casse, conta, chiusura, foglio della zona.",false)+manCard("colli","operativo imballi e colli","#6B4E2E","Imballi standard, etichette dei colli, arrivo in colli, inventario, prelievi, spedizioni, con disegni.",false):""}</div>`;return}
+  B.innerHTML=installaH()+`<p class="note" style="margin:8px 0 12px">${L.length>1?"Uso ordinario: cercare gli articoli, leggere giacenze e prezzi, fare le impegnative. Il tuo manuale e quelli dei ruoli sotto il tuo, per aiutare i colleghi."+(stf?" Il lavoro di magazzino è nella scheda <b>Magazzino</b>.":""):"Il manuale a colori, da leggere qui, scaricare o condividere."}</p><div class="mgrid">${L.map(m=>manCard(m[1],m[2],m[3],m[4],m[0]===r)).join("")}</div>`;return}
  $("gdPdf").href="guida/codici.pdf";$("gdPdf").textContent="Scarica PDF codici";
  try{if(!GUIDA){const t=await (await fetch("guida/guida.html",{cache:"no-cache"})).text();GUIDA=new DOMParser().parseFromString(t,"text/html")}}
  catch(e){B.innerHTML=`<p class="err">Guida non caricata: ${esc(errMsg(e))}. Puoi scaricare il PDF.</p>`;return}
@@ -1877,7 +1880,7 @@ function applyHash(){const h=location.hash;if(!h.startsWith("#/")||!me)return fa
    if(v==="Y")ySel=p[1]||null;if(v==="G")gSel=p[1]||null;
    if(v==="K"){kTipo=KT.some(x=>x[0]===p[1])?p[1]:"finitura";kSel=p[2]||null}
    if(v==="Z"){zSel=p[1]&&PL[p[1]]!=null?p[1]:null;$("zL").hidden=!!(zSel&&innerWidth<900);if(!zSel)$("zR").innerHTML=""}
-   if(v==="H")gParte=p[1]==="codici"?"codici":"manuale";
+   if(v==="H")gParte=["codici","magazzino"].includes(p[1])?p[1]:"manuale";
    if(v==="I"){iZona=p[1]&&zRow(p[1])&&!isCassa(p[1])?p[1]:null;iCassa=null;iForm=null;iChiudi=false;$("iL").hidden=!!(iZona&&innerWidth<900)}
    tab(v);
    if(v==="T"&&matSel)vaiSu("matF");if(v==="F"&&fSel!=null)vaiSu("fF");if(v==="Y"&&ySel)vaiSu("yF");if(v==="K"&&kSel)vaiSu("kF");if(v==="G"&&gSel)vaiSu("gF")}
@@ -2061,7 +2064,7 @@ function aiutoDove(){const r=manRuolo(),man=(MANUALI.find(m=>m[0]===r)||[])[1]||
  const v=[...document.querySelectorAll("#nav button[aria-pressed=true]")].map(b=>b.id.slice(3))[0]||"A";
  const dlg=document.querySelector("#opDlg[open]");
  if($("scan")&&!$("scan").hidden)return[man,"Scansionare un'etichetta"];
- if(dlg)return[man,tipo==="impegnativa"?"Impegnative":staff?"Operazioni di magazzino":"La scheda dell'articolo"];
+ if(dlg)return tipo==="impegnativa"?[man,"Impegnative"]:staff?["magazzino","Operazioni di magazzino"]:[man,"La scheda dell'articolo"];
  if(v==="I")return["inventario",null];
  if(v==="Z"||v==="S")return["colli",null];
  if(v==="Q")return r==="agente"?[man,"Etichette per campioni e consegne"]:staff?["inventario","Le etichette"]:[man,null];

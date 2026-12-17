@@ -96,8 +96,20 @@ def s_imp_agente(n):return f'''<h2><span class="n">{n}</span>Impegnative</h2>
 <div class="box"><b>Non vedi l'impegnativa di un collega?</b>È normale: ogni agente vede solo le proprie impegnative. Il disponibile invece tiene conto di tutte.</div>'''
 
 def s_imp_staff(n):return f'''<h2><span class="n">{n}</span>Impegnative</h2>
-<div class="row"><div>{steps(["Scheda dell'articolo → <b>Nuova operazione</b> → <b>Impegnativa</b>: venditore o agente, conferma d'ordine, quantità.","Il disponibile scende; la giacenza fisica no.","Alla consegna, in <b>Impegnative aperte</b>: <b>Evadi</b> → scegli da quale posizione scaricare → <b>Scarica ed evadi</b>: la merce esce e l'impegnativa si chiude. Per una spedizione in colli usa prima <b>Prepara</b>.","<b>Annulla impegnativa</b> se il cliente rinuncia: la merce torna disponibile."])}</div>
-{phone("Impegnative aperte",li("wip","<b>Mario Rossi</b><br><span class='mut'>CO 245/26 · 2 pz</span>","09/12")+'<div class="btns"><span class="btn">Prepara</span><span class="btn f">Evadi</span></div><span class="btn">Annulla impegnativa</span>',"Fiano CH")}</div>'''
+<div class="row"><div>{steps(["Scheda dell'articolo → <b>Nuova operazione</b> → <b>Impegnativa</b>: venditore o agente, conferma d'ordine, quantità.","Il disponibile scende; la giacenza fisica no.","Nella scheda, in <b>Impegnative aperte</b>, vedi chi ha impegnato, la conferma, la quantità e la data.","<b>Annulla impegnativa</b> se il cliente rinuncia: la merce torna disponibile."])}
+<div class="box"><b>Consegna e spedizione</b>Preparare i colli ed evadere (scaricare) l'impegnativa sono operazioni di magazzino: le trovi nel <b>Manuale di magazzino</b>, in <b>Guida → Magazzino</b>.</div></div>
+{phone("Impegnative aperte",li("wip","<b>Mario Rossi</b><br><span class='mut'>CO 245/26 · 2 pz</span>","09/12")+'<span class="btn">Annulla impegnativa</span>',"Fiano CH")}</div>'''
+
+def s_imp_mag(n):return f'''<h2><span class="n">{n}</span>Preparare ed evadere le impegnative</h2>
+<div class="row"><div>{steps(["Apri la scheda dell'articolo: in <b>Impegnative aperte</b> ogni riga ha i suoi pulsanti.","<b>Prepara</b> (spedizione in colli): scegli da quale posizione prendere la merce e in quale collo metterla (nuovo o già in preparazione); il riferimento è la conferma d'ordine. La merce si sposta nel collo e resta impegnata.","<b>Evadi</b> (consegna o ritiro): scegli da quale posizione scaricare → <b>Scarica ed evadi</b>. La merce esce e l'impegnativa si chiude.","Per i colli preparati, la spedizione si chiude in <b>Magazzino → Spedizioni</b> con <b>Spedita</b>: scarica la merce ed evade le impegnative collegate."])}</div>
+{phone("Impegnative aperte",li("wip","<b>Mario Rossi</b><br><span class='mut'>CO 245/26 · 2 pz</span>","09/12")+'<div class="btns"><span class="btn">Prepara</span><span class="btn f">Evadi</span></div>',"Fiano CH")}</div>'''
+
+def s_mag_altri(n):return f'''<h2><span class="n">{n}</span>Inventario, colli e stampe</h2>
+<table><tr><th>Lavoro</th><th>Dove</th><th>Guida</th></tr>
+<tr><td><b>Inventario per zona</b></td><td>Magazzino → Inventario</td><td>Manuale inventario</td></tr>
+<tr><td><b>Imballi, colli, arrivi in colli, spedizioni</b></td><td>Magazzino → Zone e Spedizioni</td><td>Manuale imballi e colli</td></tr>
+<tr><td><b>Etichette, giacenze, lista di prelievo, segnacolli</b></td><td>Magazzino → Stampe</td><td>l'indice in alto nella pagina Stampe</td></tr></table>
+'''
 
 def s_magazzino(n):return f'''<h2><span class="n">{n}</span>Operazioni di magazzino</h2>
 <table><tr><th>Operazione</th><th>Dove</th><th>Cosa scrivi</th></tr>
@@ -115,7 +127,10 @@ def s_magazzino(n):return f'''<h2><span class="n">{n}</span>Operazioni di magazz
 <tr><td><b>Inventario</b></td><td>Magazzino → Inventario</td><td>vedi il manuale inventario</td></tr>
 <tr><td><b>Esporta</b></td><td>Gestione → Esporta</td><td>Excel di giacenze, riordino, movimenti, materiali e fornitori</td></tr></table>
 <p>Nella finestra dell'operazione, accanto alla posizione, <b>📷 Scansiona</b> legge l'etichetta della zona o del collo. Se l'articolo è in una sola posizione, è già scelta (non nel carico). Prima di registrare, l'anteprima mostra il prima e il dopo. Ogni operazione resta nei <b>Movimenti</b> con nome, data e ora. Una zona in conta (inventario) è bloccata a carichi e scarichi.</p>
-<h3>Modificare una scheda</h3><p><b>Modifica scheda</b> è diviso in sezioni che puoi chiudere: <b>Identità e codice</b> (nome, tipologia, codice sito, codici a barre EAN, dimensioni, materiale e variante, finitura, unità di misura, codice), <b>Listino e visibilità</b>, <b>Magazzino, imballi e sito</b> (scorta minima, lotto, riferimento fornitore, imballi standard, link al sito); l'amministratore ha in più la sezione <b>Prezzi</b>.</p>
+<h3>A pezzi o in m²</h3><p>Per gli articoli venduti a m² con le misure nella scheda (mattonelle) o con la composizione del pacco, accanto a «Quantità» c'è il selettore <b>Pezzi | m²</b> (o <b>Pacchi | m²</b>): scrivi nel modo più comodo e l'app calcola l'altro (es. 60 pz di 61×40,6 = 14,86 m²). La <b>conta fisica</b> parte già a pezzi. Un'impegnativa scritta in m² si corregge per eccesso a pezzi interi (50 m² → 202 pz = 50,03 m²).</p>'''
+
+def s_modifica(n):return f'''<h2><span class="n">{n}</span>Modificare una scheda</h2>
+<p><b>Modifica scheda</b> è diviso in sezioni che puoi chiudere: <b>Identità e codice</b> (nome, tipologia, codice sito, codici a barre EAN, dimensioni, materiale e variante, finitura, unità di misura, codice), <b>Listino e visibilità</b>, <b>Magazzino, imballi e sito</b> (scorta minima, lotto, riferimento fornitore, imballi standard, link al sito); l'amministratore ha in più la sezione <b>Prezzi</b>.</p>
 <p><b>Visibile per</b> sceglie quali utenti vedono l'articolo: alcuni articoli e rimanenze sono solo per uso interno. <b>Da completare</b> tiene l'articolo fuori listino e nascosto a clienti, progettisti, imprese, agenti e rivenditori; il segno si toglie da solo quando i dati sono completi. <b>In listino</b> e <b>Prezzo su richiesta</b> decidono come compare nel listino pavimenti e rivestimenti.</p><p>Nel riquadro <b>Imballi standard</b> scrivi quanto contiene un collo pieno (es. Cassa 160 pezzi, Scatola 10 fogli) e, per i pacchi misti, la composizione del pacco (es. 2×20,3×20,3; 1×20,3×40,6): la scheda mostra m² e peso. Il codice si compone da solo; nome e codice dei materiali li cambia solo l'amministratore. Foto: <b>Scatta</b> o <b>Da file</b>.</p>'''
 
 def s_admin(n):return f'''<h2><span class="n">{n}</span>Amministrazione</h2>
@@ -158,6 +173,13 @@ def s_menu(n,r):
 {phone("Articoli",'<div class="fld"><i>cerca</i>Fiano</div><div class="li ok"><span><b>Fiano CH</b><br><span class="mut">PDR067-VA052-MO</span></span><span class="q">4 pz</span></div><div style="display:flex;gap:2px;background:#1b1a19;padding:4px 2px;border-radius:6px;margin-top:10px">'+bar+'</div>')}</div>'''
 def breve(items):return '<div class="breve">'+''.join(f'<div><b>{a}</b>{b}</div>' for a,b in items)+'</div>'
 
+RIMANDO='<div class="box"><b>Lavoro di magazzino</b>Carico, scarico, sposta, conta, ordini e arrivi, preparare ed evadere le impegnative sono nel <b>Manuale di magazzino</b>; inventario e colli nei loro manuali. Li trovi in <b>Guida → Magazzino</b>.</div>'
+MAG=("Magazzino","#2F6B3A","#e7f1e8")
+def contenuto_mag():
+  b=breve([("Muovi","Carico, scarico, sposta e conta fisica dalla scheda."),("Pezzi o m²","Scrivi a pezzi: l'app calcola i m²."),("Ordini e arrivi","Ordine fornitore, merce arrivata, arrivo in colli."),("Consegna","Prepara ed evadi le impegnative.")])
+  secs=[s_magazzino,s_imp_mag,s_scansiona,s_mag_altri]
+  return b+''.join(f(i) for i,f in enumerate(secs,1))+'<div class="end">Pietre di Rapolano · Magazzino PDR · Manuale di magazzino</div>'
+
 def contenuto(r):
   if r in("rivenditore","impresa","progettista","cliente"):
     pr={"rivenditore":"Listino, shop e il prezzo a te riservato.","impresa":"Listino, shop e il prezzo a te riservato.","progettista":"Prezzo shop e prezzo progettista.","cliente":"Il prezzo di listino di ogni articolo."}[r]
@@ -167,22 +189,23 @@ def contenuto(r):
     b=breve([("Cerca","Per nome, codice o categoria, come sul sito."),("Disponibile","La merce che puoi vendere adesso."),("Impegna","Riserva la merce per il tuo cliente."),("Etichette","Stampi le etichette per campioni e consegne.")])
     secs=[s_accesso,lambda n:s_menu(n,"agente"),lambda n:s_cercare(n),lambda n:s_scheda(n),lambda n:s_prezzi(n,"agente"),s_imp_agente,s_etichette_ag,s_materiali,s_scansiona,s_codici,lambda n:s_vedicome(n,"agente"),s_aiuto]
   elif r=="utente-pdr":
-    b=breve([("Giacenze","Fisico, impegnato, disponibile, ordinato e dove si trova."),("Operazioni","Carico, scarico, conta, ordini, arrivi."),("Etichette e inventario","Stampa i QR e conta zona per zona."),("Aiuta","«Vedi come» agente o rivenditore.")])
-    secs=[s_accesso,lambda n:s_menu(n,"utente-pdr"),lambda n:s_cercare(n,True),lambda n:s_scheda(n,True),lambda n:s_prezzi(n,"staff"),s_magazzino,s_imp_staff,s_materiali,s_scansiona,s_codici,lambda n:s_vedicome(n,"utente-pdr"),s_aiuto]
+    b=breve([("Cerca","Articoli per nome, codice o categoria, con i filtri."),("Giacenze","Fisico, impegnato, disponibile, ordinato e dove si trova."),("Prezzi","Tutti i prezzi, ognuno con il suo colore."),("Impegna","Riserva la merce per un cliente.")])+RIMANDO
+    secs=[s_accesso,lambda n:s_menu(n,"utente-pdr"),lambda n:s_cercare(n,True),lambda n:s_scheda(n,True),lambda n:s_prezzi(n,"staff"),s_imp_staff,s_modifica,s_materiali,s_scansiona,s_codici,lambda n:s_vedicome(n,"utente-pdr"),s_aiuto]
   else:
-    b=breve([("Tutto","Le funzioni dell'Utente PDR, più l'amministrazione."),("Da sistemare","In rosso quello che va corretto."),("Utenti","Approvi i nuovi e assegni i ruoli."),("Vedi come","Controlli l'app di ogni ruolo.")])
-    secs=[lambda n:s_menu(n,"amministratore"),lambda n:s_cercare(n,True),lambda n:s_scheda(n,True),lambda n:s_prezzi(n,"staff"),s_magazzino,s_imp_staff,s_admin,lambda n:s_vedicome(n,"amministratore"),s_codici,s_scansiona]
+    b=breve([("Tutto","Le funzioni dell'Utente PDR, più l'amministrazione."),("Da sistemare","In rosso quello che va corretto."),("Utenti","Approvi i nuovi e assegni i ruoli."),("Vedi come","Controlli l'app di ogni ruolo.")])+RIMANDO
+    secs=[lambda n:s_menu(n,"amministratore"),lambda n:s_cercare(n,True),lambda n:s_scheda(n,True),lambda n:s_prezzi(n,"staff"),s_imp_staff,s_modifica,s_admin,lambda n:s_vedicome(n,"amministratore"),s_codici,s_scansiona]
   return b+''.join(f(i) for i,f in enumerate(secs,1))+f'<div class="end">Pietre di Rapolano · Magazzino PDR · Manuale {ROLES[r][0]}</div>'
 
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch();pg=await b.new_page()
-    for r,(nome,c,l) in ROLES.items():
-      html=page(c,l,f"Manuale {nome}","come si usa l'app",contenuto(r),"Funzioni attive nell'app").replace("Prima versione","Versione")
+    for r,(nome,c,l) in [*ROLES.items(),("magazzino",MAG)]:
+      body=contenuto_mag() if r=="magazzino" else contenuto(r)
+      html=page(c,l,"Manuale di magazzino" if r=="magazzino" else f"Manuale {nome}","operazioni di magazzino" if r=="magazzino" else "uso ordinario dell'app",body,"Funzioni attive nell'app").replace("Prima versione","Versione")
       h=OUT/f"manuale-{r}.html";h.write_text(html)
       await pg.goto(h.as_uri());await local_font(pg);await pg.evaluate("document.fonts.ready");await pg.wait_for_timeout(300)
       await pg.pdf(path=str(OUT/f"manuale-{r}.pdf"),format="A4",print_background=True,display_header_footer=True,header_template="<span></span>",
-        footer_template=f'<div style="width:100%;font:7.5px Roboto,Arial;color:#7c7c7c;padding:0 14mm;display:flex;justify-content:space-between"><span>Manuale {nome}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
+        footer_template=f'<div style="width:100%;font:7.5px Roboto,Arial;color:#7c7c7c;padding:0 14mm;display:flex;justify-content:space-between"><span>Manuale {"di magazzino" if r=="magazzino" else nome}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
         margin={"top":"13mm","bottom":"15mm","left":"14mm","right":"14mm"})
       print(r)
     await b.close()
