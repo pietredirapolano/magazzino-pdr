@@ -1,18 +1,20 @@
 import sys,asyncio,pathlib
-sys.path.insert(0,'/home/claude/manuali')
+HERE=pathlib.Path(__file__).resolve().parent;REPO=HERE.parent.parent
+sys.path.insert(0,str(HERE))
 import lab
 from playwright.async_api import async_playwright
-OUT=pathlib.Path('/home/claude/manuali/out');OUT.mkdir(exist_ok=True)
+OUT=REPO/'guida'  # i manuali si scrivono direttamente in guida/
+# Gloock per i PDF: npm pack @fontsource/gloock e scompatta in /tmp/fnt (vedi README)
 FONT="/tmp/fnt/package/files/gloock-latin-400-normal.woff2"
+WEBFONT='<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet"><meta name="viewport" content="width=device-width,initial-scale=1">'
 
 CSS="""
-@font-face{font-family:Gloock;src:url('file://%s')}
 @page{size:A4;margin:13mm 14mm 15mm}
 *{box-sizing:border-box}
 body{margin:0;font:10.5pt/1.45 Roboto,Arial,sans-serif;color:#212529;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 h1,h2{font-family:Gloock,Georgia,serif;font-weight:400;margin:0;line-height:1.1}
 h2{font-size:18pt;margin:18px 0 8px;break-after:avoid;display:flex;align-items:center;gap:10px}
-h2 .n{display:inline-grid;place-items:center;width:9mm;height:9mm;border-radius:50%%;background:var(--c);color:#fff;font:700 12pt Roboto,Arial}
+h2 .n{display:inline-grid;place-items:center;width:9mm;height:9mm;border-radius:50%;background:var(--c);color:#fff;font:700 12pt Roboto,Arial}
 h3{font:600 9pt Roboto,Arial;text-transform:uppercase;letter-spacing:1.4px;color:var(--c);margin:14px 0 6px;break-after:avoid}
 p{margin:0 0 7px}
 .cover{display:flex;align-items:center;gap:16px;background:#1b1a19;color:#fff;padding:16px 20px;border-radius:4px 4px 0 0}
@@ -22,7 +24,7 @@ p{margin:0 0 7px}
 .breve{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 6px}
 .breve div{background:var(--l);border-radius:8px;padding:9px 11px;break-inside:avoid}.breve b{display:block;color:var(--c);font-size:10.5pt;margin-bottom:2px}
 .step{display:grid;grid-template-columns:9mm 1fr;gap:10px;margin:0 0 9px;break-inside:avoid}
-.step .k{width:8mm;height:8mm;border-radius:50%%;border:2px solid var(--c);color:var(--c);display:grid;place-items:center;font-weight:700}
+.step .k{width:8mm;height:8mm;border-radius:50%;border:2px solid var(--c);color:var(--c);display:grid;place-items:center;font-weight:700}
 .step p{margin:0}
 .row{display:grid;grid-template-columns:1fr 64mm;gap:16px;align-items:start;break-inside:avoid;margin-bottom:6px}
 .row.r2{grid-template-columns:1fr 1fr}
@@ -45,11 +47,11 @@ p{margin:0 0 7px}
 .vf:before{content:"";position:absolute;inset:4mm 12mm;border:2px solid #fff;border-radius:3px}
 .dlg{border:1px solid #dedede;border-radius:8px;padding:8px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .chip{display:inline-block;border:1px solid #c1c1c1;border-radius:99px;padding:1px 7px;margin:0 3px 3px 0;font-size:7pt}.chip.on{background:var(--c);border-color:var(--c);color:#fff}
-.prog{height:5px;background:#e6e6e6;border-radius:9px;overflow:hidden;margin:3px 0 7px}.prog i{display:block;height:100%%;background:var(--c)}
+.prog{height:5px;background:#e6e6e6;border-radius:9px;overflow:hidden;margin:3px 0 7px}.prog i{display:block;height:100%;background:var(--c)}
 .box{border-left:4px solid var(--c);background:var(--l);padding:8px 11px;border-radius:0 6px 6px 0;margin:8px 0 10px;break-inside:avoid}
 .box.warn{border-color:#D11916;background:#fbebeb}
 .box b:first-child{display:block;margin-bottom:2px}
-table{border-collapse:collapse;width:100%%;font-size:9.3pt;margin:4px 0 10px}tr{break-inside:avoid}
+table{border-collapse:collapse;width:100%;font-size:9.3pt;margin:4px 0 10px}tr{break-inside:avoid}
 th{text-align:left;font-weight:600;color:#fff;background:var(--c);padding:5px 7px}
 td{border-bottom:1px solid #e3e3e3;padding:5px 7px;vertical-align:top}
 tr:nth-child(even) td{background:#fafafa}
@@ -63,17 +65,20 @@ tr:nth-child(even) td{background:#fafafa}
 .sheet table{font-size:6.6pt;margin:3px 0}.sheet th{padding:2px 4px}.sheet td{padding:2px 4px;height:11px}
 .pb{break-before:page}
 @media screen{body{max-width:820px;margin:0 auto;padding:14px}}
-@media screen and (max-width:760px){.row,.row.r2,.breve{grid-template-columns:1fr!important}.phone{margin:8px auto 4px}.cover{flex-wrap:wrap}.cover h1{font-size:19pt}.strip{flex-direction:column;gap:2px}.labs svg{max-width:100%%;height:auto}table{font-size:9pt}}
+@media screen and (max-width:760px){.row,.row.r2,.breve{grid-template-columns:1fr!important}.phone{margin:8px auto 4px}.cover{flex-wrap:wrap}.cover h1{font-size:19pt}.strip{flex-direction:column;gap:2px}.labs svg{max-width:100%;height:auto}table{font-size:9pt}}
 .end{margin-top:14px;font-size:8.5pt;color:#7c7c7c;border-top:1px solid #dedede;padding-top:6px}
-""" % FONT
+"""
 
+async def local_font(pg):
+  # nei PDF il font Gloock si carica dal file locale (il link a Google Fonts serve per la versione web)
+  if pathlib.Path(FONT).exists():await pg.add_style_tag(content="@font-face{font-family:Gloock;src:url('file://%s')}"%FONT)
 def phone(title,body,sub=""):
   return f'<div class="phone"><div class="bar"><span>Magazzino</span><small>{sub}</small></div><div class="scr">{("<h4>"+title+"</h4>") if title else ""}{body}</div></div>'
 def steps(lst):return "".join(f'<div class="step"><div class="k">{i}</div><p>{t}</p></div>' for i,t in enumerate(lst,1))
 def page(color,light,title,sub,body,stato="Le funzioni descritte non sono ancora nell'app"):
-  return f'''<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><style>{CSS}</style></head><body style="--c:{color};--l:{light}">
-<div class="cover"><img src="file:///home/claude/repo/logo.png"><div class="t"><h1>{title}</h1><p>Magazzino PDR · {sub}</p></div></div>
-<div class="strip"><span>Prima versione · 10 dicembre 2026</span><span>{stato}</span></div>{body}</body></html>'''
+  return f'''<!DOCTYPE html><html lang="it"><head><meta charset="utf-8">{WEBFONT}<style>{CSS}</style></head><body style="--c:{color};--l:{light}">
+<div class="cover"><img src="../logo.png"><div class="t"><h1>{title}</h1><p>Magazzino PDR · {sub}</p></div></div>
+<div class="strip"><span>Prima versione · 17 dicembre 2026</span><span>{stato}</span></div>{body}</body></html>'''
 
 ART=lab.art('a252','PDR067-VA052-MO','Fiano CH','Travertino Light Blend','sito: VA052CH')
 
@@ -112,7 +117,7 @@ inv=f'''
 "Tocca <b>Scansiona</b> e inquadra l'etichetta della zona.",
 "Conferma <b>Inizia la conta</b>. Da adesso la zona è bloccata ai movimenti."])}</div>
 {phone("Inventario",'<div class="mut">18 zone contate su 52</div><div class="prog"><i style="width:35%"></i></div><div class="li ok"><b>H01</b><span class="q">contata ✓</span></div><div class="li wip"><b>H02</b><span class="q">in conta · Roberto</span></div><div class="li"><b>H03</b><span class="q mut">da contare</span></div><div class="li"><b>H04</b><span class="q mut">da contare</span></div><span class="btn f">Scansiona</span>')}</div>
-<div class="row"><div>{steps([])}<div class="step"><div class="k">4</div><p>L'app mostra cosa dovrebbe esserci. Le righe sono grigie finché non le conti.</p></div><div class="step"><div class="k">5</div><p>Scansiona casse, scatole e pezzi uno alla volta: ogni riga contata diventa verde e mostra il totale fin lì.</p></div><div class="step"><div class="k">6</div><p>Pezzi sfusi senza etichetta: tocca l'articolo nell'elenco, o <b>+ Articolo</b> per cercarlo, e scrivi i pezzi.</p></div><div class="step"><div class="k">7</div><p>Hai sbagliato? Tocca la riga e correggi: finché la zona è aperta niente è definitivo. Se devi fermarti, la zona resta in conta e riprendi anche da un altro telefono.</p></div></div>
+<div class="row"><div>{steps([])}<div class="step"><div class="k">4</div><p>L'app mostra cosa dovrebbe esserci. Le righe sono grigie finché non le conti.</p></div><div class="step"><div class="k">5</div><p>Scansiona casse, scatole e pezzi uno alla volta: ogni riga contata diventa verde e mostra il totale fin lì.</p></div><div class="step"><div class="k">6</div><p>Pezzi sfusi senza etichetta: tocca l'articolo nell'elenco, o <b>+ Articolo</b> per cercarlo, e scrivi i pezzi. Sulle scatole con il <b>codice a barre</b> del fornitore puoi scansionare quello: se non è ancora associato, scegli l'articolo una volta e la prossima basta scansionarlo.</p></div><div class="step"><div class="k">7</div><p>Hai sbagliato? Tocca la riga e correggi: finché la zona è aperta niente è definitivo. Se devi fermarti, la zona resta in conta e riprendi anche da un altro telefono.</p></div></div>
 {phone("Zona H03",'<div class="li ok"><span><b>Fiano CH</b><br><span class="mut">attesi 4 pz</span></span><span class="q">contati<br><b>4 pz</b></span></div><div class="li ok"><span><b>CASSA 0012</b><br><span class="mut">2 articoli</span></span><span class="q">contata ✓</span></div><div class="li"><span><b>Gaiole chiaro</b><br><span class="mut">attesi 2 pz</span></span><span class="q mut">—</span></div><div class="li"><span><b>Toro 2×2 Noce</b><br><span class="mut">attesi 30 pz</span></span><span class="q mut">—</span></div><div class="btns"><span class="btn f">Scansiona</span><span class="btn">+ Articolo</span></div><span class="btn k">Chiudi zona</span>',"in conta")}</div>
 
 <h2><span class="n">3</span>Come si conta ogni articolo</h2>
@@ -262,11 +267,11 @@ DOCS=[("manuale-inventario","#1F5F7A","#e6f0f4","Inventario con scansione","manu
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch();pg=await b.new_page()
-    for f,c,l,t,s,body in DOCS:
+    for f,c,l,t,s,body in [d for d in DOCS if d[0]=="manuale-inventario"]:  # le altre bozze non sono pubblicate
       h=OUT/(f+'.html');h.write_text(page(c,l,t,s,body,"Funzioni attive nell'app" if f=="manuale-inventario" else "Le funzioni descritte non sono ancora nell'app"))
-      await pg.goto(h.as_uri());await pg.evaluate("document.fonts.ready");await pg.wait_for_timeout(300)
+      await pg.goto(h.as_uri());await local_font(pg);await pg.evaluate("document.fonts.ready");await pg.wait_for_timeout(300)
       await pg.pdf(path=str(OUT/(f+'.pdf')),format="A4",print_background=True,display_header_footer=True,header_template="<span></span>",
-        footer_template=f'<div style="width:100%;font:7.5px Roboto,Arial;color:#7c7c7c;padding:0 14mm;display:flex;justify-content:space-between"><span>{t} · bozza</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
+        footer_template=f'<div style="width:100%;font:7.5px Roboto,Arial;color:#7c7c7c;padding:0 14mm;display:flex;justify-content:space-between"><span>{t}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
         margin={"top":"13mm","bottom":"15mm","left":"14mm","right":"14mm"})
       print(f)
     await b.close()

@@ -1,6 +1,7 @@
 import segno,base64,io
 from PIL import Image
-im=Image.open('/home/claude/repo/logo.png').convert('RGBA')
+import pathlib
+im=Image.open(pathlib.Path(__file__).resolve().parent.parent.parent/'logo.png').convert('RGBA')
 px=im.load();inv=Image.new('RGBA',im.size);p2=inv.load()
 for y in range(im.size[1]):
   for x in range(im.size[0]):

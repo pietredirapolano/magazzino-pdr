@@ -16,8 +16,11 @@ Gestione del magazzino di **Pietre di Rapolano**. Copre:
 |---|---|
 | **Amministratore** | Tutto: cambia i codici materiale, assegna i ruoli, importa i dati |
 | **Utente PDR** | Carichi, scarichi, conte, impegnative, ordini fornitori, schede, foto, nuovi articoli e materiali. Non cambia i codici materiale |
-| **Agente** | Consulta giacenze, disponibilità e date di arrivo; crea impegnative e annulla solo le proprie |
-| **Rivenditore** | Solo consultazione (nessun nome di cliente o fornitore) |
+| **Agente** | Consulta giacenze, disponibilità e date di arrivo; crea impegnative e annulla solo le proprie; vede solo i rivenditori che segue |
+| **Rivenditore** | Consultazione; vede listino, shop e il proprio prezzo (sconti concordati). Ha un agente di riferimento |
+| **Impresa** | Consultazione; vede listino, shop e il proprio prezzo |
+| **Progettista** | Consultazione; vede prezzo shop e prezzo progettista |
+| **Cliente** | Consultazione; vede solo il listino. Entra subito dopo la registrazione |
 | **In attesa** | Appena registrato: non vede nulla finché l'amministratore non assegna un ruolo |
 
 I permessi li applica il database, con Row Level Security e funzioni dedicate, non solo l'interfaccia.
@@ -60,9 +63,25 @@ Dopo un minuto l'app risponde su `https://pietredirapolano.github.io/magazzino-p
 
 ## Note
 - **Email di Supabase:** il servizio email incluso nel piano gratuito invia poche email all'ora (conferme e recupero password). Con molti utenti conviene impostare un SMTP aziendale in **Authentication → Emails → SMTP Settings**.
-- **Backup:** il piano gratuito mette in pausa i progetti inattivi per 7 giorni, mentre con l'uso quotidiano resta attivo. In ogni momento puoi scaricare i CSV dalla scheda **Esporta**.
+- **Backup:** il piano gratuito mette in pausa i progetti inattivi per 7 giorni, mentre con l'uso quotidiano resta attivo. In ogni momento puoi scaricare i file Excel da **Gestione → Esporta**.
 
 ## Guida (linguetta Guida e PDF)
 Il testo della guida è in `tools/guida_src.html`, le sigle per i PDF in `tools/codifiche.json`.
 Dopo una modifica: `python3 tools/guida.py` (crea `guida/guida.html`) e `python3 tools/guida_pdf.py` (crea i PDF in `guida/`, serve Playwright).
 Nell'app le tabelle delle sigle si leggono sempre dal database.
+
+## Manuali per ruolo (`guida/manuale-*.html` e `.pdf`)
+I testi sono in `tools/manuali/`: `roles.py` (un manuale per ruolo), `build.py` (inventario e stile comune), `colli.py` (imballi e colli), `lab.py` (disegni delle etichette).
+Per rigenerarli dopo una modifica:
+
+```
+pip install playwright segno pillow && playwright install chromium
+cd /tmp && mkdir -p fnt && cd fnt && npm pack @fontsource/gloock && tar xzf fontsource-gloock-*.tgz   # font dei titoli per i PDF
+cd <repo>/tools/manuali && python3 roles.py && python3 colli.py && python3 build.py
+```
+
+I file vengono scritti direttamente in `guida/`. Il pulsante **?** dell'app apre il manuale del ruolo alla sezione giusta cercando il **titolo** della sezione (es. «Operazioni di magazzino»): se rinomini un titolo, aggiorna anche `aiutoDove()` in `app.js`.
+
+## Database
+Le modifiche al database sono in `supabase/migrazioni/` (dal 16/12/2026). Il file `supabase/schema.sql` non contiene ancora tutte le modifiche precedenti: va riallineato con un'esportazione dello schema dal progetto Supabase.
+

@@ -1,6 +1,6 @@
 import sys,asyncio,pathlib
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
-from build import CSS,phone,steps,page,lab,OUT
+from build import CSS,phone,steps,page,local_font,lab,OUT
 from playwright.async_api import async_playwright
 
 ROLES={
@@ -33,7 +33,7 @@ def s_cercare(n,staff=False):
 
 def s_scheda(n,staff=False):
   if staff:
-    body='<p>Lo staff vede quattro numeri: <b>Fisico</b> (in magazzino), <b>Impegnato</b> (riservato con impegnative), <b>Disponibile</b> (fisico meno impegnato, quello che vedono agenti e rivenditori), <b>Ordinato</b> (in arrivo dai fornitori, con la data). Sotto, <b>Dove si trova</b>: le zone e le casse con la quantità; tocca una zona per fare un\'operazione lì.</p>'
+    body='<p>Per lo staff la scheda si apre con il magazzino: quattro numeri, <b>Fisico</b> (in magazzino), <b>Impegnato</b> (riservato con impegnative), <b>Disponibile</b> (fisico meno impegnato, quello che vedono agenti e rivenditori), <b>Ordinato</b> (in arrivo dai fornitori, con la data). Sotto, <b>Dove si trova</b>: le zone e i colli con la quantità; tocca una zona e poi l\'operazione. Seguono i pulsanti delle <b>operazioni</b>, le impegnative e gli ordini. Foto, prezzi e dati sono più in basso, sotto <b>Scheda articolo</b>.</p><p><b>Kit</b> (es. Kit piletta SH301): non ha giacenza propria, è disponibile quanto il componente più scarso, evidenziato in «Kit composto da». Sul kit si fa solo l\'impegnativa: evasione e spedizione scaricano i componenti. Nella scheda di un componente, «Usato nei kit» elenca i kit che lo usano.</p><p><b>Codici a barre</b>: con <b>+ Codice a barre</b> associ all\'articolo l\'EAN del fornitore stampato sulla scatola; da quel momento scansionarlo apre la scheda, anche in inventario.</p>'
     scr='<div style="height:16mm;background:#d9cfbf;border-radius:4px;margin-bottom:5px"></div><b>LIGHT BLEND PREMIUM</b><div style="margin:3px 0"><span style="background:#111;color:#fff;border-radius:3px;padding:1px 5px;font-weight:700">PDR067-PR-1624-MO</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:5px 0">'+''.join(f'<div class="fld"><i>{a}</i><b>{b}</b></div>' for a,b in [("Fisico","52,3 m²"),("Impegnato","10 m²"),("Disponibile","42,3 m²"),("Ordinato","60 m²")])+'</div><span class="chip">H03 · 10</span><span class="chip">CASSA 0012 · 42,3</span>'
   else:
     body='<p>Vedi la quantità <b>Disponibile</b>: la merce in magazzino che non è già riservata ad altri clienti. Se ti serve una quantità che non c\'è, chiedi all\'ufficio: magari è già in arrivo.</p>'
@@ -48,17 +48,17 @@ def tile(k,v,sub=None,extra=""):
 def tiles(*t):return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:4px 0">'+"".join(t)+'</div>'
 PREZZI={
  "rivenditore":(["Listino","Shop","Il tuo prezzo"],"<p>Nella scheda di ogni articolo i prezzi sono in tessere colorate. Il <b>prezzo a te riservato</b> è il listino con gli <b>sconti concordati</b> con Pietre di Rapolano (es. 40+10%), IVA esclusa: lo vedi solo tu. Compare dopo che l'amministratore ha inserito i tuoi sconti.</p>",
-   tiles(tile("lis","650,00 €"),tile("shop","675,00 €"),tile("riv","351,00 €","+iva · prezzo a te riservato"))),
+   tiles(tile("lis","650,00 € al pz"),tile("shop","675,00 € al pz"),tile("riv","351,00 € al pz","+iva · prezzo a te riservato"))),
  "impresa":(["Listino","Shop","Il tuo prezzo"],"<p>Nella scheda di ogni articolo i prezzi sono in tessere colorate. Il <b>prezzo a te riservato</b> è il prezzo impresa, IVA esclusa, calcolato sul listino.</p>",
-   tiles(tile("lis","650,00 €"),tile("shop","675,00 €"),tile("imp","487,50 €","+iva · prezzo a te riservato"))),
+   tiles(tile("lis","650,00 € al pz"),tile("shop","675,00 € al pz"),tile("imp","487,50 € al pz","+iva · prezzo a te riservato"))),
  "progettista":(["Shop","Progettista"],"<p>Nella scheda di ogni articolo vedi il <b>prezzo shop</b> e il <b>prezzo progettista</b>, IVA inclusa: il prezzo shop −10%, oppure il prezzo in promozione dello shop se è più basso.</p>",
-   tiles(tile("shop","675,00 €"),tile("prog","607,50 €"))),
+   tiles(tile("shop","675,00 € al pz"),tile("prog","607,50 € al pz"))),
  "cliente":(["Listino"],"<p>Nella scheda di ogni articolo vedi il <b>prezzo di listino</b>, IVA esclusa. Per un preventivo, per le quantità o per la posa rivolgiti alla sala mostra di Pietre di Rapolano.</p>",
-   tiles(tile("lis","650,00 €"))),
+   tiles(tile("lis","650,00 € al pz"))),
  "agente":(["Listino","Shop","Rivenditore"],"<p>Vedi il <b>listino</b> (IVA esclusa), il <b>prezzo shop</b> (IVA inclusa) e il <b>prezzo rivenditore</b>. Nella tessera Rivenditore c'è un menu: scegli il rivenditore e vedi esattamente il prezzo che vede lui, con i suoi sconti. La scelta vale anche per <b>Catalogo → Listino</b> e il PDF. Vedi solo i rivenditori che segui tu: li assegna l'amministratore.</p>",
-   tiles(tile("lis","650,00 €"),tile("shop","675,00 €"),tile("riv","351,00 €","+iva · 40+10%",'<div class="fld" style="padding:1px 4px;margin:2px 0;font-size:6pt">Baccellaio · 40+10% ▾</div>'))),
+   tiles(tile("lis","650,00 € al pz"),tile("shop","675,00 € al pz"),tile("riv","351,00 € al pz","+iva · 40+10%",'<div class="fld" style="padding:1px 4px;margin:2px 0;font-size:6pt">Baccellaio · 40+10% ▾</div>'))),
  "staff":(["tutti"],"<p>Lo staff vede tutti i prezzi, ognuno con il suo colore: <b>listino</b> (grigio), <b>shop</b> (blu), <b>rivenditore</b> con il menu per scegliere il rivenditore (verde), <b>impresa</b> (arancio), <b>progettista</b> (viola). Se il prezzo shop del portale è diverso da quello del sito, compare «Sul sito: … · da aggiornare». I prezzi li cambia solo l'amministratore, da <b>Modifica scheda</b>.</p>",
-   tiles(tile("lis","650,00 €"),tile("shop","675,00 €"),tile("riv","351,00 €"),tile("imp","487,50 €"),tile("prog","607,50 €"))),
+   tiles(tile("lis","650,00 € al pz"),tile("shop","675,00 € al pz"),tile("riv","351,00 € al pz"),tile("imp","487,50 € al pz"),tile("prog","607,50 € al pz"))),
 }
 def s_prezzi(n,r):
   vis,txt,scr=PREZZI[r]
@@ -75,7 +75,7 @@ def s_materiali(n):return f'''<h2><span class="n">{n}</span>Materiali</h2>
 <p>La voce <b>Catalogo → Materiali</b> elenca tutti i materiali con il loro codice (es. PDR067 Light Blend). In alto ci sono le stesse categorie degli articoli. Tocca un materiale per vederne la foto e tutti gli articoli fatti con quel materiale, con la loro disponibilità.</p>'''
 
 def s_scansiona(n):return f'''<h2><span class="n">{n}</span>Scansionare un'etichetta</h2>
-<div class="row r2"><div>{steps(["Tocca <b>Scansiona</b>, il pulsante rotondo in basso a destra.","Inquadra il QR dell'etichetta: si apre la scheda dell'articolo (o la zona).","Se la fotocamera non va, scrivi il codice nel campo sotto e tocca <b>Vai</b>."])}<p>Anche la fotocamera normale del telefono legge le etichette e apre l'app.</p></div>
+<div class="row r2"><div>{steps(["Tocca <b>Scansiona</b>, il pulsante rotondo in basso a destra.","Inquadra il QR dell'etichetta: si apre la scheda dell'articolo (o la zona). Funziona anche il <b>codice a barre</b> del fornitore sulla scatola, se è stato associato all'articolo.","Se la fotocamera non va, scrivi il codice nel campo sotto e tocca <b>Vai</b>."])}<p>Anche la fotocamera normale del telefono legge le etichette e apre l'app.</p></div>
 <div class="labs" style="margin:0"><figure>{lab.art('a252','PDR067-VA052-MO','Fiano CH','Travertino Light Blend','sito: VA052CH')}<figcaption>Etichetta articolo, sui pezzi e sulle scatole in magazzino</figcaption></figure></div></div>'''
 
 def s_codici(n):return f'''<h2><span class="n">{n}</span>Leggere un codice in 10 secondi</h2>
@@ -91,35 +91,40 @@ def s_codici(n):return f'''<h2><span class="n">{n}</span>Leggere un codice in 10
 def s_imp_agente(n):return f'''<h2><span class="n">{n}</span>Impegnative</h2>
 <p>Un'impegnativa riserva la merce per il tuo cliente: resta in magazzino, ma non è più disponibile per gli altri.</p>
 <div class="row"><div>{steps(["Apri la scheda dell'articolo e, in fondo, tocca il pulsante <b>Impegnativa</b>: si apre una finestra.","Il tuo nome è già scritto. Aggiungi il numero di <b>conferma d'ordine</b> e la <b>quantità</b>.","L'anteprima mostra come scende il disponibile: se diventa negativo, l'app ti avvisa.","Tocca <b>Registra impegnativa</b>."])}
-<h3>Le tue impegnative</h3><p>Nella scheda dell'articolo trovi <b>Le tue impegnative</b> aperte, con la data. Se il cliente rinuncia tocca <b>Annulla</b>: la merce torna disponibile. La consegna la registra il magazzino.</p></div>
+<h3>Le tue impegnative</h3><p>Nella scheda dell'articolo trovi <b>Le tue impegnative</b> aperte, con la data. Se il cliente rinuncia tocca <b>Annulla impegnativa</b>: la merce torna disponibile. La consegna la registra il magazzino.</p></div>
 {phone("Impegnativa",'<div class="mut" style="margin-bottom:4px">Fiano CH · disponibile 4 pz</div><div class="fld"><i>venditore / agente</i>Mario Rossi</div><div class="fld"><i>conferma d\'ordine</i>CO 245/26</div><div class="fld"><i>quantità (pz)</i>2</div><div class="res">Disponibile: 4 → 2 pz</div><span class="btn f">Registra impegnativa</span>',"Fiano CH")}</div>
 <div class="box"><b>Non vedi l'impegnativa di un collega?</b>È normale: ogni agente vede solo le proprie impegnative. Il disponibile invece tiene conto di tutte.</div>'''
 
 def s_imp_staff(n):return f'''<h2><span class="n">{n}</span>Impegnative</h2>
-<div class="row"><div>{steps(["Scheda dell'articolo → <b>Nuova operazione</b> → <b>Impegnativa</b>: venditore o agente, conferma d'ordine, quantità.","Il disponibile scende; la giacenza fisica no.","Alla consegna, in <b>Impegnative aperte</b>: <b>Evadi</b> chiude l'impegnativa; <b>Scarica ed evadi</b> toglie anche la merce da una posizione.","<b>Annulla</b> se il cliente rinuncia."])}</div>
-{phone("Impegnative aperte",li("wip","<b>Mario Rossi</b><br><span class='mut'>CO 245/26 · 2 pz</span>","09/12")+'<div class="btns"><span class="btn f">Scarica ed evadi</span><span class="btn">Evadi</span></div><span class="btn">Annulla</span>',"Fiano CH")}</div>'''
+<div class="row"><div>{steps(["Scheda dell'articolo → <b>Nuova operazione</b> → <b>Impegnativa</b>: venditore o agente, conferma d'ordine, quantità.","Il disponibile scende; la giacenza fisica no.","Alla consegna, in <b>Impegnative aperte</b>: <b>Evadi</b> → scegli da quale posizione scaricare → <b>Scarica ed evadi</b>: la merce esce e l'impegnativa si chiude. Per una spedizione in colli usa prima <b>Prepara</b>.","<b>Annulla impegnativa</b> se il cliente rinuncia: la merce torna disponibile."])}</div>
+{phone("Impegnative aperte",li("wip","<b>Mario Rossi</b><br><span class='mut'>CO 245/26 · 2 pz</span>","09/12")+'<div class="btns"><span class="btn">Prepara</span><span class="btn f">Evadi</span></div><span class="btn">Annulla impegnativa</span>',"Fiano CH")}</div>'''
 
 def s_magazzino(n):return f'''<h2><span class="n">{n}</span>Operazioni di magazzino</h2>
 <table><tr><th>Operazione</th><th>Dove</th><th>Cosa scrivi</th></tr>
 <tr><td><b>Carico</b></td><td>Scheda → pulsante verde (si apre una finestra)</td><td>posizione (zona o cassa), quantità, nota (es. DDT)</td></tr>
 <tr><td><b>Scarico</b></td><td>Scheda → pulsante rosso</td><td>posizione, quantità: non più di quanto c'è lì</td></tr>
+<tr><td><b>Sposta</b></td><td>Scheda → pulsante Sposta</td><td>da quale posizione, a quale posizione, quantità: un solo passaggio; nei Movimenti restano scarico e carico con la nota «spostato in / da»</td></tr>
 <tr><td><b>Conta fisica</b></td><td>Scheda → pulsante blu</td><td>la quantità contata: sostituisce il dato della posizione</td></tr>
 <tr><td><b>Ordine fornitore</b></td><td>Scheda → pulsante viola</td><td>fornitore, rif. ordine, magazzino Firenze o Tivoli, data di merce disponibile</td></tr>
 <tr><td><b>Merce arrivata</b></td><td>Magazzino → In arrivo</td><td>Arrivato → posizione; se arriva meno, il resto resta in arrivo</td></tr>
-<tr><td><b>Arrivo in colli</b></td><td>Scheda → ordine → Arrivato → <b>Arriva in colli…</b></td><td>zona, prima etichetta, quanti colli standard, contenuto dei colli personalizzati (es. 87; 45), sfusi: l'app crea i colli e propone le etichette da stampare</td></tr>
+<tr><td><b>Arrivo in colli</b></td><td>Scheda → ordine → Arrivato → <b>Arriva in colli…</b></td><td>zona, prima etichetta, quanti colli standard, contenuto dei colli personalizzati (es. 87; 45), sfusi: l'app crea i colli; alla fine <b>Stampa etichette colli</b> apre la stampa con i numeri giusti</td></tr>
 <tr><td><b>Colli</b></td><td>Magazzino → Zone → <b>+ Collo</b>, o scansionando un'etichetta nuova</td><td>cassa, pallet, legaccio, pacco, scatola; anche uno dentro l'altro. Nella pagina del collo: contenuto (standard o personalizzato), peso, Cambia tipo, Sposta in</td></tr>
 <tr><td><b>Prepara spedizione</b></td><td>Scheda → impegnativa → <b>Prepara</b></td><td>da quale posizione, in quale collo (nuovo o già in preparazione), riferimento: la merce si sposta nel collo e resta impegnata</td></tr>
 <tr><td><b>Spedizioni</b></td><td>Magazzino → Spedizioni</td><td>colli per cliente con peso; <b>Lista colli</b> in PDF; <b>Spedita</b> scarica la merce ed evade le impegnative</td></tr>
 <tr><td><b>Etichette</b></td><td>Magazzino → Etichette</td><td>articoli (copie), zone, casse → PDF da stampare al 100%</td></tr>
 <tr><td><b>Inventario</b></td><td>Magazzino → Inventario</td><td>vedi il manuale inventario</td></tr>
 <tr><td><b>Esporta</b></td><td>Gestione → Esporta</td><td>Excel di giacenze, riordino, movimenti, materiali e fornitori</td></tr></table>
-<p>Prima di registrare, l'anteprima mostra il prima e il dopo. Ogni operazione resta nei <b>Movimenti</b> con nome, data e ora. Una zona in conta (inventario) è bloccata a carichi e scarichi.</p>
-<h3>Modificare una scheda</h3><p><b>Modifica scheda</b>: nome, dimensioni, materiale, finitura, unità di misura, scorta minima, pezzi per confezione, lotto, riferimento fornitore e le parti del codice. Nel riquadro <b>Imballi standard</b> scrivi quanto contiene un collo pieno (es. Cassa 160 pezzi, Scatola 10 fogli) e, per i pacchi misti, la composizione del pacco (es. 2×20,3×20,3; 1×20,3×40,6): la scheda mostra m² e peso. Il codice si compone da solo; nome e codice dei materiali li cambia solo l'amministratore. Foto: <b>Scatta</b> o <b>Da file</b>.</p>'''
+<p>Nella finestra dell'operazione, accanto alla posizione, <b>📷 Scansiona</b> legge l'etichetta della zona o del collo. Se l'articolo è in una sola posizione, è già scelta (non nel carico). Prima di registrare, l'anteprima mostra il prima e il dopo. Ogni operazione resta nei <b>Movimenti</b> con nome, data e ora. Una zona in conta (inventario) è bloccata a carichi e scarichi.</p>
+<h3>Modificare una scheda</h3><p><b>Modifica scheda</b> è diviso in sezioni che puoi chiudere: <b>Identità e codice</b> (nome, tipologia, codice sito, codici a barre EAN, dimensioni, materiale e variante, finitura, unità di misura, codice), <b>Listino e visibilità</b>, <b>Magazzino, imballi e sito</b> (scorta minima, lotto, riferimento fornitore, imballi standard, link al sito); l'amministratore ha in più la sezione <b>Prezzi</b>.</p>
+<p><b>Visibile per</b> sceglie quali utenti vedono l'articolo: alcuni articoli e rimanenze sono solo per uso interno. <b>Da completare</b> tiene l'articolo fuori listino e nascosto a clienti, progettisti, imprese, agenti e rivenditori; il segno si toglie da solo quando i dati sono completi. <b>In listino</b> e <b>Prezzo su richiesta</b> decidono come compare nel listino pavimenti e rivestimenti.</p><p>Nel riquadro <b>Imballi standard</b> scrivi quanto contiene un collo pieno (es. Cassa 160 pezzi, Scatola 10 fogli) e, per i pacchi misti, la composizione del pacco (es. 2×20,3×20,3; 1×20,3×40,6): la scheda mostra m² e peso. Il codice si compone da solo; nome e codice dei materiali li cambia solo l'amministratore. Foto: <b>Scatta</b> o <b>Da file</b>.</p>'''
 
 def s_admin(n):return f'''<h2><span class="n">{n}</span>Amministrazione</h2>
 <p>Tutto si trova nella sezione <b>Gestione</b>.</p>
 <table><tr><th>Gestione →</th><th>A cosa serve</th></tr>
-<tr><td><b>Utenti</b></td><td>Approva le registrazioni e assegna il ruolo; utenti divisi per tipo, in ordine alfabetico, con ricerca. Per i rivenditori inserisce gli <b>sconti concordati</b> (es. 40+10). Ai clienti assegna l'<b>agente di riferimento</b>: l'agente vede solo i rivenditori che segue. Nella <b>scheda agente</b> compila nome, ditta, telefono ed email che vedono i suoi clienti.</td></tr>
+<tr><td><b>Utenti</b></td><td>Chi si registra compare in alto, «In attesa di ruolo». Il pulsante verde <b>Approva come …</b> (il ruolo che ha chiesto) apre un solo riquadro: per un rivenditore scrivi gli <b>sconti concordati</b> (es. 40+15+10) e scegli l'<b>agente di riferimento</b>, poi <b>Sì, approva e attiva</b>; chi aspettava vede l'app aprirsi da sola. Ogni cambio di ruolo chiede conferma. Utenti divisi per tipo, in ordine alfabetico, con ricerca. Sconti e agente si cambiano anche dopo, nella riga dell'utente: l'agente vede solo i rivenditori che segue. Nella <b>scheda agente</b> compila nome, ditta, telefono ed email che vedono i suoi clienti.</td></tr>
+<tr><td><b>Varianti di materiale</b></td><td>In <b>Catalogo → Materiali</b>, nella scheda del materiale: <b>+ Nuova variante</b> (cava, scelta, lotto…). La sigla della variante entra nel codice articolo e la inserisci solo tu; note e fornitore della variante li vede solo lo staff.</td></tr>
+<tr><td><b>Kit</b></td><td>Nella scheda dell'articolo: <b>Rendi kit…</b> / <b>Componenti del kit</b>, con codice e quantità di ogni componente. Il prezzo del kit è la somma dei prezzi dei componenti.</td></tr>
+<tr><td><b>Prezzi</b></td><td><b>Modifica scheda → Prezzi</b>: listino, prezzo shop del portale, prezzo shop manuale (per gli articoli senza prezzo sul sito: «disponibile solo in negozio»), prezzo suggerito per pavimenti e rivestimenti (lo vedono staff, agenti e rivenditori).</td></tr>
 <tr><td><b>Fornitori</b></td><td>Aggiunge, modifica, elimina i fornitori e li collega ad articoli e materiali.</td></tr>
 <tr><td><b>Tipologie</b></td><td>Rinomina o unisce le tipologie degli articoli.</td></tr>
 <tr><td><b>Codifiche</b></td><td>Tutte le sigle del codice. Una sigla in uso non si elimina: si disattiva.</td></tr>
@@ -149,7 +154,7 @@ def s_menu(n,r):
   return f'''<h2><span class="n">{n}</span>Il menu</h2>
 <div class="row"><div><p>L'app è divisa in <b>{len(V)} sezioni</b>. Sul telefono sono le icone nella <b>barra in basso</b>; sul computer sono in alto. Tocchi una sezione e, se ha più pagine, le sue voci compaiono nella riga sotto.</p>
 <table><tr><th>Sezione</th><th>Cosa trovi</th></tr>{''.join(f"<tr><td><b>{a}</b></td><td>{b}</td></tr>" for a,b in V)}</table>
-{ct}<div class="box"><b>Torni dove eri</b>Ogni sezione ricorda l'ultima pagina aperta. Il pulsante <b>Scansiona</b> resta sempre sopra la barra.</div></div>
+{ct}<div class="box"><b>Torni dove eri</b>Ogni sezione ricorda l'ultima pagina aperta. Il pulsante <b>Scansiona</b> resta sempre sopra la barra. Il pulsante <b>?</b> in basso a sinistra apre questo manuale nel punto che spiega la schermata in cui sei.</div></div>
 {phone("Articoli",'<div class="fld"><i>cerca</i>Fiano</div><div class="li ok"><span><b>Fiano CH</b><br><span class="mut">PDR067-VA052-MO</span></span><span class="q">4 pz</span></div><div style="display:flex;gap:2px;background:#1b1a19;padding:4px 2px;border-radius:6px;margin-top:10px">'+bar+'</div>')}</div>'''
 def breve(items):return '<div class="breve">'+''.join(f'<div><b>{a}</b>{b}</div>' for a,b in items)+'</div>'
 
@@ -175,7 +180,7 @@ async def main():
     for r,(nome,c,l) in ROLES.items():
       html=page(c,l,f"Manuale {nome}","come si usa l'app",contenuto(r),"Funzioni attive nell'app").replace("Prima versione","Versione")
       h=OUT/f"manuale-{r}.html";h.write_text(html)
-      await pg.goto(h.as_uri());await pg.evaluate("document.fonts.ready");await pg.wait_for_timeout(300)
+      await pg.goto(h.as_uri());await local_font(pg);await pg.evaluate("document.fonts.ready");await pg.wait_for_timeout(300)
       await pg.pdf(path=str(OUT/f"manuale-{r}.pdf"),format="A4",print_background=True,display_header_footer=True,header_template="<span></span>",
         footer_template=f'<div style="width:100%;font:7.5px Roboto,Arial;color:#7c7c7c;padding:0 14mm;display:flex;justify-content:space-between"><span>Manuale {nome}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
         margin={"top":"13mm","bottom":"15mm","left":"14mm","right":"14mm"})

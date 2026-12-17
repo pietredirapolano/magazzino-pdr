@@ -1,7 +1,7 @@
 """Manuale operativo: imballi e colli (bozza per valutare le procedure)."""
 import sys,asyncio,pathlib
 sys.path.insert(0,str(pathlib.Path(__file__).parent))
-from build import CSS,phone,steps,page,OUT
+from build import CSS,phone,steps,page,local_font,OUT
 from playwright.async_api import async_playwright
 
 C,LC="#6B4E2E","#f3ede5"
@@ -183,16 +183,16 @@ body=f'''
 <tr><td>Serve il peso lordo (con imballo) sulla lista colli?</td><td>Bisogna indicare il peso medio di cassa, pallet, scatola vuoti.</td></tr>
 <tr><td>Cosa stampare sull'etichetta oltre al numero?</td><td>Più informazioni = ristampa a ogni cambio di contenuto.</td></tr>
 <tr><td>Le rotture dentro una cassa come si registrano?</td><td>Scarico dal collo con causale rottura (manuale rotture).</td></tr></table>""")}
-<div class="end">Pietre di Rapolano · Magazzino PDR · Manuale operativo imballi e colli · bozza per la valutazione</div>'''
+<div class="end">Pietre di Rapolano · Magazzino PDR · Manuale operativo imballi e colli</div>'''
 
 async def main():
-  html=page(C,LC,"Imballi e colli","manuale operativo",body,"Funzioni attive nell'app · bozza da valutare")
+  html=page(C,LC,"Imballi e colli","manuale operativo",body,"Funzioni attive nell'app")
   h=OUT/"manuale-colli.html";h.write_text(html)
   async with async_playwright() as p:
     b=await p.chromium.launch();pg=await b.new_page()
-    await pg.goto(h.as_uri());await pg.evaluate("document.fonts.ready");await pg.wait_for_timeout(400)
+    await pg.goto(h.as_uri());await local_font(pg);await pg.evaluate("document.fonts.ready");await pg.wait_for_timeout(400)
     await pg.pdf(path=str(OUT/"manuale-colli.pdf"),format="A4",print_background=True,display_header_footer=True,header_template="<span></span>",
-      footer_template='<div style="width:100%;font:7.5px Roboto,Arial;color:#7c7c7c;padding:0 14mm;display:flex;justify-content:space-between"><span>Manuale operativo imballi e colli · bozza</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
+      footer_template='<div style="width:100%;font:7.5px Roboto,Arial;color:#7c7c7c;padding:0 14mm;display:flex;justify-content:space-between"><span>Manuale operativo imballi e colli</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
       margin={"top":"13mm","bottom":"15mm","left":"14mm","right":"14mm"})
     await b.close()
   print("ok")
