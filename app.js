@@ -635,7 +635,7 @@ function kitEdit(a){const box=$("kitBox");if(!box||!a||!P.adm())return;if(box.in
     const qv=+String(r.q??"").replace(/\s/g,"").replace(",",".");if(!(qv>0)){toast("Quantità non valida per "+c);return}out.push({comp:x.id,q:qv})}
    if(await rpc("op_distinta",{p_kit:a.id,p_righe:out},out.length?"Componenti del kit salvati":"Non è più un kit"))detail()}};
  draw()}
-function boxDopo(sel_,html){document.querySelectorAll(".prev.oa").forEach(x=>x.remove());const box=document.createElement("div");box.className="prev oa";box.innerHTML=html;document.querySelector(sel_).closest("table").after(box);box.querySelector("#noO").onclick=()=>box.remove();return box}
+function boxDopo(sel_,html){document.querySelectorAll(".prev.oa").forEach(x=>x.remove());const box=document.createElement("div");box.className="prev oa";box.innerHTML=html;const el_=document.querySelector(sel_);(el_.closest(".ritem")||el_.closest("table")||el_.parentElement).after(box);box.scrollIntoView({block:"nearest",behavior:"smooth"});box.querySelector("#noO").onclick=()=>box.remove();return box}
 function impAction(id,kind){const a=ARTS.find(x=>x.id===sel);const it=IMPS.find(i=>String(i.id)===id);if(!it)return;
  if(kind==="an"){const box=boxDopo(`[data-an="${id}"]`,`Annullare l'impegnativa di <b>${esc(it.venditore)}</b> per ${fmt(it.q)}? La disponibilità torna su. <div style="margin-top:8px"><button class="sm" id="okO">Sì, annulla</button> <button class="sm" id="noO">No</button></div>`);
   box.querySelector("#okO").onclick=async()=>{if(await rpc("op_annulla_imp",{p_id:+id},"Impegnativa annullata"))detail()};return}
