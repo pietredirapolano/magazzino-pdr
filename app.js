@@ -6,7 +6,7 @@ const VEND=["Neri","Roberto","Lorenzo","Claudio","Federico","Michela","Paola","C
 const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore:"Rivenditore",progettista:"Progettista",cliente:"Cliente",attesa:"In attesa",impresa:"Impresa"};
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
-const TIPI={carico:"Carico",scarico:"Scarico",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
+const TIPI={carico:"Carico",scarico:"Scarico",sposta:"Sposta",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
 const COSA={agente:"Agente di riferimento",conta:"Inventario",cassa:"Cassa spostata",ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",zonamod:"Zona modificata",password:"Password reimpostata",tipologia:"Tipologia",gruppo:"Gruppo di zone",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo",codifica:"Codifica"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -18,7 +18,8 @@ const r6=n=>Math.round(n*1e6)/1e6;
 const umL=u=>({M2:"m²",PZ:"pz",ML:"ml",MTL:"ml"}[u]||u||"");
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const toast=t=>{const e=$("toast");e.textContent=t;if(e.showPopover){try{e.hidePopover()}catch(_){}try{e.showPopover()}catch(_){}}e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),3200)};
-const errMsg=e=>(e&&(e.message||e.error_description||e.msg))||String(e||"errore");
+const errRaw=e=>(e&&(e.message||e.error_description||e.msg))||String(e||"errore");
+const errMsg=e=>{const m=errRaw(e);if(/failed to fetch|networkerror|load failed|network request failed/i.test(m)||(typeof navigator!=="undefined"&&navigator.onLine===false))return "connessione assente o instabile, l'operazione non è stata registrata. Riprova";if(/jwt expired|invalid jwt|refresh token/i.test(m))return "la sessione è scaduta: esci e rientra";if(/permission denied|row-level security/i.test(m))return "operazione non consentita al tuo ruolo";return m};
 
 /* ---------- stato ---------- */
 let SIM=null;const RR=()=>SIM||ROLE;
@@ -41,7 +42,7 @@ const rivNome=()=>["admin","pdr","agente"].includes(ROLE)?(rivCur()?.nome||""):"
 const lt2=t=>t==="riv"&&rivNome()?"Rivenditore "+rivNome():LT2[t];
 let COD=[],kTipo="finitura",kSel=null;
 let opOpen=false,sel=null,filt="",tipo="carico",posSel="",edit=false,matSel=null,zSel=null,busy=false;
-const P={ops:()=>({admin:["carico","scarico","impegnativa","ordine","conta"],pdr:["carico","scarico","impegnativa","ordine","conta"],agente:["impegnativa"]}[RR()]||[]),
+const P={ops:()=>({admin:["carico","scarico","sposta","impegnativa","ordine","conta"],pdr:["carico","scarico","sposta","impegnativa","ordine","conta"],agente:["impegnativa"]}[RR()]||[]),
  staff:()=>RR()==="admin"||RR()==="pdr",code:()=>RR()==="admin",imp:()=>["admin","pdr","agente"].includes(RR()),etic:()=>["admin","pdr","agente"].includes(RR()),adm:()=>RR()==="admin",utenti:()=>RR()==="admin"||RR()==="pdr"};
 
 const fis=a=>Object.values(a.g||{}).reduce((s,v)=>s+(+v||0),0);
@@ -150,7 +151,7 @@ const codRows=a=>{const F=fam(a.tip),r=[];if(!F)return"";
  if(F==="L"){r.push(["Modello",conNome("modello",a.modello)]);if(a.variante)r.push(["Variante",conNome("variante",a.variante)])}
  if(F==="S")r.push(["Formato",a.formato||null]);
  if(F==="B")r.push(["Variante materiale",varT(a)],["Pezzo e misure",a.formato?a.formato+(cdN("pezzo",String(a.formato).slice(0,2))?" — "+cdN("pezzo",String(a.formato).slice(0,2)):""):null]);
- return r.map(([l,v])=>`<dt>${l}</dt><dd>${v==null?'<span class="miss">da aggiungere</span>':esc(v)}</dd>`).join("")};
+ return r.map(([l,v])=>`<dt>${l}</dt><dd>${v==null?(P.staff()?'<span class="miss">da aggiungere</span>':'—'):esc(v)}</dd>`).join("")};
 
 /* ---------- guida (codici e manuale) ---------- */
 let GUIDA=null,gParte="manuale";
@@ -272,7 +273,7 @@ let rt=null;const ricarica=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().cat
 function pendenti(){if(!P.utenti())return;const n=PROF.filter(p=>p.ruolo==="attesa").length;$("tabU").innerHTML=`Utenti${n?`<span class="bdg">${n}</span>`:""}`;
  const b=$("pend");b.hidden=!n||!$("vU").hidden;if(n)b.innerHTML=`⚠ ${n===1?"C'è 1 nuovo utente":`Ci sono ${n} nuovi utenti`} in attesa di approvazione <button id="pendGo">Vai a Utenti</button>`}
 function render(){kpis();ordSel();chips();sub();list();pendenti();
- if(sel&&!busy&&!edit&&sel!=="__new"&&ARTS.some(x=>x.id===sel)){const keep=["fp","fv","fc","fq","fn","ff","fr","fd"].map(i=>[i,$(i)?.value]),km=document.querySelector("input[name=fmag]:checked")?.value;detail();keep.forEach(([i,v])=>{if($(i)&&v!=null)$(i).value=v});if(km){const r=document.querySelector(`input[name=fmag][value="${km}"]`);if(r)r.checked=true}preview()}
+ if(sel&&!busy&&!edit&&sel!=="__new"&&ARTS.some(x=>x.id===sel)){const keep=["fp","fp2","fv","fc","fq","fn","ff","fr","fd"].map(i=>[i,$(i)?.value]),km=document.querySelector("input[name=fmag]:checked")?.value;detail();keep.forEach(([i,v])=>{if($(i)&&v!=null)$(i).value=v});if(km){const r=document.querySelector(`input[name=fmag][value="${km}"]`);if(r)r.checked=true}preview()}
  if(!$("vT").hidden)mats();if(!$("vF").hidden)forns();if(!$("vY").hidden)tipi();if(!$("vK").hidden)codif();if(!$("vG").hidden)gruppi();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti();if(!$("vP").hidden)listino();if(!$("vS").hidden)spedizioni();if(!$("vI").hidden)inventario();if(!$("vE").hidden)impCard();if(!$("vQ").hidden)eAgg()}
 
 function kpis(){if(!P.staff()){$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>disp(a)>0).length}</b>disponibili</span>`;return}$("kp").innerHTML=`<span><b>${ARTS.length}</b>articoli</span><span><b>${ARTS.filter(a=>fis(a)>0).length}</b>con giacenza</span><span><b>${ARTS.filter(a=>a.foto).length}</b>con foto</span><span><b>${ARTS.filter(a=>impT(a)>0).length}</b>con impegnative</span><span><b>${ARTS.filter(a=>ordT(a)>0).length}</b>in arrivo</span>`}
@@ -333,7 +334,7 @@ function list(){const qq=$("q").value.trim().toLowerCase().split(/\s+/).filter(B
  $("list").innerHTML=r2.map(a=>{const pb=problemi(a);return `<li><button class="it${a.foto?" wf":""}${pb.length?" ko":""}" data-id="${esc(a.id)}" aria-current="${a.id===sel}">${a.foto?`<img src="${esc(a.fotoU)}" alt="" loading="lazy">`:""}<span><span class="n">${esc(a.n)}</span><br><span class="m">${esc([a.cod&&a.cod!==a.n?a.cod:"",a.mat,a.tip,form(a),a.fin].filter(Boolean).join(" · "))}</span>${a.cod_sito&&a.cod_sito!==a.cod?`<span class="cs"> · sito ${esc(a.cod_sito)}</span>`:""}${a.lotto&&P.staff()?`<span class="cs"> · lotto ${esc(a.lotto)}</span>`:""}${visLim(a)?`<span class="cs vis"> · ${effVis(a).length?"visibile per "+esc(visTxt(effVis(a))):"uso interno"}</span>`:""}${pb.length?`<span class="kol">⚠ ${esc(pb.join(" · "))}</span>`:""}${P.staff()?`<span class="w">${doveH(a)}</span>`:""}</span>${P.staff()&&a.is_kit?`<span class="q">${fmt(disp(a))} ${esc(umL(a.um))}<small>kit · disp.</small></span>`:P.staff()?`<span class="q">${fmt(fis(a))} ${esc(umL(a.um))}<small>disp. ${fmt(disp(a))}</small>${ordT(a)?`<small class="o">+${fmt(ordT(a))} dal ${esc(dtL(prossimo(a)))}</small>`:""}${riord(a)>0?`<small class="rio">riordina ${fmt(riord(a))}</small>`:sotto(a)?`<small class="rio ok">sotto scorta · ordinato</small>`:""}</span>`:`<span class="q">${fmt(disp(a))} ${esc(umL(a.um))}<small>disponibile</small></span>`}</button></li>`}).join("")||`<li class="note">Nessun articolo trovato.</li>`}
 
 /* ---------- scheda articolo ---------- */
-const miss='<span class="miss">da aggiungere</span>';
+const missS='<span class="miss">da aggiungere</span>';let miss=missS;
 const eur=v=>v==null||v===""||!isFinite(+v)?"":numIt(v,2,2)+"\u00a0€";
 /* prezzi: una tessera per tipo di prezzo, ognuna con il suo colore */
 /* staff e agenti: tessera rivenditore con la scelta del rivenditore, per vedere il prezzo che vedrà */
@@ -528,29 +529,28 @@ function detail(){const keep=opOpen&&$("opDlg")?.open?[...document.querySelector
  const D=$("opDlg");if(!D)return;D.addEventListener("close",()=>{opOpen=false});D.addEventListener("click",e=>{if(e.target===D)D.close()});
  if(opOpen&&!D.open){D.showModal();
   if(keep){for(const[id,v,rv]of keep){if(rv!=null){const r=document.querySelector(`#op input[type=radio][value="${CSS.escape(rv)}"]`);if(r)r.checked=v}else if(id&&$(id))$(id).value=v}preview()}
-  else ($("fp")&&!$("fp").value?$("fp"):$("fq"))?.focus()}}
+  else ([$("fp"),$("fp2")].find(x=>x&&!x.value)||$("fq"))?.focus()}}
 function detail0(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("colR").innerHTML=sel==="__new"&&CLONE?editForm(CLONE.a,CLONE):editForm(sel==="__new"?null:a);codAuto();return}
- const a=ARTS.find(x=>x.id===sel);if(!a)return;const u=esc(umL(a.um));
+ const a=ARTS.find(x=>x.id===sel);if(!a)return;const u=esc(umL(a.um));miss=P.staff()?missS:"—";
  const ops=a.is_kit?P.ops().filter(t=>t==="impegnativa"):P.ops();
  if(ops.length&&!ops.includes(tipo))tipo=ops[0];
  const gp=POS.filter(([k])=>+a.g?.[k]);
  const needPos=tipo!=="impegnativa"&&tipo!=="ordine";
+ const defPos=posSel||(tipo!=="carico"&&gp.length===1?gp[0][0]:"");
  const imps=impsOf(a),ords=ordsOf(a),oggi=isoOggi();
  $("colR").innerHTML=`<div class="card"><button class="sm back" id="bk">← Elenco</button>
  <div class="hrow"><h2 style="font-size:24px">${esc(a.n)}</h2><span class="hbtn">${P.etic()?'<button class="sm shr" data-lbl title="Stampa le etichette di questo articolo">Etichette</button>':""}<button class="sm shr" data-share title="Condividi il link di questa scheda">Condividi</button></span></div>
- ${scheda(a)}
+ ${P.staff()?"":scheda(a)}
  ${a.is_kit&&P.staff()?`<div class="tot" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div>Impegnato<b>${fmt(impT(a))} ${u}</b></div><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div></div><p class="note" style="margin:-6px 0 12px">Kit: disponibile calcolato dai componenti${kitLim(a)?`, limita <b>${esc(kitLim(a).cod||"")}</b>`:""}. Le impegnative impegnano i componenti; evasione e spedizione li scaricano.</p>`:""}${+a.imp_kit&&P.staff()?`<p class="note" style="margin:0 0 8px">Dell'impegnato, <b>${fmt(+a.imp_kit)} ${u}</b> tramite impegnative dei kit.</p>`:""}
  ${a.is_kit&&P.staff()?"":P.staff()?`<div class="tot"><div>Fisico<b>${fmt(fis(a))} ${u}</b></div><div>Impegnato<b>${fmt(impT(a))} ${u}</b></div><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div><div>Ordinato<b>${fmt(ordT(a))} ${u}</b></div></div>`:`<div class="tot" style="grid-template-columns:minmax(0,1fr)"><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div></div>`}
  ${ordT(a)&&P.staff()?`<p class="note" style="margin:-6px 0 12px">Con gli ordini in arrivo: <b>${fmt(disp(a)+ordT(a))} ${u}</b> disponibili, primo arrivo previsto il ${esc(dtL(prossimo(a)))}.</p>`:""}
- ${ords.length&&P.staff()?`<h3 style="margin:16px 0 4px">Ordinato ai fornitori</h3><table class="stack"><thead><tr><th>Fornitore</th><th>Rif. ordine</th><th>Arriva a</th><th class="num">Quantità</th><th>Arrivo previsto</th><th></th></tr></thead><tbody>${ords.map(o=>`<tr><td>${esc(o.fornitore)}</td><td>${esc(o.rif)}</td><td>${magSel(o)}</td><td class="num">${fmt(o.q)} ${u}</td><td class="${o.data_prevista&&o.data_prevista<oggi?"late":""}">${esc(dtL(o.data_prevista))}${o.data_prevista&&o.data_prevista<oggi?" (in ritardo)":""}</td><td style="white-space:nowrap"><button class="sm" data-oa="${o.id}">Arrivato</button> <button class="sm" data-ox="${o.id}">Annulla</button></td></tr>`).join("")}</tbody></table>`:""}
  ${!P.staff()?"":`<h3 style="margin:6px 0 8px">Dove si trova</h3>`}
  ${!P.staff()?"":a.is_kit?`<p class="note" style="margin:0">È un kit: la giacenza è quella dei componenti (vedi sopra).</p>`:!gp.length?`<p class="note" style="margin:0">Nessuna giacenza registrata.</p>`:P.staff()?`<div class="pos">${gp.map(([k,l])=>`<button data-p="${k}" aria-pressed="${k===posSel}">${esc(l)} · <b>${fmt(a.g[k])}</b></button>`).join("")}</div><p class="note" style="margin:6px 0 0">Tocca una posizione e poi l'operazione: la trovi già scelta.</p>`:`<div class="it" style="all:unset"><span class="w" style="display:flex;flex-wrap:wrap;gap:6px">${doveH(a)}</span></div>`}
- ${imps.length&&P.imp()?`<h3 style="margin:16px 0 4px">${P.staff()?"Impegnative aperte":"Le tue impegnative"}</h3><table class="stack"><thead><tr><th>Venditore</th><th>Conferma</th><th class="num">Quantità</th><th>Data</th><th></th></tr></thead><tbody>${imps.map(i=>`<tr><td>${esc(i.venditore)}</td><td>${esc(i.conferma)}</td><td class="num">${fmt(i.q)} ${u}</td><td>${esc(dtL(i.data))}</td><td style="white-space:nowrap">${i.collo?`<a class="note" href="#/zone/${esc(i.collo)}">in ${esc(nomeP(i.collo))}</a><br>`:""}${P.staff()?`${i.collo?"":`<button class="sm" data-pr="${i.id}">Prepara</button> `}<button class="sm" data-ev="${i.id}">Evadi</button> `:""}${P.staff()||i.creato_da===me?`<button class="sm" data-an="${i.id}">Annulla</button>`:""}</td></tr>`).join("")}</tbody></table>`:""}
  ${ops.length?`<h3 style="margin:20px 0 8px">Nuova operazione</h3>
  <div class="seg ops">${ops.map(t=>`<button data-t="${t}" aria-haspopup="dialog">${TIPI[t]}</button>`).join("")}</div>
  <dialog id="opDlg" class="opdlg" data-t="${tipo}" aria-label="${esc(TIPI[tipo])}"><div class="opdh"><div><b>${esc(TIPI[tipo])}</b><span>${esc(a.n)}${a.cod?` · ${esc(a.cod)}`:""}</span></div><button type="button" class="opx" id="opX" aria-label="Chiudi">✕</button></div>
  <form id="op">
-  ${needPos?`<label for="fp">Posizione</label><select id="fp"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}" ${k===posSel?"selected":""}>${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select>`:""}
+  ${needPos?`<label for="fp">${tipo==="sposta"?"Da posizione":"Posizione"}</label><select id="fp"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}" ${k===defPos?"selected":""}>${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select>${tipo==="sposta"?`<label for="fp2">A posizione</label><select id="fp2"><option value="">— scegli —</option>${POS.map(([k,l])=>`<option value="${k}">${esc(l)}${+a.g?.[k]?" ("+fmt(a.g[k])+")":""}</option>`).join("")}</select>`:""}`:""}
  ${tipo==="impegnativa"?`<div class="row2"><div><label for="fv">Venditore / agente</label><input id="fv" list="dlV" autocomplete="off" value="${esc(RR()==="agente"?MYNAME:"")}">${dl_("dlV",[...new Set([...VEND,MYNAME].filter(Boolean))])}</div><div><label for="fc">Conferma d'ordine</label><input id="fc" placeholder="es. CO 245/26"></div></div>`:""}
  ${tipo==="ordine"?`<div class="row2"><div><label for="ff">Fornitore</label>${FORN.length?`<select id="ff"><option value="">— scegli —</option>${(()=>{const fa=new Set(fornDi("a",a.id).map(f=>f.id)),fm=new Set(a.mat?fornDi("m",a.mat).map(f=>f.id):[]);const g1=FORN.filter(f=>fa.has(f.id)),g2=FORN.filter(f=>!fa.has(f.id)&&fm.has(f.id)),g3=FORN.filter(f=>!fa.has(f.id)&&!fm.has(f.id));
   const op=l=>l.map(f=>`<option>${esc(f.nome)}</option>`).join("");if(!g1.length&&!g2.length)return op(g3);
@@ -558,7 +558,10 @@ function detail0(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("c
  <label for="fq">${tipo==="conta"?"Quantità contata":"Quantità"} (${u||"unità"})</label><input id="fq" inputmode="decimal" autocomplete="off" placeholder="0">
  <label for="fn">Nota (facoltativa)</label><input id="fn" placeholder="${tipo==="carico"?"es. DDT fornitore":tipo==="scarico"?"es. cliente / DDT":tipo==="ordine"?"es. container, conferma fornitore":""}">
  <div class="prev" id="pv"></div>
- <button type="button" class="go" id="gob" disabled>Registra</button></form></dialog>`:""}</div>`;
+ <button type="button" class="go" id="gob" disabled>Registra</button></form></dialog>`:""}
+ ${imps.length&&P.imp()?`<h3 style="margin:16px 0 4px">${P.staff()?"Impegnative aperte":"Le tue impegnative"}</h3><table class="stack"><thead><tr><th>Venditore</th><th>Conferma</th><th class="num">Quantità</th><th>Data</th><th></th></tr></thead><tbody>${imps.map(i=>`<tr><td>${esc(i.venditore)}</td><td>${esc(i.conferma)}</td><td class="num">${fmt(i.q)} ${u}</td><td>${esc(dtL(i.data))}</td><td style="white-space:nowrap">${i.collo?`<a class="note" href="#/zone/${esc(i.collo)}">in ${esc(nomeP(i.collo))}</a><br>`:""}${P.staff()?`${i.collo?"":`<button class="sm" data-pr="${i.id}">Prepara</button> `}<button class="sm" data-ev="${i.id}">Evadi</button> `:""}${P.staff()||i.creato_da===me?`<button class="sm" data-an="${i.id}">Annulla impegnativa</button>`:""}</td></tr>`).join("")}</tbody></table>`:""}
+ ${ords.length&&P.staff()?`<h3 style="margin:16px 0 4px">Ordinato ai fornitori</h3><table class="stack"><thead><tr><th>Fornitore</th><th>Rif. ordine</th><th>Arriva a</th><th class="num">Quantità</th><th>Arrivo previsto</th><th></th></tr></thead><tbody>${ords.map(o=>`<tr><td>${esc(o.fornitore)}</td><td>${esc(o.rif)}</td><td>${magSel(o)}</td><td class="num">${fmt(o.q)} ${u}</td><td class="${o.data_prevista&&o.data_prevista<oggi?"late":""}">${esc(dtL(o.data_prevista))}${o.data_prevista&&o.data_prevista<oggi?" (in ritardo)":""}</td><td style="white-space:nowrap"><button class="sm" data-oa="${o.id}">Arrivato</button> <button class="sm" data-ox="${o.id}">Annulla ordine</button></td></tr>`).join("")}</tbody></table>`:""}
+ ${P.staff()?`<h3 style="margin:24px 0 8px">Scheda articolo</h3>${scheda(a)}`:""}</div>`;
  preview()}
 function parseQ(){const v=($("fq")?.value||"").replace(/\s/g,"").replace(/\./g,"").replace(",",".");return v===""?NaN:+v}
 function preview(){const a=ARTS.find(x=>x.id===sel);const pv=$("pv"),b=$("gob");if(!a||!pv)return;const u=esc(umL(a.um));
@@ -569,18 +572,20 @@ function preview(){const a=ARTS.find(x=>x.id===sel);const pv=$("pv"),b=$("gob");
  else if(tipo==="ordine"&&!$("fd")?.value)h="Indica la data presunta di merce disponibile.";
  else if(tipo!=="impegnativa"&&tipo!=="ordine"&&!p)h="Scegli la posizione.";
  else if(isNaN(qv)||qv<0||(tipo!=="conta"&&qv===0))h="Inserisci una quantità"+(tipo==="conta"?" (anche 0).":" maggiore di 0.");
+ else if(tipo==="sposta"){const p2=$("fp2")?.value||"",c2=+a.g?.[p2]||0;if(!p2)h="Scegli dove spostarlo.";else if(p2===p)h="Scegli una posizione diversa da quella di partenza.";else if(qv>cur+1e-9)h=`<span class="err">In ${esc(PL[p])} ci sono solo ${fmt(cur)} ${u}.</span>`;else{h=`${esc(PL[p])}: ${fmt(cur)} → <b>${fmt(cur-qv)}</b> · ${esc(PL[p2])}: ${fmt(c2)} → <b>${fmt(c2+qv)} ${u}</b>`;ok=true}}
  else if(tipo==="carico"){h=`${esc(PL[p])}: ${fmt(cur)} → <b>${fmt(cur+qv)} ${u}</b>`;ok=true}
  else if(tipo==="scarico"){if(qv>cur+1e-9)h=`<span class="err">In ${esc(PL[p])} ci sono solo ${fmt(cur)} ${u}.</span> Correggi la posizione o fai prima una conta fisica.`;else{h=`${esc(PL[p])}: ${fmt(cur)} → <b>${fmt(cur-qv)} ${u}</b>`;ok=true}}
  else if(tipo==="conta"){h=`${esc(PL[p])}: ${fmt(cur)} → <b>${fmt(qv)} ${u}</b> <span class="note">(differenza ${qv-cur>=0?"+":""}${fmt(qv-cur)}; sovrascrive il dato)</span>`;ok=true}
  else if(tipo==="ordine"){h=`Ordinato: ${fmt(ordT(a))} → <b>${fmt(ordT(a)+qv)} ${u}</b> <span class="note">(arrivo previsto ${esc(dtL($("fd").value))}; la giacenza fisica non cambia)</span>`;ok=true}
  else{const d=disp(a);h=`Disponibile: ${fmt(d)} → <b>${fmt(d-qv)} ${u}</b> <span class="note">(la giacenza fisica non cambia)</span>`;if(d-qv<0)h+=`<br><span class="err">Attenzione: disponibilità negativa.</span>`;ok=true}
- pv.innerHTML=h;b.disabled=!ok;b.textContent=ok?"Registra "+TIPI[tipo].toLowerCase():"Registra"}
+ pv.innerHTML=h;b.disabled=!ok;b.textContent=ok?(tipo==="sposta"?"Sposta":"Registra "+TIPI[tipo].toLowerCase()):"Registra"}
 async function rpc(fn,args,okMsg){if(busy)return false;busy=true;
  try{const{error}=await sb.rpc(fn,args);if(error)throw error;toast(okMsg);await loadAll();return true}
  catch(e){toast("Non salvato: "+errMsg(e));return false}finally{busy=false}}
 async function submit(){const a=ARTS.find(x=>x.id===sel);if(!a)return;const qv=parseQ(),p=$("fp")?.value||"",nota=$("fn").value.trim();let ok;
  if(tipo==="impegnativa")ok=await rpc("op_impegna",{p_art:a.id,p_venditore:$("fv").value.trim(),p_conferma:$("fc").value.trim(),p_q:qv,p_nota:nota},"Impegnativa registrata");
  else if(tipo==="ordine")ok=await rpc("op_ordine",{p_art:a.id,p_fornitore:$("ff").value.trim(),p_rif:$("fr").value.trim(),p_q:qv,p_data:$("fd").value,p_nota:nota,p_mag:document.querySelector('input[name=fmag]:checked')?.value||null},"Ordine registrato");
+ else if(tipo==="sposta"){const p2=$("fp2").value;ok=await rpc("op_sposta",{p_art:a.id,p_da:p,p_a:p2,p_q:qv,p_nota:nota||null},"Spostato in "+(PL[p2]||p2))}
  else ok=await rpc("op_stock",{p_art:a.id,p_tipo:tipo,p_pos:p,p_q:qv,p_nota:nota},"Registrato: "+TIPI[tipo].toLowerCase());
  if(ok){opOpen=false;detail()}}
 
@@ -1091,6 +1096,9 @@ async function salvaDati(uid,box){const g=k=>box.querySelector(`[data-k="${k}"]`
  const em=box.querySelector('[data-k="email"]');if(em&&em.value.trim()&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.value.trim())){toast("Email non valida");return false}
  return await rpc("set_contatto",{p_uid:uid,p_nome:g("nome"),p_azienda:g("azienda"),p_telefono:g("telefono"),p_email:em?em.value.trim():null},"Dati salvati")}
 async function setRole(uid,r){await rpc("set_ruolo",{p_uid:uid,p_ruolo:r},"Ruolo salvato")}
+function chiediRuolo(s){const old=s.querySelector("option[selected]")?.value||"",r=s.value;document.querySelectorAll(".prev.ruok").forEach(x=>x.remove());if(r===old)return;
+ const box=document.createElement("div");box.className="prev ruok";box.style.marginTop="8px";box.innerHTML=`Assegnare il ruolo <b>${esc(RUOLI[r]||r)}</b>${old?` (ora: ${esc(RUOLI[old]||old)})`:""}?${r==="admin"?`<br><span class="err">L'amministratore ha tutti i poteri, anche sui codici e sugli utenti.</span>`:""}<div style="margin-top:8px"><button class="sm" data-rok>Sì, assegna</button> <button class="sm" data-rno>No</button></div>`;
+ (s.closest(".uact")||s).after(box);box.querySelector("[data-rno]").onclick=()=>{s.value=old;box.remove()};box.querySelector("[data-rok]").onclick=()=>{box.remove();setRole(s.dataset.ru,r)}}
 
 
 /* ---------- spedizioni ---------- */
@@ -1865,7 +1873,7 @@ $("colR").addEventListener("input",e=>{if(e.target.closest("#ef")){const t=e.tar
 $("colR").addEventListener("change",e=>{const t=e.target;
  if(t.matches("[data-rivsel]")){RIVSEL=t.value;try{localStorage.setItem("pdr-rivsel",RIVSEL)}catch{};applyRiv();detail();return}
  if(t.dataset.om){if(t.value)rpc("op_ord_mag",{p_id:+t.dataset.om,p_mag:t.value},"Magazzino di arrivo: "+MAG[t.value]).then(ok=>{if(ok)detail()});return}
- if(t.name==="fmag"){preview();return}if(t.id==="fp"){posSel=t.value;preview()}
+ if(t.name==="fmag"){preview();return}if(t.id==="fp"){posSel=t.value;preview()}if(t.id==="fp2")preview();
  if(t.id==="eM"){$("nm").hidden=t.value!=="__new";if(t.value==="__new")$("nmC").focus();codAuto()}
  if(t.id==="eT")setTimeout(efTip);if(t.dataset.cc)codAuto();
  if(t.dataset.nuovo){const n=$(t.dataset.nuovo);n.hidden=t.value!=="__new";if(!n.hidden)n.focus()}
@@ -1942,7 +1950,7 @@ $("vU").addEventListener("click",e=>{const t=e.target;const b=t.closest("[data-p
  if(t.closest("#pwNo")){const r=t.closest("[data-pwrow]");if(r)r.hidden=true;t.closest(".pwbox,.prev")?.remove()}});
 $("vU").addEventListener("click",e=>{const b=e.target.closest("[data-scok]");if(b)setSconti(b.dataset.scok);const d=e.target.closest("[data-dagok]");if(d)salvaDati(d.dataset.dagok,d.closest("[data-dag]"))});
 $("vU").addEventListener("change",e=>{const s=e.target.closest("[data-ag]");if(s)rpc("set_agente",{p_uid:s.dataset.ag,p_agente:s.value||null},"Agente di riferimento salvato")});
-$("vU").addEventListener("change",e=>{if(e.target.closest("[data-sc]"))return;const s=e.target.closest("[data-ru]");if(s)setRole(s.dataset.ru,s.value);if(e.target.id==="impF"&&e.target.files?.[0])importa(e.target.files[0])});
+$("vU").addEventListener("change",e=>{if(e.target.closest("[data-sc]"))return;const s=e.target.closest("[data-ru]");if(s)chiediRuolo(s);if(e.target.id==="impF"&&e.target.files?.[0])importa(e.target.files[0])});
 $("whoami").addEventListener("change",e=>{if(e.target.id==="simSel")simula(e.target.value)});
 $("simbar").addEventListener("click",e=>{if(e.target.closest("#simX"))simula(null)});
 $("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci();if(e.target.closest("#cambiaPw"))mostraLogin("nuova");if(e.target.closest("#mieiDati"))privacyDlg(false)});
