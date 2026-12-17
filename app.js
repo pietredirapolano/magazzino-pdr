@@ -2100,7 +2100,8 @@ function stampeIdx(){const B=$("stIdx");if(!B)return;const st=P.staff();
    ${v("Giacenze di magazzino","Completo, per area o per zona: da tenere sulla scrivania e per le verifiche al volo.",qui("gzC","Prepara"),st)}
    ${v("Lista di prelievo","Impegnative aperte con posizione e casella ✓.",qui("impC","Prepara"),st)}
    ${v("Lista colli","Colli di una spedizione con peso: per il trasportatore e da allegare al DDT.",go("S","Spedizioni"),st)}
-   ${v("Foglio della zona","Inventario: cosa c'è in una zona, da firmare e archiviare.",go("I","Inventario"),st)}</div>
+   ${v("Foglio della zona","Inventario: cosa c'è in una zona, da firmare e archiviare.",go("I","Inventario"),st)}
+   ${v("Riepilogo inventario","Zone contate, differenze trovate e zone ancora da contare: da firmare per la chiusura.",'<button class="sm" data-rinv>Stampa</button>',st)}</div>
   <div class="stg"><h3>Per clienti e ufficio</h3>
    ${v("Listino prezzi","PDF a schede con foto, con i prezzi del tuo ruolo.",go("P","Listino"))}
    ${v("Manuali e codici","Il manuale del tuo ruolo e la spiegazione dei codici.",go("H","Guida"))}
@@ -2197,4 +2198,34 @@ async function spSegna(){const cs=ZONE.filter(z=>z.tipo!=="zona"&&z.sped===spSel
   /* linee di taglio */
   d.setDrawColor(170);d.setLineWidth(.2);d.setLineDashPattern([1.5,1.5],0);if(k%2===0)d.line(CW,y0+2,CW,y0+CH-2);if(k<2)d.line(x0+2,CH,x0+CW-2,CH);d.setLineDashPattern([],0)});
  d.save("Segnacolli "+String(spSel).replace(/[^\w\s-]/g,"")+".pdf");toast("PDF pronto: stampa al 100%")}
+
+/* ---------- riepilogo di fine inventario: zone contate, differenze, zone da contare ---------- */
+async function riepInv(){if(!P.staff())return;const w=open("","_blank");if(!w){toast("Consenti le finestre a comparsa per stampare");return}
+ w.document.write('<p style="font:14px Arial">Preparo il riepilogo…</p>');
+ let M=[];try{const{data,error}=await sb.from("movimenti").select("*").eq("t","conta").like("nota","Inventario zona %").order("ts");if(error)throw error;M=data||[]}catch(e){w.document.body.innerHTML=`<p style="font:14px Arial">Riepilogo non creato: ${esc(errMsg(e))}</p>`;return}
+ const zs=ZONE.filter(z=>z.tipo==="zona"),quando=new Date().toLocaleString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+ const chiuse=zs.filter(z=>contaDi(z.cod)?.stato==="chiusa"),incorso=zs.filter(z=>contaDi(z.cod)&&contaDi(z.cod).stato!=="chiusa"),dafare=zs.filter(z=>!contaDi(z.cod));
+ const art=id=>ARTS_ALL.find(a=>a.id===id)||ARTS.find(a=>a.id===id);
+ let nDiff=0,body="";
+ for(const[g,f]of GRUPPI){const L=chiuse.filter(z=>f(z.cod));if(!L.length)continue;body+=`<h2>${esc(g)}</h2>`;
+  for(const z of L){const c=contaDi(z.cod),t0=c.chiusa_il?new Date(c.chiusa_il).getTime():0;
+   const D=M.filter(m=>m.nota==="Inventario zona "+z.cod&&(!t0||Math.abs(new Date(m.ts).getTime()-t0)<5000));nDiff+=D.length;
+   const nr=CRIGHE.filter(r=>r.zona===z.cod).length;
+   body+=`<div class="z"><h3>${esc(z.nome)} <small>chiusa il ${c.chiusa_il?new Date(c.chiusa_il).toLocaleDateString("it-IT"):"—"}${c.chiusa_chi?" da "+esc(c.chiusa_chi):""} · ${nr} ${nr===1?"riga contata":"righe contate"} · ${D.length?D.length+(D.length===1?" differenza":" differenze"):"nessuna differenza"}</small></h3>
+   ${D.length?`<table><tr><th style="width:20%">Codice</th><th>Articolo</th><th style="width:15%">Posizione</th><th class="n" style="width:11%">Registrato</th><th class="n" style="width:11%">Contato</th><th class="n" style="width:11%">Differenza</th></tr>${D.map(m=>{const a=art(m.art)||{},df=(+m.dopo||0)-(+m.prima||0);return `<tr><td class="c">${esc(a.cod||"")}</td><td>${esc(m.n||a.n||"")}</td><td>${esc(m.p===z.cod?"—":(zRow(m.p)?.nome||m.p||""))}</td><td class="n">${fmt(m.prima)}</td><td class="n">${fmt(m.dopo)}</td><td class="n ${df<0?"neg":"pos"}">${df>0?"+":""}${fmt(df)} ${esc(umL(m.um||a.um))}</td></tr>`}).join("")}</table>`:""}</div>`}}
+ const lista=L=>L.map(z=>esc(z.nome)).join(", ")||"nessuna";
+ w.document.open();w.document.write(`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Riepilogo inventario ${esc(new Date().toLocaleDateString("it-IT"))}</title><style>@page{size:A4;margin:11mm 10mm 12mm}body{font:9pt Arial,sans-serif;color:#111;margin:0}
+ .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:5px;margin-bottom:8px}h1{font-size:16pt;margin:0}.top small{color:#555}
+ .sum{display:flex;gap:18px;margin:6px 0 10px}.sum div{border:1px solid #aaa;padding:6px 10px}.sum b{display:block;font-size:15pt}
+ h2{font-size:11pt;text-transform:uppercase;letter-spacing:.06em;margin:12px 0 4px;border-bottom:1.5px solid #111;padding-bottom:2px}h3{font-size:10.5pt;margin:8px 0 3px}h3 small{font-weight:400;color:#555}
+ .z{break-inside:avoid}table{border-collapse:collapse;width:100%;margin:0 0 4px}th,td{border:1px solid #aaa;padding:2.5px 5px;text-align:left}th{background:#eee;font-size:8pt}td.n,th.n{text-align:right;white-space:nowrap}td.c{font-family:"Courier New",monospace;font-size:8pt}td.neg{color:#b00;font-weight:700}td.pos{font-weight:700}tr{break-inside:avoid}
+ .alt{margin-top:12px}.alt p{margin:3px 0}.firme{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}.firme div{border-top:1px solid #111;padding-top:3px;font-size:8pt;color:#555}</style></head><body>
+ <div class="top"><div><h1>Riepilogo inventario</h1><small>situazione del ${esc(quando)}</small></div><div><b>Pietre di Rapolano</b><br><small>Magazzino PDR · ${esc(MYNAME)}</small></div></div>
+ <div class="sum"><div><b>${chiuse.length} / ${zs.length}</b>zone contate</div><div><b>${incorso.length}</b>in conta</div><div><b>${dafare.length}</b>da contare</div><div><b>${nDiff}</b>giacenze corrette</div></div>
+ ${body||"<p>Nessuna zona ancora chiusa.</p>"}
+ <div class="alt"><p><b>In conta (non chiuse):</b> ${lista(incorso)}</p><p><b>Da contare:</b> ${lista(dafare)}</p></div>
+ <p style="font-size:8pt;color:#555;margin-top:8px">«Registrato» è la quantità che l'app aveva prima della conta, «Contato» quella trovata: alla chiusura della zona l'app ha corretto la giacenza. Le righe senza differenza non sono elencate.</p>
+ <div class="firme"><div>Contato da</div><div>Verificato da</div><div>Data</div></div>
+ <script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close()}
+document.addEventListener("click",e=>{if(e.target.closest("[data-rinv]"))riepInv()});
 }
