@@ -314,7 +314,10 @@ function chips(){if(cat&&!ARTS.some(a=>catOf(a.tip)===cat)){cat="";filt=""}
   return `<button aria-pressed="${v===svc}" data-s="${v}"${k&&c?` class="warnchip${v==="!sys"?" syschip":""}"`:""}>${esc(l)} <span class="note">${c}</span></button>`}).join("")}</div>`;
  $("chips").innerHTML=h}
 /* sotto-filtri per tipologia: materiale, finitura, L, H, SP */
-const SUBF=[["mat","Materiale",a=>a.mat],["fin","Finitura",a=>a.fin],["L","L",a=>a.L],["H","H",a=>a.H],["SP","SP",a=>a.SP]];
+/* taglio del travertino (pavimenti e rivestimenti): dal nome del materiale, se manca dal nome dell'articolo */
+const tagT=t=>/contro\s*falda/i.test(t)?"Controfalda":/falda/i.test(t)?"Falda":null;
+const tagTrav=a=>{if(catOf(a.tip)!=="pav")return null;const mn=matOf(a.mat)?.nome||"";if(!/travert/i.test(mn+" "+(a.tip||"")+" "+(a.n||"")))return null;return tagT(mn)||tagT(a.n||"")};
+const SUBF=[["mat","Materiale",a=>a.mat],["tag","Falda / Controfalda",tagTrav],["fin","Finitura",a=>a.fin],["L","L",a=>a.L],["H","H",a=>a.H],["SP","SP",a=>a.SP]];
 let SUB={},soloDisp=false,ORD="",cat="",svc="";
 /* ordinamento lista articoli */
 const ORDA=()=>[["","Predefinito"],["d-","Disponibile: più alta"],["d+","Disponibile: più bassa"],...(P.staff()?[["f-","Fisico: più alta"],["f+","Fisico: più bassa"]]:[])];
@@ -329,6 +332,7 @@ function sub(){const el=$("sub");if(!isTip()){el.hidden=true;el.innerHTML="";ret
   const vals=[...cnt.keys()].sort((x,y)=>isNaN(x)||isNaN(y)?x.localeCompare(y,"it",{numeric:true}):x-y);
   if(SUB[k]!=null&&!cnt.has(SUB[k]))vals.unshift(SUB[k]);
   const txt=v=>k==="mat"?v+(matOf(v)?.nome?" — "+matOf(v).nome:""):["L","H","SP"].includes(k)?fmt(+v):v;
+  if(k==="tag"&&!cnt.size&&SUB[k]==null)return"";
   return `<div><label for="sf_${k}">${lab}</label><select id="sf_${k}" data-sf="${k}" class="${SUB[k]!=null?"on":""}"><option value="">Tutti</option>${vals.map(v=>`<option value="${esc(v)}" ${v===SUB[k]?"selected":""}>${esc(txt(v))} (${cnt.get(v)||0})</option>`).join("")}</select></div>`}).join("")
   +(Object.values(SUB).some(v=>v!=null)?`<button class="sm rs" id="sfR">Azzera filtri</button>`:"")}
 function list(){const qq=$("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
