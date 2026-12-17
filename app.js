@@ -1307,7 +1307,7 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;{const T=lsT
     const by=y+CH-12.5;d.setFillColor(255,255,255);d.rect(x+2,by,CW-4,10.5,"F");const p=lsPrezzo(a,lsBase()),p2=lsTipo!=="listino"?lsPrezzo(a,lsTipo):null;
     if(p){d.setFont("helvetica","bold");d.setFontSize(13);d.setTextColor(30);d.text("€ "+fE(p.v)+(p.v%1?"":""),x+CW/2-(p2?CW/4:0),by+6.4,{align:"center"});d.setFont("helvetica","normal");d.setFontSize(6);d.setTextColor(110);d.text(p.sub,x+CW/2-(p2?CW/4:0),by+9.4,{align:"center"})}
     else{d.setFont("helvetica","italic");d.setFontSize(9);d.setTextColor(110);d.text("su richiesta",x+CW/2,by+6.6,{align:"center"})}
-    if(p&&p2){d.setFont("helvetica","bold");d.setFontSize(9);d.setTextColor(176,30,30);d.text("€ "+fE(p2.v),x+CW*3/4,by+5.6,{align:"center"});d.setFont("helvetica","normal");d.setFontSize(5.8);d.text(lt2(lsTipo)+" "+p2.sub.replace(" · in promozione","").replace("IVA inclusa","IVA incl."),x+CW*3/4,by+8.8,{align:"center"})}
+    if(p&&p2){d.setFont("helvetica","bold");d.setFontSize(9);d.setTextColor(36,105,47);d.text("€ "+fE(p2.v),x+CW*3/4,by+5.6,{align:"center"});d.setFont("helvetica","normal");d.setFontSize(5.8);d.text(lt2(lsTipo)+" "+p2.sub.replace(" · in promozione","").replace("IVA inclusa","IVA incl."),x+CW*3/4,by+8.8,{align:"center"})}
     if(a.solo_negozio){d.setFontSize(5.8);d.setTextColor(140,93,16);d.text("solo in negozio",x+CW-3,by-1,{align:"right"})}
    }else{
     const cw=(CW-4-(NC-1)*1.5)/NC;yy-=1.6;
@@ -1316,11 +1316,11 @@ async function listinoPdf(){const b=$("lsPdf");if(b.disabled)return;{const T=lsT
      d.setFont("helvetica","bold");d.setFontSize(9*fs);d.setTextColor(30);const pt=p?"€ "+fE(p.v):"";
      if(p)d.text(pt,rx+cw-1.2,ry+(p2?2.9:3.9),{align:"right"});else{d.setFont("helvetica","italic");d.setFontSize(6.5*fs);d.setTextColor(110);d.text("su richiesta",rx+cw-1.2,ry+3.9,{align:"right"})}
      d.setFont("helvetica","bold");const pw=p?(d.setFontSize(9*fs),d.getTextWidth(pt)):(d.setFontSize(6.5*fs),d.getTextWidth("su richiesta"));
-     let p2w=0;if(p2){d.setFont("helvetica","bold");d.setFontSize(6.8*fs);d.setTextColor(176,30,30);d.text("€ "+fE(p2.v),rx+cw-1.2,ry+5.7,{align:"right"});p2w=d.getTextWidth("€ "+fE(p2.v))+2}
+     let p2w=0;if(p2){d.setFont("helvetica","bold");d.setFontSize(6.8*fs);d.setTextColor(36,105,47);d.text("€ "+fE(p2.v),rx+cw-1.2,ry+5.7,{align:"right"});p2w=d.getTextWidth("€ "+fE(p2.v))+2}
      const wl=cw-pw-3.5;d.setFont("helvetica","bold");d.setFontSize(7*fs);d.setTextColor(40);d.text(fit((dimCat(it)||it.variante||it.n)+"",wl),rx+1.2,ry+2.9);
      d.setFont("courier","bold");d.setFontSize(5.6*fs);d.setTextColor(27,26,25);d.text(fit(it.cod||"",cw-2.4-p2w),rx+1.2,ry+5.6)});
     if(C.items.length>its.length){d.setFont("helvetica","italic");d.setFontSize(5.8);d.setTextColor(110);d.text("+ altre "+(C.items.length-its.length)+" misure nell'app",x+CW-2.5,y+CH-1.2,{align:"right"})}
-    d.setFont("helvetica","normal");d.setFontSize(5.8);d.setTextColor(110);d.text((lsBase()==="shop"?"prezzi shop IVA inclusa":"prezzi listino +iva")+(lsTipo!=="listino"?" · in rosso "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista|Impresa)$/,m=>m.toLowerCase()):""),x+CW/2,y+CH-1.2,{align:"center"})}
+    d.setFont("helvetica","normal");d.setFontSize(5.8);d.setTextColor(110);d.text((lsBase()==="shop"?"prezzi shop IVA inclusa":"prezzi listino +iva")+(lsTipo!=="listino"?" · in verde "+lt2(lsTipo).replace(/^Rivenditore/,"rivenditore").replace(/^(Shop|Progettista|Impresa)$/,m=>m.toLowerCase()):""),x+CW/2,y+CH-1.2,{align:"center"})}
   });
   // ultima pagina: dati aziendali
   d.addPage();d.setFillColor(27,26,25);d.rect(0,0,W,H,"F");try{d.addImage(LOGOB,"PNG",W/2-45,30,90,20.6)}catch{}
@@ -1468,7 +1468,7 @@ function sezRefresh(){const S=$("sez"),N=$("nav");if(!S||!N)return;const on=!N.h
  N.classList.toggle("solo",cur[2].filter(tabVis).length<2)}
 function sezVai(k){const z=SEZ.find(x=>x[0]===k);if(!z)return;const T=z[2].filter(tabVis);if(!T.length)return;const w=T.includes(SEZULT[k])?SEZULT[k]:T[0];tab(w);if(typeof urlSync==="function")urlSync()}
 function views(w){curV=w;{const z=sezDi(w);if(z)SEZULT[z[0]]=w;setTimeout(sezRefresh)}$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
-const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:()=>{stampeIdx();etichette();impCard()},I:inventario,P:listino,C:contatti,S:spedizioni})[w]?.();pendenti()};
+const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:()=>{stampeIdx();gzCard();etichette();impCard()},I:inventario,P:listino,C:contatti,S:spedizioni})[w]?.();pendenti()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("sez").addEventListener("click",e=>{const b=e.target.closest("[data-sez]");if(b){sezVai(b.dataset.sez);window.scrollTo(0,0)}});
 new MutationObserver(()=>sezRefresh()).observe($("nav"),{attributes:true,subtree:true,attributeFilter:["hidden"]});
@@ -2093,6 +2093,7 @@ function stampeIdx(){const B=$("stIdx");if(!B)return;const st=P.staff();
    ${v("Zone e colli","Una volta per zona; colli in serie numerata, all'arrivo merce.",qui("eseg","Prepara"),st)}
    ${v("Cartellini sala mostra","A6 su carta normale, da plastificare, con o senza prezzo.",qui("eseg","Prepara"),st)}</div>
   <div class="stg"><h3>Lavoro in magazzino</h3>
+   ${v("Giacenze di magazzino","Completo, per area o per zona: da tenere sulla scrivania e per le verifiche al volo.",qui("gzC","Prepara"),st)}
    ${v("Lista di prelievo","Impegnative aperte con posizione e casella ✓.",qui("impC","Prepara"),st)}
    ${v("Lista colli","Colli di una spedizione con peso: per il trasportatore e da allegare al DDT.",go("S","Spedizioni"),st)}
    ${v("Foglio della zona","Inventario: cosa c'è in una zona, da firmare e archiviare.",go("I","Inventario"),st)}</div>
@@ -2109,4 +2110,57 @@ document.addEventListener("click",e=>{const b=e.target.closest("#infoB");const k
  if(b){k.hidden=!k.hidden;b.setAttribute("aria-expanded",!k.hidden);return}
  if(!k.hidden&&!e.target.closest("#kp")){k.hidden=true;$("infoB")?.setAttribute("aria-expanded","false")}});
 document.addEventListener("change",e=>{if(e.target.id!=="simSel"||!e.target.closest("#accDlg"))return;$("accDlg").close();simula(e.target.value)});
+
+/* ---------- stampa giacenze di magazzino: completo, per area, per zona ---------- */
+let gzMode="tutto",gzSel=new Set(),gzOrd="zona",gzVer=true;
+const gzZone=()=>ZONE.filter(z=>z.tipo==="zona");
+const gzAree=()=>GRUPPI.map(([g,f])=>[g,gzZone().filter(z=>f(z.cod))]).filter(x=>x[1].length);
+function gzZoneScelte(){if(gzMode==="area")return gzAree().filter(([g])=>gzSel.has("g:"+g)).flatMap(x=>x[1]);if(gzMode==="zona")return gzZone().filter(z=>gzSel.has("z:"+z.cod));return gzAree().flatMap(x=>x[1])}
+function gzCard(){const B=$("gzC");if(!B)return;B.hidden=!P.staff();if(!P.staff())return;
+ const chip=(k,l,n)=>`<button type="button" data-gzs="${esc(k)}" aria-pressed="${gzSel.has(k)}">${esc(l)}${n!=null?` <span class="note">${n}</span>`:""}</button>`;
+ const pieno=z=>attesi(z.cod).length;
+ let scelta="";
+ if(gzMode==="area")scelta=`<div class="chips gzch">${gzAree().map(([g,zs])=>chip("g:"+g,g,zs.filter(pieno).length+"/"+zs.length)).join("")}</div>`;
+ if(gzMode==="zona")scelta=gzAree().map(([g,zs])=>`<p class="note" style="margin:8px 0 4px"><b>${esc(g)}</b></p><div class="chips gzch">${zs.map(z=>chip("z:"+z.cod,z.nome,pieno(z)||"vuota")).join("")}</div>`).join("");
+ const Z=gzZoneScelte(),righe=Z.reduce((s,z)=>s+attesi(z.cod).length,0);
+ B.innerHTML=`<h2 style="font-size:22px">Giacenze di magazzino</h2><p class="note" style="margin:4px 0 10px">Su A4, da tenere sulla scrivania o in mano per le verifiche al volo. È la situazione del momento della stampa.</p>
+ <label>Cosa stampare</label><div class="gseg" role="group">${[["tutto","Tutto il magazzino"],["area","Per area"],["zona","Per zona"]].map(([k,l])=>`<button type="button" data-gzm="${k}" aria-pressed="${k===gzMode}">${l}</button>`).join("")}</div>
+ ${scelta}
+ <label style="margin-top:12px">Ordine</label><div class="gseg" role="group"><button type="button" data-gzo="zona" aria-pressed="${gzOrd==="zona"}">Per zona: giro di verifica</button><button type="button" data-gzo="art" aria-pressed="${gzOrd==="art"}">Per articolo: totali e posizioni</button></div>
+ <label class="chk" style="margin:10px 0 0"><input type="checkbox" id="gzVer" ${gzVer?"checked":""}> Colonna «Contato» da compilare a penna</label>
+ <p style="font-weight:600;margin:12px 0 4px">${Z.length?`${Z.length} ${Z.length===1?"zona":"zone"} · ${righe} ${righe===1?"riga":"righe"}`:"Scegli almeno un'area o una zona."}</p>
+ <button class="go" id="gzOk" style="max-width:360px" ${Z.length?"":"disabled"}>Stampa giacenze</button>`}
+function gzStampa(){const Z=gzZoneScelte();if(!Z.length){toast("Scegli cosa stampare");return}
+ const w=open("","_blank");if(!w){toast("Consenti le finestre a comparsa per stampare");return}
+ const qn=(v,a)=>`${fmt(r6(v))} ${esc(umL(a.um))}`,ver=gzVer?'<td class="v"></td>':"",verH=gzVer?'<th class="v">Contato</th>':"";
+ const titolo=gzMode==="tutto"?"Giacenze · tutto il magazzino":gzMode==="area"?"Giacenze · "+gzAree().filter(([g])=>gzSel.has("g:"+g)).map(x=>x[0]).join(", "):"Giacenze · "+(Z.length<=6?Z.map(z=>z.nome).join(", "):Z.length+" zone");
+ const quando=new Date().toLocaleString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+ let body="",nR=0;
+ if(gzOrd==="zona"){const aree=gzAree().map(([g,zs])=>[g,zs.filter(z=>Z.includes(z))]).filter(x=>x[1].length);
+  for(const[g,zs]of aree){body+=`<h2>${esc(g)}</h2>`;
+   for(const z of zs){const R=attesi(z.cod).filter(r=>!r.a.is_kit).sort((x,y)=>(x.pos===z.cod?0:1)-(y.pos===z.cod?0:1)||String(nomeP(x.pos)).localeCompare(String(nomeP(y.pos)),"it",{numeric:true})||String(x.a.cod||x.a.n).localeCompare(String(y.a.cod||y.a.n),"it",{numeric:true}));nR+=R.length;
+    body+=`<div class="z"><h3>${esc(z.nome)} <small>${R.length?R.length+(R.length===1?" riga":" righe"):"vuota"}</small></h3>${R.length?`<table><tr><th style="width:24%">Codice</th><th>Articolo</th><th style="width:17%">Collo</th><th class="n" style="width:13%">Quantità</th>${verH}</tr>${R.map(r=>`<tr><td class="c">${esc(r.a.cod||"")}</td><td>${esc(r.a.n)}</td><td>${r.pos===z.cod?"":esc(zRow(r.pos)?.nome||r.pos)}</td><td class="n">${qn(r.q,r.a)}</td>${ver}</tr>`).join("")}</table>`:""}</div>`}}}
+ else{const pos=new Set(Z.flatMap(z=>posDi(z.cod)));const tutto=gzMode==="tutto";
+  const L=ARTS.filter(a=>!a.is_kit).map(a=>{const ps=Object.entries(a.g||{}).filter(([k,v])=>+v&&pos.has(k));return{a,ps,tot:ps.reduce((s,[,v])=>s+(+v),0)}}).filter(x=>x.tot>0)
+   .sort((x,y)=>(ordA(x.a)-ordA(y.a))||String(x.a.cod||x.a.n).localeCompare(String(y.a.cod||y.a.n),"it",{numeric:true}));nR=L.length;let cur=null;
+  body+=`<table><tr><th style="width:17%">Codice</th><th>Articolo</th><th style="width:22%">Dove</th><th class="n" style="width:10%">${tutto?"Fisico":"Qui"}</th>${tutto?'<th class="n" style="width:8%">Impegn.</th><th class="n" style="width:8%">Dispon.</th>':""}${verH}</tr>`;
+  for(const x of L){const k=tipGrp(x.a);if(k!==cur){cur=k;body+=`<tr class="g"><td colspan="${(tutto?6:4)+(gzVer?1:0)}">${esc(k)}</td></tr>`}
+   body+=`<tr><td class="c">${esc(x.a.cod||"")}</td><td>${esc(x.a.n)}</td><td class="d">${x.ps.map(([k,v])=>`${esc(PL[k]||k)} <b>${fmt(v)}</b>`).join(" · ")}</td><td class="n">${qn(x.tot,x.a)}</td>${tutto?`<td class="n">${impT(x.a)?fmt(impT(x.a)):""}</td><td class="n">${fmt(disp(x.a))}</td>`:""}${ver}</tr>`}
+  body+="</table>"}
+ w.document.write(`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>${esc(titolo)}</title><style>@page{size:A4;margin:11mm 10mm 12mm}body{font:9pt Arial,sans-serif;color:#111;margin:0}
+ .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:5px;margin-bottom:6px}h1{font-size:16pt;margin:0}.top small{color:#555}
+ h2{font-size:11pt;text-transform:uppercase;letter-spacing:.06em;margin:12px 0 4px;border-bottom:1.5px solid #111;padding-bottom:2px}h3{font-size:10.5pt;margin:8px 0 3px}h3 small{font-weight:400;color:#666}
+ .z{break-inside:avoid}table{border-collapse:collapse;width:100%;margin:0 0 4px}th,td{border:1px solid #aaa;padding:2.5px 5px;text-align:left;vertical-align:top}th{background:#eee;font-size:8pt}
+ td.n,th.n{text-align:right;white-space:nowrap}td.c{font-family:"Courier New",monospace;font-size:8pt}td.d{font-size:8pt}th.v,td.v{width:10%}tr{break-inside:avoid}tr.g td{background:#f3f3f3;font-weight:700;text-transform:uppercase;font-size:8pt;letter-spacing:.05em}
+ .fine{margin-top:10px;font-size:8pt;color:#555;display:flex;justify-content:space-between}</style></head><body>
+ <div class="top"><div><h1>${esc(titolo)}</h1><small>${gzOrd==="zona"?"Ordinato per zona":"Ordinato per articolo"} · ${nR} ${nR===1?"riga":"righe"} · situazione del ${esc(quando)}</small></div><div><b>Pietre di Rapolano</b><br><small>Magazzino PDR · ${esc(MYNAME)}</small></div></div>
+ ${body||"<p>Nessuna giacenza nelle zone scelte.</p>"}
+ <div class="fine"><span>Le quantità sono quelle registrate nell'app al momento della stampa. Le differenze si correggono nell'app con una conta fisica.</span><span>Verificato da ______________ il ________</span></div>
+ <script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close()}
+document.addEventListener("click",e=>{const t=e.target;if(!t.closest("#gzC"))return;let b;
+ if(b=t.closest("[data-gzm]")){gzMode=b.dataset.gzm;gzSel=new Set();gzCard();return}
+ if(b=t.closest("[data-gzo]")){gzOrd=b.dataset.gzo;gzCard();return}
+ if(b=t.closest("[data-gzs]")){const k=b.dataset.gzs;gzSel.has(k)?gzSel.delete(k):gzSel.add(k);gzCard();return}
+ if(t.closest("#gzOk")){gzStampa();return}});
+document.addEventListener("change",e=>{if(e.target.id==="gzVer")gzVer=e.target.checked});
 }
