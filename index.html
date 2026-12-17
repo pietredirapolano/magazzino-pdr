@@ -423,13 +423,23 @@ nav button.fuori{display:none!important}
 #lsPdf{width:auto;min-height:40px;padding:0 18px;margin:0;font-size:12px}
 .lsthd{align-items:center}
 @media(min-width:1000px){#lsL:not(.griglia){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}#lsL .lcat{grid-column:1/-1}}
+/* area account e sezione stampe */
+.acctb{display:inline-flex;align-items:center;gap:6px;min-height:30px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;text-transform:none;letter-spacing:0;font-size:12px;max-width:100%}
+.acctb svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2}.acctb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acch{margin:16px 0 6px;font:700 12px Roboto,sans-serif;letter-spacing:.08em;text-transform:uppercase}.acch:first-child{margin-top:0}
+.accesci{border-color:var(--sca);color:var(--sca)}
+.stidx,.stfull{grid-column:1/-1}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.stg h3{margin:0 0 6px;padding-bottom:6px;border-bottom:2px solid var(--ink);font:700 12px Roboto,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.sti{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.sti b{grid-column:1}.sti span{grid-column:1;font-size:13px;color:var(--mut)}.sti .sm{grid-column:2;grid-row:1/span 2}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header>
  <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div><div class="kp" id="kp"><span>Collegamento in corso…</span></div></div>
  <p class="who" id="whoami" hidden></p>
 
 </header>
-<div id="sez" hidden></div><nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabP" aria-pressed="false">Listino</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabS" aria-pressed="false" hidden>Spedizioni</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabI" aria-pressed="false" hidden>Inventario</button><button id="tabQ" aria-pressed="false" hidden>Etichette</button><button id="tabC" aria-pressed="false">Contatti</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
+<div id="sez" hidden></div><nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabP" aria-pressed="false">Listino</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabS" aria-pressed="false" hidden>Spedizioni</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabI" aria-pressed="false" hidden>Inventario</button><button id="tabQ" aria-pressed="false" hidden>Stampe</button><button id="tabC" aria-pressed="false">Contatti</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
 <div id="pend" class="pend" hidden></div><div id="simbar" class="pend simbar" hidden></div>
 
 <main id="vL" hidden><section class="card" style="max-width:440px;margin:24px auto;width:100%">
@@ -517,13 +527,20 @@ nav button.fuori{display:none!important}
  <section id="iL"><div class="card"><h2 style="font-size:22px">Inventario</h2><div id="iProg" style="margin:8px 0"></div><button class="go" id="iScanAll">Scansiona zona</button><div id="iZone"></div></div><div class="card" id="iVis" hidden></div></section>
  <section class="card" id="iR"></section></main>
 <main id="vQ" class="two" hidden>
- <section class="card"><h2 style="font-size:22px">Etichette</h2><p class="note" style="margin:4px 0 10px">Crea un PDF da stampare sui fogli di etichette, con una stampante laser, al 100%.</p>
+ <section class="card stidx" id="stIdx"></section>
+ <section class="card"><h2 style="font-size:22px">Etichette e cartellini</h2><p class="note" style="margin:4px 0 10px">Crea un PDF da stampare sui fogli di etichette, con una stampante laser, al 100%.</p>
   <div class="gseg" id="eseg" role="group" aria-label="Tipo di etichette"></div><p class="note" id="eFmt" style="margin:8px 0"></p><div id="eBody"></div></section>
  <section class="card"><h3 style="margin:0 0 6px">Foglio</h3><p class="note" style="margin:0 0 8px">Tocca la prima etichetta libera, se il foglio è già in parte usato.</p>
   <div id="eGrid" class="egrid"></div><p id="eRiep" style="font-weight:600;margin:10px 0 4px"></p><p class="err" id="eErr"></p>
   <button class="go" id="ePdf">Crea PDF</button>
   <details class="ecal"><summary>Le etichette escono spostate?</summary><p class="note">Stampa il foglio di prova su carta normale e appoggialo controluce su un foglio di etichette. Se i riquadri non coincidono, sposta la stampa di qualche millimetro (positivo = destra / giù). Il valore resta salvato su questo dispositivo.</p>
-  <button class="go alt" id="eProva">Foglio di prova</button><div class="row2"><div><label for="eCx">Sposta a destra (mm)</label><input id="eCx" inputmode="decimal"></div><div><label for="eCy">Sposta in basso (mm)</label><input id="eCy" inputmode="decimal"></div></div></details></section></main>
+  <button class="go alt" id="eProva">Foglio di prova</button><div class="row2"><div><label for="eCx">Sposta a destra (mm)</label><input id="eCx" inputmode="decimal"></div><div><label for="eCy">Sposta in basso (mm)</label><input id="eCy" inputmode="decimal"></div></div></details></section> <section class="card stfull" id="impC" ><h2 style="font-size:22px">Lista di prelievo (impegnati)</h2>
+ <p>Le impegnative aperte su A4 con posizione e casella ✓, per preparare la merce: per cliente (conferma d'ordine) o per articolo.</p>
+ <div class="row2"><div><label for="impG">Raggruppa per</label><select id="impG"><option value="conf">Conferma d'ordine (cliente)</option><option value="art">Articolo</option></select></div>
+ <div><label for="impV">Venditore / agente</label><select id="impV"></select></div></div>
+ <label style="font-weight:400"><input type="checkbox" id="impP" style="width:auto;margin-right:6px">Solo quelli ancora da preparare</label>
+ <button class="go" id="impS" style="max-width:360px;margin-top:10px">Stampa lista di prelievo</button><p class="note" id="impN"></p></section>
+</main>
 <main id="vP" hidden><section class="piano" style="max-width:1100px;margin:0 auto;width:100%">
  <div class="lsthd"><div><h2 class="vh">Listino prezzi</h2><p class="note" id="lsP" style="margin:2px 0 0"></p></div><button class="go pdfbtn" id="lsPdf">Scarica PDF</button></div>
  <div class="lstf"><input id="lsQ" type="search" class="srch" placeholder="Cerca nome, codice, materiale"><select id="lsC"></select><select id="lsT" hidden></select><select id="lsR" hidden aria-label="Rivenditore"></select><label class="chk"><input type="checkbox" id="lsD"> Solo disponibili</label></div>
@@ -538,12 +555,7 @@ nav button.fuori{display:none!important}
 <main id="vE" hidden><section class="card"><h2 style="font-size:22px">Esporta la situazione attuale</h2>
  <p>File Excel già formattati: intestazione, colonne con il nome dell'articolo, righe alternate, filtri automatici su ogni colonna e prima riga bloccata. Il file giacenze contiene tre fogli: giacenze (totali, poi una colonna per ogni zona occupata), impegnative aperte e merce in arrivo.</p>
  <button class="go" id="exp" style="max-width:360px">Scarica Excel giacenze</button><button class="go alt" id="expR" style="max-width:360px" hidden>Scarica Excel riordino</button><button class="go alt" id="expM" style="max-width:360px" hidden>Scarica Excel movimenti</button><button class="go alt" id="expT" style="max-width:360px">Scarica Excel materiali e fornitori</button><p class="note" id="expN"></p></section>
- <section class="card" id="impC" style="margin-top:14px"><h2 style="font-size:22px">Stampa articoli impegnati</h2>
- <p>Lista delle impegnative aperte su A4, pronta da stampare o salvare in PDF dalla finestra di stampa.</p>
- <div class="row2"><div><label for="impG">Raggruppa per</label><select id="impG"><option value="conf">Conferma d'ordine (cliente)</option><option value="art">Articolo</option></select></div>
- <div><label for="impV">Venditore / agente</label><select id="impV"></select></div></div>
- <label style="font-weight:400"><input type="checkbox" id="impP" style="width:auto;margin-right:6px">Solo quelli ancora da preparare</label>
- <button class="go" id="impS" style="max-width:360px;margin-top:10px">Stampa lista impegnati</button><p class="note" id="impN"></p></section></main>
+</main>
 <div id="lb" hidden><img alt=""></div>
 <button id="fabScan" class="fab" hidden aria-label="Scansiona un'etichetta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg><span>Scansiona</span></button>
 <div id="scan" class="scan" hidden popover="manual" role="dialog" aria-modal="true" aria-labelledby="scanT"><div class="scanbox">
@@ -556,5 +568,5 @@ nav button.fuori{display:none!important}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=arm3"></script>
+<script src="app.js?v=st1"></script>
 </body></html>

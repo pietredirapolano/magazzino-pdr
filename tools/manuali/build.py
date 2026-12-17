@@ -108,7 +108,7 @@ inv=f'''
 <tr><td>Showroom</td><td>Etichetta ZONA per la showroom (o sotto zona); per i pezzi esposti un cartellino plastificato vicino al pezzo, non sul pezzo.</td></tr>
 </table>
 <h3>Stamparle</h3>
-<div class="row r2"><div>{steps(["Apri la voce <b>Magazzino → Etichette</b> (o, dalla scheda di un articolo, il pulsante <b>Etichette</b>).","Scegli <b>Articoli</b> (con il numero di copie), <b>Zone</b> o <b>Casse</b> (dal numero… al numero…).","Se il foglio è già in parte usato, tocca la prima etichetta libera nello schema del foglio.","Tocca <b>Crea PDF</b> e stampa con la laser <b>al 100%</b>, senza adattare alla pagina."])}</div>
+<div class="row r2"><div>{steps(["Apri la voce <b>Magazzino → Stampe</b> (o, dalla scheda di un articolo, il pulsante <b>Etichette</b>).","Scegli <b>Articoli</b> (con il numero di copie), <b>Zone</b> o <b>Casse</b> (dal numero… al numero…).","Se il foglio è già in parte usato, tocca la prima etichetta libera nello schema del foglio.","Tocca <b>Crea PDF</b> e stampa con la laser <b>al 100%</b>, senza adattare alla pagina."])}</div>
 <div class="box"><b>La prima volta</b>Stampa il <b>Foglio di prova</b> su carta normale e appoggialo controluce su un foglio di etichette. Se i riquadri non coincidono, imposta lo spostamento in millimetri: resta salvato su quel telefono o computer.</div></div>
 
 <h2><span class="n">2</span>Contare una zona</h2>

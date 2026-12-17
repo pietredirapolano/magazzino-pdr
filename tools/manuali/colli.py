@@ -119,7 +119,7 @@ body=f'''
 <h3>Mosaici</h3>{fig(D_MOS,"Fig. 3 · Mosaici: la scatola contiene un numero di fogli; quando è aperta diventa personalizzata.")}""")}
 
 {sez(2,"Etichette dei colli",f"""<div class="row r2"><div>{steps([
-"<b>Magazzino → Etichette → Colli</b>: scegli dal numero… al numero… e stampa (fogli Avery L4776, 2×6). I numeri non si ripetono mai.",
+"<b>Magazzino → Stampe → Colli</b>: scegli dal numero… al numero… e stampa (fogli Avery L4776, 2×6). I numeri non si ripetono mai.",
 "Tieni un blocco di etichette stampate in magazzino: il numero «prende vita» la prima volta che lo scansioni e scegli tipo e posizione.",
 "Attacca l'etichetta su un lato visibile del collo (cassa: sulla testata; pallet: sul montante; scatola: sul lato lungo).",
 "Un collo svuotato esce dalla zona: l'etichetta si può staccare o riusare."])}</div>
@@ -133,7 +133,7 @@ body=f'''
 "Scrivi quanti <b>colli standard</b> sono arrivati: il contenuto è già proposto dall'imballo standard.",
 "Per i colli diversi scrivi il contenuto di ognuno separato da punto e virgola (es. <b>87; 45</b>), e gli eventuali <b>sfusi</b>.",
 "Controlla il riepilogo (totale e differenza con l'ordinato) e tocca <b>Carica nei colli</b>. Se è arrivato meno, il resto resta in arrivo.",
-"Stampa le etichette proposte (Magazzino → Etichette → Colli) e attaccale sui colli."])}</div>{P_ARRIVO}</div>
+"Stampa le etichette proposte (Magazzino → Stampe → Colli) e attaccale sui colli."])}</div>{P_ARRIVO}</div>
 <div class="box"><b>Alternativa veloce</b>Se le etichette sono già stampate in serie, puoi attaccarle subito allo scarico del camion e poi registrare l'arrivo con quei numeri.</div>""")}
 
 {sez(4,"Colli già in magazzino e inventario",f"""<div class="row"><div>{steps([
@@ -168,7 +168,7 @@ body=f'''
 
 {sez(8,"Chi fa cosa",f"""<table><tr><th>Operazione</th><th>Chi</th><th>Dove</th></tr>
 <tr><td>Imballi standard</td><td>Amministratore (e staff)</td><td>Excel, poi Modifica scheda</td></tr>
-<tr><td>Stampa etichette colli</td><td>Staff</td><td>Magazzino → Etichette → Colli</td></tr>
+<tr><td>Stampa etichette colli</td><td>Staff</td><td>Magazzino → Stampe → Colli</td></tr>
 <tr><td>Arrivo in colli</td><td>Staff</td><td>Scheda → ordine → Arriva in colli</td></tr>
 <tr><td>Registrare / spostare colli</td><td>Staff</td><td>Scansione, Magazzino → Zone, pagina del collo</td></tr>
 <tr><td>Inventario per colli</td><td>Staff</td><td>Magazzino → Inventario</td></tr>

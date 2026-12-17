@@ -1166,7 +1166,7 @@ async function contatti(){const B=$("ctB");B.innerHTML='<p class="note">Carico�
  else if(NOSTAFF.includes(ROLE))h+=`<p class="note">Non hai ancora un agente di riferimento: contatta direttamente Pietre di Rapolano.</p>`;
  if(ROLE==="agente")h+=`<h3 class="cth">I tuoi clienti <span class="note">${cli.length}</span></h3>${cli.length?`<div class="ctg">${cli.map(c=>ctCard(RUOLI[c.ruolo]||"",c.nome,[c.azienda?esc(c.azienda)+(c.piva?" · P.IVA "+esc(c.piva):""):"",c.telefono?"Tel. "+telA(c.telefono):"",c.email?mailA(c.email):""])).join("")}</div>`:'<p class="note">Nessun cliente assegnato a te per ora: li assegna l\'amministratore.</p>'}`;
  h+=`<h3 class="cth">Pietre di Rapolano</h3><div class="ctg">${SEDI.map(([t,ind,tel])=>ctCard(t,"",[`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ind)}" target="_blank" rel="noopener">${esc(ind)}</a>`,...tel.map(x=>"Tel. "+telA(x))])).join("")}${ctCard("Email e sito","PDR srl Pietre di Rapolano",[mailA("info@pietredirapolano.com"),'<a href="https://www.pietredirapolano.com" target="_blank" rel="noopener">www.pietredirapolano.com</a>',"P.IVA IT05909170481"])}</div>`;
- if(mio)h+=`<h3 class="cth">I tuoi dati</h3><div class="ctme" data-dag="${esc(me)}"><div class="row2"><div><label>Nome e cognome</label><input data-k="nome" value="${esc(mio.nome||"")}"></div><div><label>${ROLE==="agente"?"Ditta (se presente)":"Azienda"}</label><input data-k="azienda" value="${esc(mio.azienda||"")}"></div></div><div class="row2"><div><label>Telefono</label><input data-k="telefono" type="tel" value="${esc(mio.telefono||"")}"></div><div><label>Email di contatto</label><input data-k="email" type="email" value="${esc(mio.email_ct||mio.email||"")}"><span class="note">per entrare nell'app resta ${esc(mio.email||"")}</span></div></div><button class="go" data-dagok="${esc(me)}" style="margin-top:10px">Salva i miei dati</button>${ROLE==="agente"?'<p class="note">Questi dati li vedono i clienti che segui.</p>':""}</div>`;
+ if(mio)h+=`<p class="note" style="margin-top:18px">I tuoi dati, la password e la privacy sono in <button class="matlink" data-accapri>Il mio account</button>, toccando il tuo nome in alto.</p>`;
  B.innerHTML=h}
 $("vC").addEventListener("click",async e=>{const d=e.target.closest("[data-dagok]");if(d&&await salvaDati(d.dataset.dagok,d.closest("[data-dag]")))contatti()});
 
@@ -1468,7 +1468,7 @@ function sezRefresh(){const S=$("sez"),N=$("nav");if(!S||!N)return;const on=!N.h
  N.classList.toggle("solo",cur[2].filter(tabVis).length<2)}
 function sezVai(k){const z=SEZ.find(x=>x[0]===k);if(!z)return;const T=z[2].filter(tabVis);if(!T.length)return;const w=T.includes(SEZULT[k])?SEZULT[k]:T[0];tab(w);if(typeof urlSync==="function")urlSync()}
 function views(w){curV=w;{const z=sezDi(w);if(z)SEZULT[z[0]]=w;setTimeout(sezRefresh)}$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
-const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:etichette,I:inventario,P:listino,C:contatti,S:spedizioni,E:impCard})[w]?.();pendenti()};
+const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:()=>{stampeIdx();etichette();impCard()},I:inventario,P:listino,C:contatti,S:spedizioni})[w]?.();pendenti()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("sez").addEventListener("click",e=>{const b=e.target.closest("[data-sez]");if(b){sezVai(b.dataset.sez);window.scrollTo(0,0)}});
 new MutationObserver(()=>sezRefresh()).observe($("nav"),{attributes:true,subtree:true,attributeFilter:["hidden"]});
@@ -1978,7 +1978,7 @@ $("vU").addEventListener("change",e=>{const s=e.target.closest("[data-ag]");if(s
 $("vU").addEventListener("change",e=>{if(e.target.closest("[data-sc]"))return;const s=e.target.closest("[data-ru]");if(s)chiediRuolo(s);if(e.target.id==="impF"&&e.target.files?.[0])importa(e.target.files[0])});
 $("whoami").addEventListener("change",e=>{if(e.target.id==="simSel")simula(e.target.value)});
 $("simbar").addEventListener("click",e=>{if(e.target.closest("#simX"))simula(null)});
-$("whoami").addEventListener("click",e=>{if(e.target.closest("#esci"))esci();if(e.target.closest("#cambiaPw"))mostraLogin("nuova");if(e.target.closest("#mieiDati"))privacyDlg(false)});
+$("whoami").addEventListener("click",e=>{if(e.target.closest("#accB"))accDlg()});
 
 /* ---------- ruolo visibile (l'amministratore può simulare le altre viste) ---------- */
 let EXPT=null;
@@ -2003,7 +2003,7 @@ async function start0(){
  if(prE){views(null);$("nav").hidden=true;$("vL").hidden=false;$("lf").innerHTML=`<h2 style="font-size:24px">Connessione non riuscita</h2><p>Non riesco a leggere il tuo profilo (${esc(errMsg(prE))}).</p><button class="go" onclick="location.reload()">Riprova</button>`;return}
  ROLE=pr?.ruolo||"attesa";MYNAME=pr?.nome||session.user.email;MYPROF=pr;
  if(pr)sb.rpc("segna_accesso",{p_disp:dispTxt()}).then(()=>{},()=>{});
- const w=$("whoami");w.hidden=false;w.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b> · <button class="sm" id="cambiaPw" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Cambia password</button><button class="sm" id="mieiDati" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Privacy</button><button class="sm" id="esci" style="min-height:28px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;margin-left:6px">Esci</button>${(SOTTO[ROLE]||[]).length?`<select id="simSel" aria-label="Vedi l'app come" class="simsel"><option value="${ROLE}">Vista: ${esc(RUOLI[ROLE])}</option>${SOTTO[ROLE].map(r=>`<option value="${r}">Vedi come: ${esc(RUOLI[r])}</option>`).join("")}</select>`:""}`;
+ const w=$("whoami");w.hidden=false;w.innerHTML=`<button class="sm acctb" id="accB" aria-haspopup="dialog" title="Il mio account: dati, password, privacy, esci"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b></span></button>${(SOTTO[ROLE]||[]).length?`<select id="simSel" aria-label="Vedi l'app come" class="simsel"><option value="${ROLE}">Vista: ${esc(RUOLI[ROLE])}</option>${SOTTO[ROLE].map(r=>`<option value="${r}">Vedi come: ${esc(RUOLI[r])}</option>`).join("")}</select>`:""}`;
  if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
   $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Appena lo farà questa pagina si aggiornerà da sola: puoi lasciarla aperta.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;
   const tA=setInterval(async()=>{try{const{data}=await sb.rpc("mio_ruolo");if(data&&data!=="attesa"){clearInterval(tA);location.reload()}}catch{}},20000);return}
@@ -2052,4 +2052,54 @@ function vistaBtn(){const g=VISTA==="griglia";document.querySelectorAll(".vistab
 document.addEventListener("click",e=>{if(!e.target.closest(".vistab"))return;VISTA=VISTA==="griglia"?"elenco":"griglia";lsSet("pdr.vista",VISTA);list();if(!$("vT").hidden)mats();if(!$("vP").hidden)listino()});
 /* dal listino si apre la scheda dell'articolo */
 document.addEventListener("click",e=>{const b=e.target.closest("[data-goart]");if(b)location.hash="#/articoli/"+encodeURIComponent(b.dataset.goart)});
+
+/* ---------- area "Il mio account": dati, password, privacy, uscita ---------- */
+async function accDlg(){let D=$("accDlg");if(!D){D=document.createElement("dialog");D.id="accDlg";D.className="opdlg";D.style.setProperty("--oc","#1b1a19");document.body.appendChild(D);D.addEventListener("click",e=>{if(e.target===D)D.close()})}
+ const p=MYPROF||{};const esterno=["rivenditore","impresa","progettista","cliente"].includes(ROLE);
+ D.innerHTML=`<div class="opdh"><div><b>Il mio account</b><span>${esc(p.email||"")} · ${esc(RUOLI[ROLE]||"")}</span></div><button type="button" class="opx" data-accx aria-label="Chiudi">✕</button></div>
+ <div style="padding:14px 18px 18px;overflow:auto;max-height:calc(100dvh - 120px)">
+  <h3 class="acch">I miei dati</h3>
+  <div data-dag="${esc(me)}"><div class="row2"><div><label>Nome e cognome</label><input data-k="nome" value="${esc(p.nome||"")}"></div><div><label>${ROLE==="agente"?"Ditta (se presente)":"Azienda"}</label><input data-k="azienda" value="${esc(p.azienda||"")}"></div></div>
+  <div class="row2"><div><label>Telefono</label><input data-k="telefono" type="tel" value="${esc(p.telefono||"")}"></div><div><label>Email di contatto</label><input data-k="email" type="email" value="${esc(p.email_ct||p.email||"")}"></div></div>
+  ${esterno&&p.piva?`<p class="note" style="margin:6px 0 0">P.IVA ${esc(p.piva)}: per cambiarla scrivi a Pietre di Rapolano.</p>`:""}
+  <p class="note" style="margin:6px 0 0">Per entrare nell'app resta ${esc(p.email||"")}.${ROLE==="agente"?" Questi dati li vedono i clienti che segui.":""}</p>
+  <button class="sm" data-accsalva style="margin-top:10px">Salva i miei dati</button></div>
+  <h3 class="acch">Accesso e privacy</h3>
+  <div class="btnrow"><button class="sm" data-accpw>Cambia password</button><button class="sm" data-accpriv>Privacy e consensi</button></div>
+  <p class="note" style="margin:6px 0 0">${p.privacy_ver?"Informativa confermata"+(p.marketing?" · email promozionali: sì":" · email promozionali: no"):"Informativa ancora da confermare"}.</p>
+  <h3 class="acch">Uscita</h3>
+  <button class="sm accesci" data-accesci>Esci da questo dispositivo</button>
+ </div>`;
+ if(!D.open)D.showModal()}
+document.addEventListener("click",async e=>{const t=e.target;
+ if(t.closest("[data-accapri]")){accDlg();return}
+ const D=$("accDlg");if(!D||!D.contains(t))return;
+ if(t.closest("[data-accx]")){D.close();return}
+ if(t.closest("[data-accpw]")){D.close();mostraLogin("nuova");return}
+ if(t.closest("[data-accpriv]")){D.close();privacyDlg(false);return}
+ if(t.closest("[data-accesci]")){D.close();esci();return}
+ if(t.closest("[data-accsalva]")){const box=D.querySelector("[data-dag]");if(await salvaDati(me,box)){try{const{data:pr}=await sb.from("profili").select("*").eq("id",me).maybeSingle();if(pr){MYPROF=pr;MYNAME=pr.nome||MYNAME;const s=$("accB")?.querySelector("span");if(s)s.innerHTML=`${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b>`}}catch{}accDlg()}}});
+
+/* ---------- Stampe: indice di tutto quello che si stampa, per lavoro ---------- */
+function stampeIdx(){const B=$("stIdx");if(!B)return;const st=P.staff();
+ const v=(t,d,az,cond=true)=>cond?`<div class="sti"><b>${t}</b><span>${d}</span>${az}</div>`:"";
+ const go=(k,l)=>tabVis(k)?`<button class="sm" data-stgo="${k}">${l} →</button>`:"";
+ const qui=(id,l)=>`<button class="sm" data-stqui="${id}">${l} ↓</button>`;
+ B.innerHTML=`<h2 style="font-size:22px">Stampe</h2><p class="note" style="margin:4px 0 12px">Tutto quello che si stampa, diviso per lavoro. Ogni stampa si fa anche dal punto in cui serve (scheda articolo, arrivo merce, inventario, spedizioni).</p>
+ <div class="stgrid">
+  <div class="stg"><h3>Etichette e cartellini</h3>
+   ${v("Etichette articoli","Fogli Avery, laser al 100%: su pezzi, scatole, campioni.",qui("eseg","Prepara"))}
+   ${v("Zone e colli","Una volta per zona; colli in serie numerata, all'arrivo merce.",qui("eseg","Prepara"),st)}
+   ${v("Cartellini sala mostra","A6 su carta normale, da plastificare, con o senza prezzo.",qui("eseg","Prepara"),st)}</div>
+  <div class="stg"><h3>Lavoro in magazzino</h3>
+   ${v("Lista di prelievo","Impegnative aperte con posizione e casella ✓.",qui("impC","Prepara"),st)}
+   ${v("Lista colli","Colli di una spedizione con peso: per il trasportatore e da allegare al DDT.",go("S","Spedizioni"),st)}
+   ${v("Foglio della zona","Inventario: cosa c'è in una zona, da firmare e archiviare.",go("I","Inventario"),st)}</div>
+  <div class="stg"><h3>Per clienti e ufficio</h3>
+   ${v("Listino prezzi","PDF a schede con foto, con i prezzi del tuo ruolo.",go("P","Listino"))}
+   ${v("Manuali e codici","Il manuale del tuo ruolo e la spiegazione dei codici.",go("H","Guida"))}
+   ${v("File Excel","Giacenze, riordino, movimenti, materiali: per controlli e contabilità, non per la stampa.",go("E","Esporta"),st)}</div>
+ </div>`}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-stgo]");if(g){tab(g.dataset.stgo);scrollTo(0,0);return}
+ const q=e.target.closest("[data-stqui]");if(q){$(q.dataset.stqui)?.closest("section")?.scrollIntoView({behavior:"smooth",block:"start"})}});
 }

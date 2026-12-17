@@ -21,7 +21,7 @@ def s_accesso(n,r=""):
   elif r in("rivenditore","impresa","progettista"):s1,s2=f"Apri l'indirizzo dell'app che ti abbiamo mandato e tocca <b>Registrati</b>: nome e cognome, email, password. In «Chi sei» scegli <b>{ROLES[r][0]}</b> e scrivi <b>nome dell'azienda</b> e <b>partita IVA</b>.","Aspetta che Pietre di Rapolano attivi il tuo account. Fino ad allora vedi «In attesa di ruolo»."
   else:s1,s2="Apri l'indirizzo dell'app che ti abbiamo mandato e tocca <b>Registrati</b>: nome e cognome, email, password.","Aspetta che Pietre di Rapolano attivi il tuo account. Fino ad allora vedi «In attesa di ruolo»."
   return f'''<h2><span class="n">{n}</span>Entrare nell'app</h2>
-<div class="row"><div>{steps([s1,s2,"Poi entri con <b>Accedi</b>, email e password. Se la dimentichi: <b>Password dimenticata</b>, ti arriva un'email.","Per cambiarla: <b>Cambia password</b>, in alto accanto al tuo nome."])}
+<div class="row"><div>{steps([s1,s2,"Poi entri con <b>Accedi</b>, email e password. Se la dimentichi: <b>Password dimenticata</b>, ti arriva un'email.","Per cambiarla tocca il <b>tuo nome in alto</b>: si apre <b>Il mio account</b>, con i tuoi dati, <b>Cambia password</b>, la privacy e <b>Esci</b>."])}
 <div class="box"><b>Sul telefono</b>Dal menu del browser scegli «Aggiungi a schermata Home»: l'app si apre con un tocco, come le altre.</div></div>
 {phone("Accedi",'<div class="fld"><i>email</i>mario.rossi@email.it</div><div class="fld"><i>password</i>••••••••</div><span class="btn f">Accedi</span><span class="btn">Registrati</span><div class="mut" style="text-align:center;margin-top:5px">Password dimenticata</div>')}</div>'''
 
@@ -68,7 +68,7 @@ def s_prezzi(n,r):
 {phone("",'<b>Lavabo «Back Carrara TR»</b><div class="mut">PDR135-TR027-MO</div>'+scr,"scheda")}</div>'''
 
 def s_etichette_ag(n):return f'''<h2><span class="n">{n}</span>Etichette per campioni e consegne</h2>
-<div class="row r2"><div>{steps(["Nella scheda dell'articolo tocca <b>Etichette</b>, oppure apri la voce <b>Magazzino → Etichette</b> e cerca l'articolo.","Scegli quante <b>copie</b> ti servono.","Tocca <b>Crea PDF</b> e stampa al 100% sui fogli di etichette adesive; poi applicale su campioni e articoli consegnati al cliente."])}</div>
+<div class="row r2"><div>{steps(["Nella scheda dell'articolo tocca <b>Etichette</b>, oppure apri la voce <b>Magazzino → Stampe</b> e cerca l'articolo.","Scegli quante <b>copie</b> ti servono.","Tocca <b>Crea PDF</b> e stampa al 100% sui fogli di etichette adesive; poi applicale su campioni e articoli consegnati al cliente."])}</div>
 <div class="labs" style="margin:0"><figure>{lab.art('a252','PDR067-VA052-MO','Fiano CH','Travertino Light Blend','sito: VA052CH')}<figcaption>Etichetta articolo con QR, codice e nome</figcaption></figure></div></div>'''
 
 def s_materiali(n):return f'''<h2><span class="n">{n}</span>Materiali</h2>
@@ -111,7 +111,7 @@ def s_magazzino(n):return f'''<h2><span class="n">{n}</span>Operazioni di magazz
 <tr><td><b>Colli</b></td><td>Magazzino → Zone → <b>+ Collo</b>, o scansionando un'etichetta nuova</td><td>cassa, pallet, legaccio, pacco, scatola; anche uno dentro l'altro. Nella pagina del collo: contenuto (standard o personalizzato), peso, Cambia tipo, Sposta in</td></tr>
 <tr><td><b>Prepara spedizione</b></td><td>Scheda → impegnativa → <b>Prepara</b></td><td>da quale posizione, in quale collo (nuovo o già in preparazione), riferimento: la merce si sposta nel collo e resta impegnata</td></tr>
 <tr><td><b>Spedizioni</b></td><td>Magazzino → Spedizioni</td><td>colli per cliente con peso; <b>Lista colli</b> in PDF; <b>Spedita</b> scarica la merce ed evade le impegnative</td></tr>
-<tr><td><b>Etichette</b></td><td>Magazzino → Etichette</td><td>articoli (copie), zone, casse → PDF da stampare al 100%</td></tr>
+<tr><td><b>Stampe</b></td><td>Magazzino → Stampe</td><td>etichette (articoli, zone, colli, sala mostra) e lista di prelievo degli impegnati; in alto l'elenco di tutto ciò che si stampa e dove</td></tr>
 <tr><td><b>Inventario</b></td><td>Magazzino → Inventario</td><td>vedi il manuale inventario</td></tr>
 <tr><td><b>Esporta</b></td><td>Gestione → Esporta</td><td>Excel di giacenze, riordino, movimenti, materiali e fornitori</td></tr></table>
 <p>Nella finestra dell'operazione, accanto alla posizione, <b>📷 Scansiona</b> legge l'etichetta della zona o del collo. Se l'articolo è in una sola posizione, è già scelta (non nel carico). Prima di registrare, l'anteprima mostra il prima e il dopo. Ogni operazione resta nei <b>Movimenti</b> con nome, data e ora. Una zona in conta (inventario) è bloccata a carichi e scarichi.</p>
@@ -144,12 +144,12 @@ def s_aiuto(n):return f'''<h2><span class="n">{n}</span>Serve aiuto?</h2>
 MENU={"cliente":["cat-c","ct","gd"],"rivenditore":["cat-c","ct","gd"],"impresa":["cat-c","ct","gd"],"progettista":["cat-c","ct","gd"],
  "agente":["cat","mag-ag","ct","gd"],"utente-pdr":["cat","mag","ct","gd","gest-pdr"],"amministratore":["cat","mag","ct","gd","gest"]}
 VOCI={"cat":("Catalogo","Articoli · Materiali · Listino"),"cat-c":("Catalogo","Articoli · Materiali · Listino"),
- "mag":("Magazzino","Zone · In arrivo · Movimenti · Inventario · Etichette"),"mag-ag":("Magazzino","Etichette"),
+ "mag":("Magazzino","Zone · In arrivo · Spedizioni · Movimenti · Inventario · Stampe"),"mag-ag":("Magazzino","Stampe: etichette, listino, manuali"),
  "ct":("Contatti","il tuo agente di riferimento, i recapiti di Pietre di Rapolano e i tuoi dati"),"gd":("Guida","i manuali e la spiegazione dei codici"),
  "gest":("Gestione","Utenti · Fornitori · Tipologie · Codifiche · Gruppi · Esporta"),"gest-pdr":("Gestione","Utenti (approvi progettisti, imprese e clienti) · Fornitori · Esporta")}
 def s_menu(n,r):
   V=[VOCI[k] if k!="ct" or r in("cliente","rivenditore","impresa","progettista") else ("Contatti","i tuoi clienti, i recapiti di Pietre di Rapolano e i tuoi dati" if r=="agente" else "i recapiti di sede e depositi e i tuoi dati") for k in MENU[r]]
-  ct="<p>In <b>Contatti</b> trovi per primo il tuo <b>agente di riferimento</b> (nome, ditta, telefono, email: tocca per chiamare o scrivere), poi sede, depositi e recapiti di Pietre di Rapolano. In fondo puoi correggere i <b>tuoi dati</b> (nome, azienda, telefono, email di contatto).</p>" if r in("cliente","rivenditore","impresa","progettista") else ("<p>In <b>Contatti</b> trovi <b>i tuoi clienti</b> con i loro recapiti, i recapiti di Pietre di Rapolano e <b>i tuoi dati</b>: nome, ditta, telefono ed email sono quelli che vedono i clienti che segui.</p>" if r=="agente" else "<p>In <b>Contatti</b> ci sono i recapiti di sede e depositi e i tuoi dati.</p>")
+  ct="<p>In <b>Contatti</b> trovi per primo il tuo <b>agente di riferimento</b> (nome, ditta, telefono, email: tocca per chiamare o scrivere), poi sede, depositi e recapiti di Pietre di Rapolano. I <b>tuoi dati</b> (nome, azienda, telefono, email di contatto) li correggi in <b>Il mio account</b>, toccando il tuo nome in alto.</p>" if r in("cliente","rivenditore","impresa","progettista") else ("<p>In <b>Contatti</b> trovi <b>i tuoi clienti</b> con i loro recapiti, i recapiti di Pietre di Rapolano. Nome, ditta, telefono ed email che vedono i clienti che segui li correggi in <b>Il mio account</b>, toccando il tuo nome in alto.</p>" if r=="agente" else "<p>In <b>Contatti</b> ci sono i recapiti di sede e depositi; i tuoi dati sono in <b>Il mio account</b>, toccando il tuo nome in alto.</p>")
   bar=''.join(f'<span style="flex:1;text-align:center;font-size:6pt;color:#fff;{"background:#3a3835;border-radius:4px" if i==0 else "opacity:.75"}">■<br>{a}</span>' for i,(a,b) in enumerate(V))
   return f'''<h2><span class="n">{n}</span>Il menu</h2>
 <div class="row"><div><p>L'app è divisa in <b>{len(V)} sezioni</b>. Sul telefono sono le icone nella <b>barra in basso</b>; sul computer sono in alto. Tocchi una sezione e, se ha più pagine, le sue voci compaiono nella riga sotto.</p>
