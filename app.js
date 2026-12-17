@@ -320,9 +320,9 @@ const tagTrav=a=>{if(catOf(a.tip)!=="pav")return null;const mn=matOf(a.mat)?.nom
 const SUBF=[["mat","Materiale",a=>a.mat],["tag","Falda / Controfalda",tagTrav],["fin","Finitura",a=>a.fin],["L","L",a=>a.L],["H","H",a=>a.H],["SP","SP",a=>a.SP]];
 let SUB={},soloDisp=false,ORD="",cat="",svc="";
 /* ordinamento lista articoli */
-const ORDA=()=>[["","Predefinito"],["d-","Disponibile: più alta"],["d+","Disponibile: più bassa"],...(P.staff()?[["f-","Fisico: più alta"],["f+","Fisico: più bassa"]]:[])];
+const ORDA=()=>[["","Predefinito"],["n+","Nome: A → Z"],["n-","Nome: Z → A"],["c+","Codice: A → Z"],["d-","Disponibile: più alta"],["d+","Disponibile: più bassa"],...(P.staff()?[["f-","Fisico: più alta"],["f+","Fisico: più bassa"]]:[])];
 function ordSel(){const el=$("ord");if(!ORDA().some(o=>o[0]===ORD))ORD="";el.innerHTML=ORDA().map(([v,t])=>`<option value="${v}" ${v===ORD?"selected":""}>${t}</option>`).join("")}
-const ordina=r=>{if(!ORD)return r;const g=ORD[0]==="f"?fis:disp,s=ORD[1]==="-"?-1:1;return r.slice().sort((a,b)=>s*((g(a)||0)-(g(b)||0))||String(a.n).localeCompare(String(b.n),"it",{numeric:true}))};
+const ordina=r=>{if(!ORD)return r;if(ORD[0]==="n"||ORD[0]==="c"){const k=ORD[0]==="n"?a=>String(a.n||""):a=>String(a.cod||""),s=ORD[1]==="-"?-1:1;return r.slice().sort((a,b)=>(ORD[0]==="c"?(!a.cod)-(!b.cod):0)||s*k(a).localeCompare(k(b),"it",{numeric:true,sensitivity:"base"})||String(a.n).localeCompare(String(b.n),"it",{numeric:true}))}const g=ORD[0]==="f"?fis:disp,s=ORD[1]==="-"?-1:1;return r.slice().sort((a,b)=>s*((g(a)||0)-(g(b)||0))||String(a.n).localeCompare(String(b.n),"it",{numeric:true}))};
 const isTip=()=>!!cat;
 const passSub=(a,skip)=>SUBF.every(([k,,g])=>k===skip||SUB[k]==null||String(g(a)??"")===SUB[k]);
 const baseTip=a=>(!soloDisp||disp(a)>0)&&svcOk(a)&&(!cat||catOf(a.tip)===cat)&&(!filt||(a.tip||"")===filt);
