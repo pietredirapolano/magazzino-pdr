@@ -566,7 +566,7 @@ function detail0(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("c
  ${tipo==="ordine"?`<div class="row2"><div><label for="ff">Fornitore</label>${FORN.length?`<select id="ff"><option value="">— scegli —</option>${(()=>{const fa=new Set(fornDi("a",a.id).map(f=>f.id)),fm=new Set(a.mat?fornDi("m",a.mat).map(f=>f.id):[]);const g1=FORN.filter(f=>fa.has(f.id)),g2=FORN.filter(f=>!fa.has(f.id)&&fm.has(f.id)),g3=FORN.filter(f=>!fa.has(f.id)&&!fm.has(f.id));
   const op=l=>l.map(f=>`<option>${esc(f.nome)}</option>`).join("");if(!g1.length&&!g2.length)return op(g3);
   return (g1.length?`<optgroup label="Fornitori di questo articolo">${op(g1)}</optgroup>`:"")+(g2.length?`<optgroup label="Forniscono il materiale ${esc(a.mat)}">${op(g2)}</optgroup>`:"")+(g3.length?`<optgroup label="Altri fornitori">${op(g3)}</optgroup>`:"")})()}</select>${P.adm()?"":`<p class="note" style="margin:4px 0 0">Manca un fornitore? Chiedi all'amministratore di aggiungerlo.</p>`}`:`<input id="ff" autocomplete="off" placeholder="es. CEMAR">`}</div><div><label for="fr">Rif. ordine (facoltativo)</label><input id="fr" placeholder="es. OF 112/26"></div></div><label>Arriva al magazzino di</label><div class="magseg" id="fmag" role="radiogroup">${Object.entries(MAG).map(([k,l])=>`<label class="segb"><input type="radio" name="fmag" value="${k}"> ${l}</label>`).join("")}</div><label for="fd">Data presunta di merce disponibile</label><input id="fd" type="date" min="${isoOggi()}">`:""}
- <label for="fq">${tipo==="conta"?"Quantità contata":"Quantità"} (${u||"unità"})</label><input id="fq" inputmode="decimal" autocomplete="off" placeholder="0">
+ ${(()=>{const pu=pzUnit(a),m=qModo(a);return `<div class="qlab"><label for="fq" id="fqL">${tipo==="conta"?"Quantità contata":"Quantità"} (${m==="pz"?pu.n:u||"unità"})</label>${pu?`<span class="qmode" role="group" aria-label="Inserisci in"><button type="button" data-qm="pz" aria-pressed="${m==="pz"}">${pu.n==="pacchi"?"Pacchi":"Pezzi"}</button><button type="button" data-qm="um" aria-pressed="${m!=="pz"}">${u}</button></span>`:""}</div><input id="fq" inputmode="decimal" autocomplete="off" placeholder="0">${pu?`<p class="note qinfo">${pu.n==="pacchi"?"Pacco":"Pezzo"} ${pu.n==="pacchi"?"misto":esc(fmt(+a.L)+"×"+fmt(+a.H)+" cm")} = ${numIt(pu.area,0,4)} m²${tipo==="impegnativa"?" · in m² la quantità si corregge per eccesso a "+(pu.n==="pacchi"?"pacchi":"pezzi")+" interi":""}</p>`:""}`})()}
  <label for="fn">Nota (facoltativa)</label><input id="fn" placeholder="${tipo==="carico"?"es. DDT fornitore":tipo==="scarico"?"es. cliente / DDT":tipo==="ordine"?"es. container, conferma fornitore":""}">
  <div class="prev" id="pv"></div>
  <button type="button" class="go" id="gob" disabled>Registra</button></form></dialog>`:""}
@@ -575,13 +575,24 @@ function detail0(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("c
  ${P.staff()?`<h3 style="margin:24px 0 8px">Scheda articolo</h3>${scheda(a)}`:""}</div>`;
  preview()}
 function parseQ(){const v=($("fq")?.value||"").replace(/\s/g,"").replace(/\./g,"").replace(",",".");return v===""?NaN:+v}
+/* articoli a m² con misure: si può inserire a pezzi (o a pacchi, se composizione) con calcolo automatico */
+function pzUnit(a){if(!a||a.is_kit||umU(a)!=="M2")return null;const pm=m2Pacco(a);if(pm>0)return{n:"pacchi",s:"pacco",area:pm};if(dimOk(a))return{n:"pz",s:"pz",area:(+a.L)*(+a.H)/1e4};return null}
+let QM={id:null,t:null,m:null};
+function qModo(a){const pu=pzUnit(a);if(!pu)return"um";if(QM.id===a.id&&QM.t===tipo&&QM.m)return QM.m;return tipo==="conta"?"pz":"um"}
+const r3=n=>Math.round(n*1000)/1000,m3=v=>numIt(v,0,3);
+/* quantità da registrare (nell'unità dell'articolo) + spiegazione del calcolo */
+function qCalc(a){const v=parseQ(),pu=pzUnit(a),m=qModo(a);if(isNaN(v)||!pu)return{q:v};
+ if(m==="pz"){if(Math.abs(v-Math.round(v))>1e-9)return{q:NaN,err:`Inserisci un numero intero di ${pu.n==="pacchi"?"pacchi":"pezzi"}.`};const q=r3(v*pu.area);return{q,txt:`${fmt(v)} ${pu.n} = <b>${m3(q)} m²</b>`}}
+ const n=v/pu.area;if(tipo==="impegnativa"&&v>0){const k=Math.ceil(n-1e-6),q=r3(k*pu.area);return{q,txt:Math.abs(q-v)>1e-9?`${m3(v)} m² corretti per eccesso a <b>${fmt(k)} ${pu.n} = ${m3(q)} m²</b>`:`${fmt(k)} ${pu.n} = ${m3(q)} m²`}}
+ return{q:v,txt:v>0?`≈ ${numIt(n,0,1)} ${pu.n}`:""}}
 function preview(){const a=ARTS.find(x=>x.id===sel);const pv=$("pv"),b=$("gob");if(!a||!pv)return;const u=esc(umL(a.um));
- const qv=parseQ(),p=$("fp")?.value||"",cur=+a.g?.[p]||0;let h="",ok=false;
+ const qc=qCalc(a),qv=qc.q,p=$("fp")?.value||"",cur=+a.g?.[p]||0;let h="",ok=false;
  if(tipo==="impegnativa"&&!($("fv")?.value||"").trim())h="Scrivi il venditore o l'agente.";
  else if(tipo==="ordine"&&!($("ff")?.value||"").trim())h="Scrivi il fornitore.";
  else if(tipo==="ordine"&&!document.querySelector('input[name=fmag]:checked'))h="Scegli il magazzino di arrivo: Firenze o Tivoli.";
  else if(tipo==="ordine"&&!$("fd")?.value)h="Indica la data presunta di merce disponibile.";
  else if(tipo!=="impegnativa"&&tipo!=="ordine"&&!p)h="Scegli la posizione.";
+ else if(qc.err)h=qc.err;
  else if(isNaN(qv)||qv<0||(tipo!=="conta"&&qv===0))h="Inserisci una quantità"+(tipo==="conta"?" (anche 0).":" maggiore di 0.");
  else if(tipo==="sposta"){const p2=$("fp2")?.value||"",c2=+a.g?.[p2]||0;if(!p2)h="Scegli dove spostarlo.";else if(p2===p)h="Scegli una posizione diversa da quella di partenza.";else if(qv>cur+1e-9)h=`<span class="err">In ${esc(PL[p])} ci sono solo ${fmt(cur)} ${u}.</span>`;else{h=`${esc(PL[p])}: ${fmt(cur)} → <b>${fmt(cur-qv)}</b> · ${esc(PL[p2])}: ${fmt(c2)} → <b>${fmt(c2+qv)} ${u}</b>`;ok=true}}
  else if(tipo==="carico"){h=`${esc(PL[p])}: ${fmt(cur)} → <b>${fmt(cur+qv)} ${u}</b>`;ok=true}
@@ -589,11 +600,11 @@ function preview(){const a=ARTS.find(x=>x.id===sel);const pv=$("pv"),b=$("gob");
  else if(tipo==="conta"){h=`${esc(PL[p])}: ${fmt(cur)} → <b>${fmt(qv)} ${u}</b> <span class="note">(differenza ${qv-cur>=0?"+":""}${fmt(qv-cur)}; sovrascrive il dato)</span>`;ok=true}
  else if(tipo==="ordine"){h=`Ordinato: ${fmt(ordT(a))} → <b>${fmt(ordT(a)+qv)} ${u}</b> <span class="note">(arrivo previsto ${esc(dtL($("fd").value))}; la giacenza fisica non cambia)</span>`;ok=true}
  else{const d=disp(a);h=`Disponibile: ${fmt(d)} → <b>${fmt(d-qv)} ${u}</b> <span class="note">(la giacenza fisica non cambia)</span>`;if(d-qv<0)h+=`<br><span class="err">Attenzione: disponibilità negativa.</span>`;ok=true}
- pv.innerHTML=h;b.disabled=!ok;b.textContent=ok?(tipo==="sposta"?"Sposta":"Registra "+TIPI[tipo].toLowerCase()):"Registra"}
+ pv.innerHTML=(ok&&qc.txt?`<span class="qconv">${qc.txt}</span><br>`:"")+h;b.disabled=!ok;b.textContent=ok?(tipo==="sposta"?"Sposta":"Registra "+TIPI[tipo].toLowerCase()):"Registra"}
 async function rpc(fn,args,okMsg){if(busy)return false;busy=true;
  try{const{error}=await sb.rpc(fn,args);if(error)throw error;toast(okMsg);await loadAll();return true}
  catch(e){toast("Non salvato: "+errMsg(e));return false}finally{busy=false}}
-async function submit(){const a=ARTS.find(x=>x.id===sel);if(!a)return;const qv=parseQ(),p=$("fp")?.value||"",nota=$("fn").value.trim();let ok;
+async function submit(){const a=ARTS.find(x=>x.id===sel);if(!a)return;const qv=qCalc(a).q;if(isNaN(qv))return;const p=$("fp")?.value||"",nota=$("fn").value.trim();let ok;
  if(tipo==="impegnativa")ok=await rpc("op_impegna",{p_art:a.id,p_venditore:$("fv").value.trim(),p_conferma:$("fc").value.trim(),p_q:qv,p_nota:nota},"Impegnativa registrata");
  else if(tipo==="ordine")ok=await rpc("op_ordine",{p_art:a.id,p_fornitore:$("ff").value.trim(),p_rif:$("fr").value.trim(),p_q:qv,p_data:$("fd").value,p_nota:nota,p_mag:document.querySelector('input[name=fmag]:checked')?.value||null},"Ordine registrato");
  else if(tipo==="sposta"){const p2=$("fp2").value;ok=await rpc("op_sposta",{p_art:a.id,p_da:p,p_a:p2,p_q:qv,p_nota:nota||null},"Spostato in "+(PL[p2]||p2))}
@@ -1892,6 +1903,9 @@ $("colR").addEventListener("click",e=>{const t=e.target;
  if(t.closest("#eOk")){saveEdit();return}
  if(t.closest("#eNo")){if(sel==="__new"&&CLONE&&ARTS.some(x=>x.id===CLONE.src)){sel=CLONE.src;CLONE=null;edit=false;list();detail();return}if(sel==="__new"){CLONE=null;sel=null;$("colL").hidden=false;$("colR").innerHTML="";list()}else{edit=false;detail()}return}
  if(t.closest("#opX")){$("opDlg")?.close();return}
+ const qm=t.closest("[data-qm]");if(qm){const a=ARTS.find(x=>x.id===sel),pu=pzUnit(a),nm=qm.dataset.qm,old=qModo(a);if(!pu||nm===old)return;const v=parseQ();QM={id:a.id,t:tipo,m:nm};
+  if(!isNaN(v)&&$("fq").value.trim()!==""){$("fq").value=String(nm==="pz"?Math.ceil(v/pu.area-1e-6):r3(v*pu.area)).replace(".",",")}
+  document.querySelectorAll("[data-qm]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.qm===nm));$("fqL").textContent=`${tipo==="conta"?"Quantità contata":"Quantità"} (${nm==="pz"?pu.n:umL(a.um)})`;$("fq").focus();preview();return}
  const s=t.closest(".seg [data-t]");if(s){tipo=s.dataset.t;opOpen=true;$("opDlg")?.close();detail();return}
  const p=t.closest("[data-p]");if(p&&P.staff()){posSel=p.dataset.p;if(tipo==="impegnativa"||tipo==="ordine")tipo="scarico";detail();$("fq")?.focus();return}
  if(t.closest("#gob")){if(!t.closest("#gob").disabled)submit();return}
