@@ -393,6 +393,36 @@ nav button.fuori{display:none!important}
 .aiuto{position:fixed;left:14px;bottom:16px;z-index:20;width:40px;height:40px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 18px Roboto,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer}
 @media(max-width:700px){body.consez .aiuto{bottom:calc(78px + env(safe-area-inset-bottom))}}
 @media print{.aiuto{display:none!important}}
+/* elenco articoli: foto più grandi; vista a griglia */
+.it .ph0{display:block;width:128px;min-height:112px;align-self:stretch;margin:-10px 0;background:var(--bg) center/34px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9b2a6' stroke-width='1.5'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='M21 16l-5-5-8 8'/%3E%3C/svg%3E")}
+@media(min-width:900px){#vA.vgriglia{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
+.it.wf{grid-template-columns:128px minmax(0,1fr) auto}
+.it img{width:128px;min-height:112px;align-self:stretch;object-fit:cover}
+.vistab{display:inline-flex;align-items:center;gap:6px}.vistab svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.list.griglia{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.list.griglia>li{display:flex}
+.list.griglia .it,.list.griglia .it.wf{display:flex;flex-direction:column;align-items:stretch;padding:0;gap:0;border-left-width:1px;border-top:3px solid var(--trav);overflow:hidden;height:100%}
+.list.griglia .it.ko{border-top-color:var(--sca)!important}
+.list.griglia .it img,.list.griglia .it .ph0{display:block;width:100%;height:auto;min-height:0;aspect-ratio:1/1;margin:0;border-radius:0;object-fit:cover;background:var(--bg)}
+.list.griglia .it .ph0{display:grid;place-items:end center;padding-bottom:18%;color:var(--mut);font-size:12px;background-size:48px}.list.griglia .it .ph0::after{content:"Nessuna foto"}
+.list.griglia .it>span:not(.q){padding:8px 10px 0}
+.list.griglia .it .m{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.list.griglia .it .w,.list.griglia .it .cs{display:none}
+.list.griglia .it .q{margin-top:auto;text-align:left;padding:6px 10px 10px;font-size:17px}
+@media(max-width:700px){.it.wf{grid-template-columns:108px minmax(0,1fr) auto}.it img{width:108px;min-height:100px}.it .ph0{width:108px;min-height:100px;margin:-9px 0}.list.griglia{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vistab span{display:none}}
+/* stessa grafica per articoli, materiali e listino */
+.list .lcat{list-style:none;margin:14px 0 2px;padding:0 0 6px;border-bottom:2px solid var(--ink);font:700 12px Roboto,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.list .lcat:first-child{margin-top:0}
+.list.griglia .lcat{grid-column:1/-1}
+.it .q small.p2{color:var(--car);margin-top:3px}.it .q small.p2 b{color:var(--car)}.it .q s{color:var(--mut);font-weight:400}
+.it .q .sr{font:400 14px Roboto,sans-serif;color:var(--mut)}
+.it .w span[data-mv]{cursor:pointer}
+#lsB .list{margin-top:4px}
+.piano{background:none;border:0;padding:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#lsPdf{width:auto;min-height:40px;padding:0 18px;margin:0;font-size:12px}
+.lsthd{align-items:center}
+@media(min-width:1000px){#lsL:not(.griglia){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}#lsL .lcat{grid-column:1/-1}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header>
  <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div><div class="kp" id="kp"><span>Collegamento in corso…</span></div></div>
@@ -411,17 +441,16 @@ nav button.fuori{display:none!important}
   <div class="top"><input id="q" type="search" placeholder="Cerca nome, codice o zona (es. H03)" aria-label="Cerca articolo"><button class="qscan" id="qScan" title="Scansiona il QR di un'etichetta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/></svg><span>Scansiona QR</span></button><button class="sm" id="newA" hidden>+ Articolo</button></div>
   <div class="chips" id="chips"></div>
   <div class="sub" id="sub" hidden></div>
-  <div class="ordrow"><p class="note" id="cnt"></p><button class="sm" id="expR2" hidden>Excel riordino</button><label for="ord">Ordina</label><select id="ord" aria-label="Ordina articoli"></select></div>
+  <div class="ordrow"><p class="note" id="cnt"></p><button class="sm" id="expR2" hidden>Excel riordino</button><label for="ord">Ordina</label><select id="ord" aria-label="Ordina articoli"></select><button type="button" class="sm vistab" aria-pressed="false"></button></div>
   <ul class="list" id="list"></ul>
  </section>
  <section id="colR"><div class="card"><h2 style="font-size:20px">Seleziona un articolo</h2><p class="note">Tocca un articolo per vedere la scheda (foto, dimensioni, materiale, finitura), le giacenze per posizione e le operazioni.</p></div></section>
 </main>
 <main id="vT" class="two" hidden>
- <section class="card"><h2 style="font-size:22px;margin-bottom:8px">Materiali</h2>
+ <section class="piano"><h2 class="vh">Materiali</h2>
   <input id="qm" type="search" placeholder="Cerca codice o nome" aria-label="Cerca materiale">
   <div id="mchips" aria-label="Filtra per categoria"></div>
-  <p class="note" id="cntM"></p>
-  <table class="stack mt"><thead><tr><th></th><th>Codice</th><th>Nome</th><th class="num" id="mthN">Articoli</th><th>Aggiunto da</th></tr></thead><tbody id="mats"></tbody></table></section>
+  <div class="ordrow"><p class="note" id="cntM" style="flex:1;margin:0"></p><span id="mthN" hidden></span><button type="button" class="sm vistab" aria-pressed="false"></button></div><ul class="list" id="mats"></ul></section>
  <section class="card" id="matF"></section>
 </main>
 <main id="vF" class="two" hidden>
@@ -495,10 +524,10 @@ nav button.fuori{display:none!important}
   <button class="go" id="ePdf">Crea PDF</button>
   <details class="ecal"><summary>Le etichette escono spostate?</summary><p class="note">Stampa il foglio di prova su carta normale e appoggialo controluce su un foglio di etichette. Se i riquadri non coincidono, sposta la stampa di qualche millimetro (positivo = destra / giù). Il valore resta salvato su questo dispositivo.</p>
   <button class="go alt" id="eProva">Foglio di prova</button><div class="row2"><div><label for="eCx">Sposta a destra (mm)</label><input id="eCx" inputmode="decimal"></div><div><label for="eCy">Sposta in basso (mm)</label><input id="eCy" inputmode="decimal"></div></div></details></section></main>
-<main id="vP" hidden><section class="card" style="max-width:1100px;margin:0 auto;width:100%">
- <div class="lsthd"><div><h2 style="font-size:24px">Listino prezzi</h2><p class="note" id="lsP" style="margin:2px 0 0"></p></div><button class="go pdfbtn" id="lsPdf">Scarica PDF</button></div>
+<main id="vP" hidden><section class="piano" style="max-width:1100px;margin:0 auto;width:100%">
+ <div class="lsthd"><div><h2 class="vh">Listino prezzi</h2><p class="note" id="lsP" style="margin:2px 0 0"></p></div><button class="go pdfbtn" id="lsPdf">Scarica PDF</button></div>
  <div class="lstf"><input id="lsQ" type="search" class="srch" placeholder="Cerca nome, codice, materiale"><select id="lsC"></select><select id="lsT" hidden></select><select id="lsR" hidden aria-label="Rivenditore"></select><label class="chk"><input type="checkbox" id="lsD"> Solo disponibili</label></div>
- <p class="note" id="lsN" style="margin:8px 0"></p><div id="lsB"></div></section></main>
+ <div class="ordrow"><p class="note" id="lsN" style="flex:1;margin:8px 0"></p><button type="button" class="sm vistab" aria-pressed="false"></button></div><div id="lsB"></div></section></main>
 <main id="vS" hidden><section class="card" style="max-width:900px;margin:0 auto;width:100%"><div id="spB"></div></section></main>
 <main id="vC" hidden><section class="card" style="max-width:900px;margin:0 auto;width:100%"><h2 style="font-size:24px">Contatti</h2><div id="ctB"></div></section></main>
 <main id="vH" hidden><section class="card gd" style="max-width:860px;margin:0 auto;width:100%">
@@ -527,5 +556,5 @@ nav button.fuori{display:none!important}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=man1"></script>
+<script src="app.js?v=arm3"></script>
 </body></html>
