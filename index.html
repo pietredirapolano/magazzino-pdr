@@ -121,7 +121,8 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--bg)}
 .zs button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .vf{display:inline-block;font-size:12px;color:var(--imp);border:1px solid currentColor;border-radius:99px;padding:0 7px;white-space:nowrap}
 .note{font-size:13px;color:var(--mut)}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--hd);color:#fff;padding:12px 20px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:20}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--hd);color:#fff;padding:12px 20px;border-radius:99px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;width:max-content;z-index:40}
+#toast[popover]{top:auto;right:auto;width:max-content;margin:0;border:0;overflow:visible;color:#fff;background:var(--hd);padding:12px 20px}
 #toast.on{opacity:1}
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:grid;place-items:center;z-index:10;cursor:zoom-out;padding:12px}
 #lb img{max-width:100%;max-height:92vh;border-radius:8px}
@@ -378,6 +379,7 @@ nav button.fuori{display:none!important}
  #sez+nav button{min-height:38px;font-size:11.5px;letter-spacing:1px}
  body.consez{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
  body.consez .fab{bottom:calc(78px + env(safe-area-inset-bottom))}
+ body.consez #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
 }
 @media print{#sez{display:none!important}}
 .imbbox{border:1px dashed var(--trav);border-radius:6px;padding:10px 12px;margin:12px 0}.imbr{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;margin:4px 0}.imbg{padding:4px 0 6px;border-bottom:1px dotted var(--line)}.imbg:last-of-type{border-bottom:0}.imbr2{display:grid;grid-template-columns:1.4fr 1fr;gap:6px}.imbr2 input,.imbr2 select{font-size:13px;min-height:34px}
@@ -512,9 +514,9 @@ nav button.fuori{display:none!important}
  <p id="scanR" class="scok"></p><p id="scanE" class="err"></p>
  <form id="scanF" class="scanman"><input id="scanM" placeholder="…oppure scrivi il codice (es. H03, 0012, PDR067-VA052-MO)" autocomplete="off" aria-label="Codice"><button class="sm">Vai</button></form>
  <div id="scanX2"></div></div></div>
-<div id="toast" role="status"></div>
+<div id="toast" role="status" popover="manual"></div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=imp3"></script>
+<script src="app.js?v=toast1"></script>
 </body></html>

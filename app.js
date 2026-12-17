@@ -17,7 +17,7 @@ const fmt=n=>nf.format(Math.round((+n||0)*100)/100);
 const r6=n=>Math.round(n*1e6)/1e6;
 const umL=u=>({M2:"m²",PZ:"pz",ML:"ml",MTL:"ml"}[u]||u||"");
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),3200)};
+const toast=t=>{const e=$("toast");e.textContent=t;if(e.showPopover){try{e.hidePopover()}catch(_){}try{e.showPopover()}catch(_){}}e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),3200)};
 const errMsg=e=>(e&&(e.message||e.error_description||e.msg))||String(e||"errore");
 
 /* ---------- stato ---------- */
