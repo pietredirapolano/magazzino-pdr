@@ -2003,13 +2003,13 @@ async function start0(){
  if(prE){views(null);$("nav").hidden=true;$("vL").hidden=false;$("lf").innerHTML=`<h2 style="font-size:24px">Connessione non riuscita</h2><p>Non riesco a leggere il tuo profilo (${esc(errMsg(prE))}).</p><button class="go" onclick="location.reload()">Riprova</button>`;return}
  ROLE=pr?.ruolo||"attesa";MYNAME=pr?.nome||session.user.email;MYPROF=pr;
  if(pr)sb.rpc("segna_accesso",{p_disp:dispTxt()}).then(()=>{},()=>{});
- const w=$("whoami");w.hidden=false;w.innerHTML=`<button class="sm acctb" id="accB" aria-haspopup="dialog" title="Il mio account: dati, password, privacy, esci"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>${esc(MYNAME)} · <b>${esc(RUOLI[ROLE])}</b></span></button>${(SOTTO[ROLE]||[]).length?`<select id="simSel" aria-label="Vedi l'app come" class="simsel"><option value="${ROLE}">Vista: ${esc(RUOLI[ROLE])}</option>${SOTTO[ROLE].map(r=>`<option value="${r}">Vedi come: ${esc(RUOLI[r])}</option>`).join("")}</select>`:""}`;
+ const w=$("whoami");w.hidden=false;w.innerHTML=`<button class="sm acctb" id="accB" aria-haspopup="dialog" title="Il mio account: dati, password, privacy, esci"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>${esc(MYNAME)}</span></button>`;$("infoB").hidden=false;
  if(ROLE==="attesa"){views(null);$("nav").hidden=true;$("kp").innerHTML="";$("vL").hidden=false;
   $("lf").innerHTML=`<h2 style="font-size:26px">Registrazione ricevuta</h2><p>Ciao ${esc(MYNAME)}, il tuo account è attivo ma l'amministratore non ti ha ancora assegnato un ruolo. Appena lo farà questa pagina si aggiornerà da sola: puoi lasciarla aperta.</p><button class="go alt" onclick="location.reload()">Ricarica</button>`;
   const tA=setInterval(async()=>{try{const{data}=await sb.rpc("mio_ruolo");if(data&&data!=="attesa"){clearInterval(tA);location.reload()}}catch{}},20000);return}
  applyRole();
  tab("A");$("kp").innerHTML="<span>Caricamento…</span>";
- try{await loadAll()}catch(e){$("kp").innerHTML=`<span class="err">Errore di lettura: ${esc(errMsg(e))}</span>`;return}
+ try{await loadAll()}catch(e){$("kp").innerHTML=`<span class="err">Errore di lettura: ${esc(errMsg(e))}</span>`;$("kp").hidden=false;return}
  if(!applyHash())urlSync();
  if(MYPROF&&!MYPROF.privacy_ver)setTimeout(()=>privacyDlg(true),600);
  sb.channel("magazzino").on("postgres_changes",{event:"*",schema:"public"},ricarica).subscribe()}
@@ -2064,6 +2064,7 @@ async function accDlg(){let D=$("accDlg");if(!D){D=document.createElement("dialo
   ${esterno&&p.piva?`<p class="note" style="margin:6px 0 0">P.IVA ${esc(p.piva)}: per cambiarla scrivi a Pietre di Rapolano.</p>`:""}
   <p class="note" style="margin:6px 0 0">Per entrare nell'app resta ${esc(p.email||"")}.${ROLE==="agente"?" Questi dati li vedono i clienti che segui.":""}</p>
   <button class="sm" data-accsalva style="margin-top:10px">Salva i miei dati</button></div>
+  ${(SOTTO[ROLE]||[]).length?`<h3 class="acch">Vedi l'app come</h3><select id="simSel" aria-label="Vedi l'app come"><option value="${ROLE}">La mia vista (${esc(RUOLI[ROLE])})</option>${SOTTO[ROLE].map(r=>`<option value="${r}" ${r===SIM?"selected":""}>${esc(RUOLI[r])}</option>`).join("")}</select><p class="note" style="margin:6px 0 0">Per aiutare un collega: vedi l'app con le sue sezioni e i suoi prezzi.</p>`:""}
   <h3 class="acch">Accesso e privacy</h3>
   <div class="btnrow"><button class="sm" data-accpw>Cambia password</button><button class="sm" data-accpriv>Privacy e consensi</button></div>
   <p class="note" style="margin:6px 0 0">${p.privacy_ver?"Informativa confermata"+(p.marketing?" · email promozionali: sì":" · email promozionali: no"):"Informativa ancora da confermare"}.</p>
@@ -2102,4 +2103,10 @@ function stampeIdx(){const B=$("stIdx");if(!B)return;const st=P.staff();
  </div>`}
 document.addEventListener("click",e=>{const g=e.target.closest("[data-stgo]");if(g){tab(g.dataset.stgo);scrollTo(0,0);return}
  const q=e.target.closest("[data-stqui]");if(q){$(q.dataset.stqui)?.closest("section")?.scrollIntoView({behavior:"smooth",block:"start"})}});
+
+/* pannello Informazioni (numeri del magazzino) e scelta "Vedi come" dal pannello account */
+document.addEventListener("click",e=>{const b=e.target.closest("#infoB");const k=$("kp");if(!k)return;
+ if(b){k.hidden=!k.hidden;b.setAttribute("aria-expanded",!k.hidden);return}
+ if(!k.hidden&&!e.target.closest("#kp")){k.hidden=true;$("infoB")?.setAttribute("aria-expanded","false")}});
+document.addEventListener("change",e=>{if(e.target.id!=="simSel"||!e.target.closest("#accDlg"))return;$("accDlg").close();simula(e.target.value)});
 }

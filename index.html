@@ -433,10 +433,22 @@ nav button.fuori{display:none!important}
 .stg h3{margin:0 0 6px;padding-bottom:6px;border-bottom:2px solid var(--ink);font:700 12px Roboto,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 .sti{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .sti b{grid-column:1}.sti span{grid-column:1;font-size:13px;color:var(--mut)}.sti .sm{grid-column:2;grid-row:1/span 2}
+/* intestazione pulita: numeri e account nei pannelli */
+.hacts{display:flex;align-items:center;gap:8px;margin-left:auto}
+.hacts .who{margin:0}
+.hicon{display:grid;place-items:center;width:36px;height:36px;border-radius:99px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;cursor:pointer;padding:0}
+.hicon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.hicon[aria-expanded=true]{background:rgba(255,255,255,.15)}
+.kpbox{width:auto;position:absolute;right:max(4vw,14px);top:58px;z-index:35;background:var(--hd);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:12px 14px;box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;flex-wrap:wrap;gap:10px 18px;max-width:calc(100vw - 28px)}
+.kpbox[hidden]{display:none}
+.acctb{min-height:36px}
+@media(max-width:700px){.acctb span{display:none}.acctb{width:36px;padding:0;justify-content:center;border-radius:99px}.kpbox{top:50px}}
+.who .acctb{min-height:36px!important;height:36px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header>
- <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div><div class="kp" id="kp"><span>Collegamento in corso…</span></div></div>
- <p class="who" id="whoami" hidden></p>
+ <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div>
+  <div class="hacts"><button type="button" class="hicon" id="infoB" aria-expanded="false" aria-controls="kp" title="Informazioni: numeri del magazzino" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></button><p class="who" id="whoami" hidden></p></div></div>
+ <div class="kp kpbox" id="kp" hidden><span>Collegamento in corso…</span></div>
 
 </header>
 <div id="sez" hidden></div><nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabP" aria-pressed="false">Listino</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabS" aria-pressed="false" hidden>Spedizioni</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabI" aria-pressed="false" hidden>Inventario</button><button id="tabQ" aria-pressed="false" hidden>Stampe</button><button id="tabC" aria-pressed="false">Contatti</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
@@ -568,5 +580,5 @@ nav button.fuori{display:none!important}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=st1"></script>
+<script src="app.js?v=hdr1"></script>
 </body></html>

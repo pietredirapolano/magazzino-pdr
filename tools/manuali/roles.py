@@ -135,7 +135,7 @@ def s_admin(n):return f'''<h2><span class="n">{n}</span>Amministrazione</h2>
 def s_vedicome(n,ruolo):
   sotto={"amministratore":"Utente PDR, Agente, Rivenditore, Impresa, Progettista o Cliente","utente-pdr":"Agente, Rivenditore, Impresa, Progettista o Cliente","agente":"Rivenditore, Impresa, Progettista o Cliente"}[ruolo]
   return f'''<h2><span class="n">{n}</span>Aiutare un collega: «Vedi come»</h2>
-<div class="row r2"><div>{steps([f"Sotto il tuo nome, nel selettore, scegli <b>Vedi come</b>: {sotto}.","L'app diventa quella che vede lui: stesse sezioni, stessi numeri. Una barra in alto ricorda che stai simulando.","<b>Torna alla tua vista</b> chiude la simulazione."])}</div>
+<div class="row r2"><div>{steps([f"Tocca il <b>tuo nome in alto</b> (Il mio account) e in <b>Vedi l'app come</b> scegli: {sotto}.","L'app diventa quella che vede lui: stesse sezioni, stessi numeri. Una barra in alto ricorda che stai simulando.","<b>Torna alla tua vista</b> chiude la simulazione."])}</div>
 <div class="box"><b>Dati veri</b>Anche in simulazione i dati sono quelli veri: quello che registri resta a tuo nome. Nella sezione <b>Guida</b> trovi anche i manuali dei ruoli sotto il tuo, da leggere o condividere.</div></div>'''
 
 def s_aiuto(n):return f'''<h2><span class="n">{n}</span>Serve aiuto?</h2>
@@ -154,7 +154,7 @@ def s_menu(n,r):
   return f'''<h2><span class="n">{n}</span>Il menu</h2>
 <div class="row"><div><p>L'app è divisa in <b>{len(V)} sezioni</b>. Sul telefono sono le icone nella <b>barra in basso</b>; sul computer sono in alto. Tocchi una sezione e, se ha più pagine, le sue voci compaiono nella riga sotto.</p>
 <table><tr><th>Sezione</th><th>Cosa trovi</th></tr>{''.join(f"<tr><td><b>{a}</b></td><td>{b}</td></tr>" for a,b in V)}</table>
-{ct}<div class="box"><b>Torni dove eri</b>Ogni sezione ricorda l'ultima pagina aperta. Il pulsante <b>Scansiona</b> resta sempre sopra la barra. Il pulsante <b>?</b> in basso a sinistra apre questo manuale nel punto che spiega la schermata in cui sei.</div></div>
+{ct}<div class="box"><b>Torni dove eri</b>Ogni sezione ricorda l'ultima pagina aperta. Il pulsante <b>Scansiona</b> resta sempre sopra la barra. Il pulsante <b>?</b> in basso a sinistra apre questo manuale nel punto che spiega la schermata in cui sei. In alto a destra, l'icona <b>i</b> mostra i numeri del magazzino e il tuo nome apre <b>Il mio account</b>.</div></div>
 {phone("Articoli",'<div class="fld"><i>cerca</i>Fiano</div><div class="li ok"><span><b>Fiano CH</b><br><span class="mut">PDR067-VA052-MO</span></span><span class="q">4 pz</span></div><div style="display:flex;gap:2px;background:#1b1a19;padding:4px 2px;border-radius:6px;margin-top:10px">'+bar+'</div>')}</div>'''
 def breve(items):return '<div class="breve">'+''.join(f'<div><b>{a}</b>{b}</div>' for a,b in items)+'</div>'
 
