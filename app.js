@@ -549,7 +549,7 @@ function detail0(){if(sel==="__new"||edit){const a=ARTS.find(x=>x.id===sel);$("c
  const defPos=posSel||(tipo!=="carico"&&gp.length===1?gp[0][0]:"");
  const imps=impsOf(a),ords=ordsOf(a),oggi=isoOggi();
  $("colR").innerHTML=`<div class="card"><button class="sm back" id="bk">← Elenco</button>
- <div class="hrow"><h2 style="font-size:24px">${esc(a.n)}</h2><span class="hbtn">${P.etic()?'<button class="sm shr" data-lbl title="Stampa le etichette di questo articolo">Etichette</button>':""}<button class="sm shr" data-share title="Condividi il link di questa scheda">Condividi</button></span></div>
+ <div class="hrow"><h2 style="font-size:24px">${esc(a.n)}</h2><span class="hbtn">${P.etic()?'<button class="sm shr" data-lbl title="Stampa le etichette di questo articolo">Etichette</button>':""}<button class="sm shr" data-schstampa title="Stampa la scheda per un cliente">Stampa</button><button class="sm shr" data-share title="Condividi il link di questa scheda">Condividi</button></span></div>
  ${P.staff()?"":scheda(a)}
  ${a.is_kit&&P.staff()?`<div class="tot" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div>Impegnato<b>${fmt(impT(a))} ${u}</b></div><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div></div><p class="note" style="margin:-6px 0 12px">Kit: disponibile calcolato dai componenti${kitLim(a)?`, limita <b>${esc(kitLim(a).cod||"")}</b>`:""}. Le impegnative impegnano i componenti; evasione e spedizione li scaricano.</p>`:""}${+a.imp_kit&&P.staff()?`<p class="note" style="margin:0 0 8px">Dell'impegnato, <b>${fmt(+a.imp_kit)} ${u}</b> tramite impegnative dei kit.</p>`:""}
  ${a.is_kit&&P.staff()?"":P.staff()?`<div class="tot"><div>Fisico<b>${fmt(fis(a))} ${u}</b></div><div>Impegnato<b>${fmt(impT(a))} ${u}</b></div><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div><div>Ordinato<b>${fmt(ordT(a))} ${u}</b></div></div>`:`<div class="tot" style="grid-template-columns:minmax(0,1fr)"><div>Disponibile<b>${fmt(disp(a))} ${u}</b></div></div>`}
@@ -2099,11 +2099,12 @@ function stampeIdx(){const B=$("stIdx");if(!B)return;const st=P.staff();
   <div class="stg"><h3>Lavoro in magazzino</h3>
    ${v("Giacenze di magazzino","Completo, per area o per zona: da tenere sulla scrivania e per le verifiche al volo.",qui("gzC","Prepara"),st)}
    ${v("Lista di prelievo","Impegnative aperte con posizione e casella ✓.",qui("impC","Prepara"),st)}
-   ${v("Lista colli","Colli di una spedizione con peso: per il trasportatore e da allegare al DDT.",go("S","Spedizioni"),st)}
+   ${v("Lista colli e segnacolli","Lista dei colli con peso per il trasportatore e il DDT; segnacollo A6 per ogni collo (destinatario, riferimento, collo 1/N).",go("S","Spedizioni"),st)}
    ${v("Foglio della zona","Inventario: cosa c'è in una zona, da firmare e archiviare.",go("I","Inventario"),st)}
    ${v("Riepilogo inventario","Zone contate, differenze trovate e zone ancora da contare: da firmare per la chiusura.",'<button class="sm" data-rinv>Stampa</button>',st)}</div>
   <div class="stg"><h3>Per clienti e ufficio</h3>
    ${v("Listino prezzi","PDF a schede con foto, con i prezzi del tuo ruolo.",go("P","Listino"))}
+   ${v("Scheda articolo","Una pagina con foto, misure e i prezzi che scegli: dalla scheda dell'articolo, pulsante Stampa.",go("A","Articoli"))}
    ${v("Manuali e codici","Il manuale del tuo ruolo e la spiegazione dei codici.",go("H","Guida"))}
    ${v("File Excel","Giacenze, riordino, movimenti, materiali: per controlli e contabilità, non per la stampa.",go("E","Esporta"),st)}</div>
  </div>`}
@@ -2228,4 +2229,33 @@ async function riepInv(){if(!P.staff())return;const w=open("","_blank");if(!w){t
  <div class="firme"><div>Contato da</div><div>Verificato da</div><div>Data</div></div>
  <script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close()}
 document.addEventListener("click",e=>{if(e.target.closest("[data-rinv]"))riepInv()});
+
+/* ---------- scheda articolo stampabile (A4, per il cliente) ---------- */
+async function schedaStampa(){const a=ARTS.find(x=>x.id===sel);if(!a)return;const w=open("","_blank");if(!w){toast("Consenti le finestre a comparsa per stampare");return}
+ w.document.write('<p style="font:14px Arial">Preparo la scheda…</p>');
+ let qr="";try{await carica("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js");const q=qrcode(0,"M");q.addData(urlArt(a.id));q.make();qr=q.createDataURL(4,0)}catch{}
+ const st=P.staff(),T=lsTipi(),nomeT=t=>t==="listino"?"Listino":lt2(t);
+ const PR=T.map(t=>[t,lsPrezzo(a,t)]).filter(x=>x[1]);
+ const m=matOf(a.mat),righe=[["Codice",a.cod],["Codice sito / precedente",a.cod_sito&&a.cod_sito!==a.cod?a.cod_sito:""],["Dimensioni",dimT(a)?dimT(a)+" cm":""],["Materiale",matTxt(a)],["Finitura",finTxt(a)],["Tipologia",a.tip],["Unità di vendita",umL(a.um)]].filter(x=>x[1]);
+ const oggi=new Date().toLocaleDateString("it-IT");
+ w.document.open();w.document.write(`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>${esc(a.n)} · Pietre di Rapolano</title><style>@page{size:A4;margin:12mm}body{font:10.5pt Arial,sans-serif;color:#111;margin:0}
+ .bar{position:sticky;top:0;background:#f3f3f3;border-bottom:1px solid #ccc;padding:8px 12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px}.bar button{font:600 13px Arial;padding:7px 16px;border-radius:99px;border:0;background:#1b1a19;color:#fff;cursor:pointer}
+ @media print{.bar{display:none}}
+ .pg{max-width:186mm;margin:0 auto;padding:10px 0}.hd{display:flex;justify-content:space-between;align-items:center;background:#1b1a19;color:#fff;padding:10px 14px}.hd img{height:34px}.hd span{font-size:9pt;letter-spacing:.1em;text-transform:uppercase}
+ h1{font:400 24pt Georgia,serif;margin:14px 0 4px}.cod{display:inline-block;background:#111;color:#fff;font:700 11pt "Courier New",monospace;padding:3px 8px;border-radius:3px}
+ .foto{margin:12px 0;height:105mm;background:#f2f0ec;display:grid;place-items:center;overflow:hidden}.foto img{max-width:100%;max-height:105mm;object-fit:contain}.foto span{color:#888}
+ .cols{display:grid;grid-template-columns:1fr 62mm;gap:8mm;align-items:start}table{border-collapse:collapse;width:100%}td{padding:5px 6px;border-bottom:1px solid #ddd;vertical-align:top}td:first-child{color:#666;width:40%}
+ .pz{border:1px solid #bbb;padding:8px 10px;margin-bottom:6px}.pz small{display:block;color:#666;font-size:8pt;text-transform:uppercase;letter-spacing:.06em}.pz b{font:400 17pt Georgia,serif}.pz i{font-style:normal;color:#555;font-size:8.5pt;display:block}
+ .qr{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:8pt;color:#555}.qr img{width:24mm;height:24mm}
+ .pie{margin-top:12mm;border-top:1px solid #111;padding-top:5px;font-size:8pt;color:#555;display:flex;justify-content:space-between;gap:10px}</style></head><body>
+ <div class="bar"><b>Prezzi da stampare:</b>${PR.map(([t])=>`<label><input type="checkbox" data-pt="${t}" ${!st||t==="listino"?"checked":""}> ${esc(nomeT(t))}</label>`).join("")||"nessuno"}<button onclick="print()">Stampa</button></div>
+ <div class="pg"><div class="hd"><img src="${esc(new URL("logo.png",location.href).href)}" alt="Pietre di Rapolano"><span>Scheda prodotto</span></div>
+ <h1>${esc(a.n)}</h1>${a.cod?`<span class="cod">${esc(a.cod)}</span>`:""}
+ <div class="foto">${a.foto?`<img src="${esc(a.fotoU)}" alt="">`:"<span>Foto non disponibile</span>"}</div>
+ <div class="cols"><div><table>${righe.map(([l,v])=>`<tr><td>${esc(l)}</td><td>${esc(v)}</td></tr>`).join("")}</table></div>
+ <div>${PR.map(([t,p])=>`<div class="pz" data-pz="${t}"><small>${esc(nomeT(t))}</small>${p.old?`<s style="color:#888">${esc(p.old)}</s> `:""}<b>${esc(p.txt)}</b><i>${esc(p.sub)}</i></div>`).join("")||(a.su_richiesta?'<div class="pz"><b>Prezzo su richiesta</b></div>':"")}
+ ${qr?`<div class="qr"><img src="${qr}" alt=""><span>Inquadra per aprire la scheda aggiornata (serve un account del portale).</span></div>`:""}</div></div>
+ <div class="pie"><span><b>PDR srl Pietre di Rapolano</b> · Via delle Cinque Vie 71/E, 50125 Firenze · info@pietredirapolano.com · www.pietredirapolano.com</span><span>Prezzi al ${oggi}</span></div></div>
+ <script>const up=()=>document.querySelectorAll("[data-pt]").forEach(c=>{const e=document.querySelector('[data-pz="'+c.dataset.pt+'"]');if(e)e.style.display=c.checked?"":"none"});document.addEventListener("change",up);up()<\/script></body></html>`);w.document.close()}
+document.addEventListener("click",e=>{if(e.target.closest("[data-schstampa]"))schedaStampa()});
 }
