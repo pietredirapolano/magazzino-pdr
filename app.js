@@ -1136,6 +1136,9 @@ function spedizioni(){if(!P.staff())return;const G={};ZONE.filter(z=>z.tipo!=="z
  if(spSel){const cs=G[spSel].sort((x,y)=>x.cod.localeCompare(y.cod));let tot=0;
   h+=`<h3 class="cth">Lista colli · ${esc(spSel)}</h3>${cs.map(z=>{const c=contenuto(z.cod),k_=c.reduce((s_,x)=>s_+(kgDi(x.a,x.q)||0),0);tot+=k_;return `<div class="ctme" style="margin-bottom:8px"><b><a href="#/zone/${esc(z.cod)}">${esc(z.nome)}</a></b> <span class="note">${esc(PL[z.dentro]||"non in zona")}${k_?` · circa ${kg(k_)} kg`:""}</span><ul style="margin:6px 0;padding-left:18px">${c.map(x=>`<li>${esc(x.a.cod||"")} · ${esc(x.a.n)} · <b>${fmt(x.q)} ${esc(umL(x.a.um))}</b>${x.p!==z.cod?` <span class="note">(in ${esc(nomeP(x.p))})</span>`:""}</li>`).join("")||'<li class="note">vuoto</li>'}</ul></div>`}).join("")}
   <p><b>Totale: ${cs.length} ${cs.length===1?"collo":"colli"}${tot?` · circa ${kg(tot)} kg di merce`:""}</b> <span class="note">(imballi esclusi)</span></p>
+  <div class="ctme" style="margin:10px 0"><b>Segnacolli</b><p class="note" style="margin:4px 0 6px">Uno per collo, formato A6: 4 per foglio A4 su carta normale da ritagliare, oppure su etichette Avery L7169. Il destinatario resta salvato su questo dispositivo; se lo lasci vuoto, il riquadro si compila a penna.</p>
+  <label for="spDest">Destinatario (nome, indirizzo, CAP, città, telefono)</label><textarea id="spDest" rows="4" placeholder="es. Edilpietra srl&#10;Via Roma 12&#10;00100 Roma (RM)&#10;tel. 06 1234567">${esc(lsGet("pdr.dest."+spSel,""))}</textarea>
+  <button class="go alt" id="spSeg" style="max-width:360px">Stampa segnacolli (PDF)</button></div>
   <div class="btnrow"><button class="go" id="spPdf">Scarica lista colli (PDF)</button><button class="go alt" id="spOk">Spedita: scarica ed evadi</button></div><div id="spBox"></div>`}
  $("spB").innerHTML=h}
 async function spPdf(){const cs=ZONE.filter(z=>z.tipo!=="zona"&&z.sped===spSel).sort((x,y)=>x.cod.localeCompare(y.cod));const L=await pdfLibs(),LOGOB=await imgData("logo.png");
@@ -1149,6 +1152,7 @@ async function spPdf(){const cs=ZONE.filter(z=>z.tipo!=="zona"&&z.sped===spSel).
  d.save("Lista colli "+spSel.replace(/[^\w\s-]/g,"")+".pdf")}
 $("vS").addEventListener("click",async e=>{const b=e.target.closest("[data-sp]");if(b){spSel=b.dataset.sp;spedizioni();return}
  if(e.target.closest("#spPdf")){try{await spPdf()}catch(er){toast("PDF non creato: "+errMsg(er))}return}
+ if(e.target.closest("#spSeg")){try{await spSegna()}catch(er){toast("PDF non creato: "+errMsg(er))}return}
  if(e.target.closest("#spOk")){$("spBox").innerHTML=`<div class="prev" style="margin-top:8px">Spedita <b>${esc(spSel)}</b>? Scarico tutta la merce dei colli ed evado le impegnative collegate. <div class="btnrow"><button class="sm" id="spSi">Sì, è partita</button><button class="sm" id="spNo">No</button></div><p class="note">La merce senza impegnativa resta nei colli: scaricala a mano.</p></div>`;return}
  if(e.target.closest("#spNo")){$("spBox").innerHTML="";return}
  if(e.target.closest("#spSi")){const r=spSel;if(await rpc("op_spedisci",{p_rif:r},"Spedizione evasa: "+r)){spSel=null;spedizioni()}}});
@@ -2163,4 +2167,34 @@ document.addEventListener("click",e=>{const t=e.target;if(!t.closest("#gzC"))ret
  if(b=t.closest("[data-gzs]")){const k=b.dataset.gzs;gzSel.has(k)?gzSel.delete(k):gzSel.add(k);gzCard();return}
  if(t.closest("#gzOk")){gzStampa();return}});
 document.addEventListener("change",e=>{if(e.target.id==="gzVer")gzVer=e.target.checked});
+
+/* ---------- segnacollo di spedizione: A6, 4 per foglio A4 ---------- */
+document.addEventListener("input",e=>{if(e.target.id==="spDest"&&spSel)lsSet("pdr.dest."+spSel,e.target.value)});
+async function spSegna(){const cs=ZONE.filter(z=>z.tipo!=="zona"&&z.sped===spSel).sort((x,y)=>x.cod.localeCompare(y.cod));if(!cs.length){toast("Nessun collo");return}
+ const L=await pdfLibs(),LOGOB=await imgData("logo.png");const d=new jspdf.jsPDF({unit:"mm",format:"a4"});{const T0=d.text.bind(d);d.text=(t,...r)=>T0(typeof t==="string"?t.replace(/²/g,"q"):t,...r)}
+ const dest=String($("spDest")?.value||"").split(/\n/).map(s=>s.trim()).filter(Boolean).slice(0,6),N=cs.length,CW=105,CH=148.5,M=5;
+ const tip=Object.fromEntries(TIPICOLLO);
+ cs.forEach((z,i)=>{const k=i%4;if(i&&!k)d.addPage();const x0=(k%2)*CW,y0=Math.floor(k/2)*CH,x=x0+M,w=CW-2*M;let y=y0+M;
+  const root=zonaDiF(z.cod),tiv=root==="TIVOLI"||/tivoli/i.test(zRow(root)?.gruppo||"");
+  const c=contenuto(z.cod),kgT=c.reduce((s,x)=>s+(kgDi(x.a,x.q)||0),0);
+  /* testata */
+  d.setFillColor(27,26,25);d.rect(x,y,w,13,"F");try{d.addImage(LOGOB,"PNG",x+3,y+2.6,34,7.8)}catch{}
+  d.setTextColor(255);d.setFont("helvetica","bold");d.setFontSize(11);d.text("SEGNACOLLO",x+w-3,y+8.3,{align:"right"});d.setTextColor(30);y+=18;
+  /* mittente */
+  d.setFont("helvetica","normal");d.setFontSize(6.5);d.setTextColor(110);d.text("MITTENTE",x,y);d.setTextColor(30);y+=4;
+  d.setFont("helvetica","bold");d.setFontSize(8.5);d.text("PDR srl Pietre di Rapolano",x,y);y+=3.8;d.setFont("helvetica","normal");d.setFontSize(8);
+  d.text(tiv?"Via Lago del Trasimeno 2, 00010 Tivoli (RM)":"Via dei Catinai 88, 50125 Firenze (FI)",x,y);y+=3.6;d.text("info@pietredirapolano.com",x,y);y+=6;
+  /* destinatario */
+  d.setFontSize(6.5);d.setTextColor(110);d.text("DESTINATARIO",x,y);d.setTextColor(30);y+=1.5;
+  d.setDrawColor(30);d.setLineWidth(.5);d.rect(x,y,w,44);
+  if(dest.length){let yy=y+7;dest.forEach((r,j)=>{d.setFont("helvetica",j?"normal":"bold");d.setFontSize(j?11:13);const t=d.splitTextToSize(r,w-6)[0];d.text(t,x+3,yy);yy+=j?6:7})}
+  y+=50;
+  /* riferimento, collo n/N, peso, QR */
+  const qS=30,qx=x+w-qS;try{qrDraw(d,urlCassa(z.cod.replace(/^C/,"")),qx,y,qS,L.Q)}catch{}
+  d.setFontSize(6.5);d.setTextColor(110);d.text("RIFERIMENTO",x,y+2);d.setTextColor(30);d.setFont("helvetica","bold");d.setFontSize(12);d.text(d.splitTextToSize(String(spSel),w-qS-4)[0],x,y+8);
+  d.setFont("helvetica","normal");d.setFontSize(6.5);d.setTextColor(110);d.text("COLLO",x,y+15);d.setTextColor(30);d.setFont("helvetica","bold");d.setFontSize(26);d.text(`${i+1} / ${N}`,x,y+26);
+  d.setFont("helvetica","normal");d.setFontSize(8.5);d.text(`${tip[z.tipo]||"Collo"} ${z.nome}${kgT?" · circa "+kg(kgT)+" kg di merce":""}`,x,y+32);
+  /* linee di taglio */
+  d.setDrawColor(170);d.setLineWidth(.2);d.setLineDashPattern([1.5,1.5],0);if(k%2===0)d.line(CW,y0+2,CW,y0+CH-2);if(k<2)d.line(x0+2,CH,x0+CW-2,CH);d.setLineDashPattern([],0)});
+ d.save("Segnacolli "+String(spSel).replace(/[^\w\s-]/g,"")+".pdf");toast("PDF pronto: stampa al 100%")}
 }
