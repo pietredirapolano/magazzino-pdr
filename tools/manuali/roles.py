@@ -104,6 +104,14 @@ def s_imp_mag(n):return f'''<h2><span class="n">{n}</span>Preparare ed evadere l
 <div class="row"><div>{steps(["Apri la scheda dell'articolo: in <b>Impegnative aperte</b> ogni riga ha i suoi pulsanti.","<b>Prepara</b> (spedizione in colli): scegli da quale posizione prendere la merce e in quale collo metterla (nuovo o già in preparazione); il riferimento è la conferma d'ordine. La merce si sposta nel collo e resta impegnata.","<b>Evadi</b> (consegna o ritiro): scegli da quale posizione scaricare → <b>Scarica ed evadi</b>. La merce esce e l'impegnativa si chiude.","Per i colli preparati, la spedizione si chiude in <b>Magazzino → Spedizioni</b> con <b>Spedita</b>: scarica la merce ed evade le impegnative collegate."])}</div>
 {phone("Impegnative aperte",li("wip","<b>Mario Rossi</b><br><span class='mut'>CO 245/26 · 2 pz</span>","09/12")+'<div class="btns"><span class="btn">Prepara</span><span class="btn f">Evadi</span></div>',"Fiano CH")}</div>'''
 
+def s_blocchi(n):return f'''<h2><span class="n">{n}</span>Blocchi e lastre presso i laboratori</h2>
+<p>Solo per uso interno: li vedono l'amministratore e gli utenti PDR, non vanno nel listino né nel portale. Il codice lo assegna l'app: <b>BL0001</b>, BL0002… per i blocchi, <b>LA0001</b>, LA0002… per le lastre. Si apre da <b>Magazzino → Blocchi e lastre</b>.</p>
+{steps(["<b>+ Laboratorio</b>: scrivi il nome del laboratorio o dell'azienda. Diventa una zona del gruppo «Laboratori esterni», che non entra nell'inventario per zona.",
+"<b>+ Blocco</b>: dove si trova, numero del blocco (cava o laboratorio), famiglia (travertino, marmo, pietra, ceppo), cava o provenienza, descrizione (colore, venatura), misure in cm e peso in tonnellate. Il blocco non ha un materiale PDR, perché da un blocco escono selezioni diverse. Senza peso l'app lo stima dalle misure (travertino 2,5 t/m³; marmo, pietra e ceppo 2,7 t/m³); i m³ sono indicativi.",
+"<b>Taglia</b>, nella scheda del blocco: scrivi le lastre uscite a gruppi di misure uguali (quante, lunghezza, altezza, spessore, numero della prima, materiale PDR). Il blocco passa a «tagliato» e le lastre nascono collegate: nella lastra si legge «Dal blocco», nel blocco «Lastre ottenute».",
+"<b>+ Lastre</b>: per le lastre che non vengono da un nostro blocco. Con «Quante lastre uguali» ne registri più insieme; il numero del laboratorio sale di uno per lastra.",
+"Nella scheda: <b>+ Foto</b>, <b>Modifica</b> (anche il materiale PDR e «Riservato per» un cliente o una commessa), <b>Sposta</b>, <b>Esce</b> (lavorata, venduta, rotta: resta nello storico), <b>Rimetti presente</b>.",
+"<b>Stampa elenco</b>: un A4 per laboratorio con misure, peso o m² e la casella «Visto». Si confronta con l'elenco firmato con le foto che manda il laboratorio, si firma e si archivia."])}'''
 def s_mag_altri(n):return f'''<h2><span class="n">{n}</span>Inventario, colli e stampe</h2>
 <table><tr><th>Lavoro</th><th>Dove</th><th>Guida</th></tr>
 <tr><td><b>Inventario per zona</b></td><td>Magazzino → Inventario</td><td>Manuale inventario</td></tr>
@@ -123,6 +131,7 @@ def s_magazzino(n):return f'''<h2><span class="n">{n}</span>Operazioni di magazz
 <tr><td><b>Colli</b></td><td>Magazzino → Zone → <b>+ Collo</b>, o scansionando un'etichetta nuova</td><td>cassa, pallet, legaccio, pacco, scatola; anche uno dentro l'altro. Nella pagina del collo: contenuto (standard o personalizzato), peso, Cambia tipo, Sposta in</td></tr>
 <tr><td><b>Prepara spedizione</b></td><td>Scheda → impegnativa → <b>Prepara</b></td><td>da quale posizione, in quale collo (nuovo o già in preparazione), riferimento: la merce si sposta nel collo e resta impegnata</td></tr>
 <tr><td><b>Spedizioni</b></td><td>Magazzino → Spedizioni</td><td>colli per cliente con peso; <b>Lista colli</b> in PDF; <b>Segnacolli</b>: scrivi il destinatario e stampa un A6 per collo (4 per foglio); <b>Spedita</b> scarica la merce ed evade le impegnative</td></tr>
+<tr><td><b>Blocchi e lastre</b></td><td>Magazzino → Blocchi e lastre</td><td>blocchi e lastre presso laboratori e aziende terze: vedi il capitolo «Blocchi e lastre»</td></tr>
 <tr><td><b>Stampe</b></td><td>Magazzino → Stampe</td><td>etichette (articoli, zone, colli, sala mostra), <b>giacenze di magazzino</b> (tutto, per area o per zona; ordinate per zona o per articolo, con colonna «Contato»), lista di prelievo degli impegnati, <b>riepilogo inventario</b>; in alto l'elenco di tutto ciò che si stampa e dove</td></tr>
 <tr><td><b>Inventario</b></td><td>Magazzino → Inventario</td><td>vedi il manuale inventario</td></tr>
 <tr><td><b>Esporta</b></td><td>Gestione → Esporta</td><td>Excel di giacenze, riordino, movimenti, materiali e fornitori</td></tr></table>
@@ -177,7 +186,7 @@ RIMANDO='<div class="box"><b>Lavoro di magazzino</b>Carico, scarico, sposta, con
 MAG=("Magazzino","#2F6B3A","#e7f1e8")
 def contenuto_mag():
   b=breve([("Muovi","Carico, scarico, sposta e conta fisica dalla scheda."),("Pezzi o m²","Scrivi a pezzi: l'app calcola i m²."),("Ordini e arrivi","Ordine fornitore, merce arrivata, arrivo in colli."),("Consegna","Prepara ed evadi le impegnative.")])
-  secs=[s_magazzino,s_imp_mag,s_scansiona,s_mag_altri]
+  secs=[s_magazzino,s_imp_mag,s_scansiona,s_blocchi,s_mag_altri]
   return b+''.join(f(i) for i,f in enumerate(secs,1))+'<div class="end">Pietre di Rapolano · Magazzino PDR · Manuale di magazzino</div>'
 
 def contenuto(r):

@@ -455,6 +455,11 @@ nav button.fuori{display:none!important}
 @media(max-width:700px){.acctb span{display:none}.acctb{width:36px;padding:0;justify-content:center;border-radius:99px}.kpbox{top:50px}}
 .who .acctb{min-height:36px!important;height:36px}
 .gzch{flex-wrap:wrap;overflow:visible;gap:6px}
+/* blocchi e lastre */
+.pfoto{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.pfoto span{position:relative}.pfoto img{width:104px;height:104px;object-fit:cover;border-radius:4px;cursor:zoom-in;display:block}.pfoto span .sm{position:absolute;top:4px;right:4px;min-height:26px;width:26px;padding:0;border-radius:99px;background:var(--card)}.pfoto label.fb{flex:0 0 auto;padding:0 14px;min-height:40px}
+.it.fuoriuso{opacity:.6;border-left-color:var(--mut)}
+#bL .card{margin-bottom:10px}#bL .chips{padding-top:6px}
+.tgr{border-top:1px dashed var(--line);margin-top:8px;padding-top:4px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header>
  <div class="t"><div class="brand"><img src="logo.png" alt="Pietre di Rapolano"><span>Magazzino</span></div>
@@ -462,7 +467,7 @@ nav button.fuori{display:none!important}
  <div class="kp kpbox" id="kp" hidden><span>Collegamento in corso…</span></div>
 
 </header>
-<div id="sez" hidden></div><nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabP" aria-pressed="false">Listino</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabS" aria-pressed="false" hidden>Spedizioni</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabI" aria-pressed="false" hidden>Inventario</button><button id="tabQ" aria-pressed="false" hidden>Stampe</button><button id="tabC" aria-pressed="false">Contatti</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
+<div id="sez" hidden></div><nav id="nav" hidden><button id="tabA" aria-pressed="true">Articoli</button><button id="tabT" aria-pressed="false">Materiali</button><button id="tabP" aria-pressed="false">Listino</button><button id="tabF" aria-pressed="false" hidden>Fornitori</button><button id="tabY" aria-pressed="false" hidden>Tipologie</button><button id="tabK" aria-pressed="false" hidden>Codifiche</button><button id="tabG" aria-pressed="false" hidden>Gruppi</button><button id="tabZ" aria-pressed="false">Zone</button><button id="tabB" aria-pressed="false" hidden>Blocchi e lastre</button><button id="tabO" aria-pressed="false">In arrivo</button><button id="tabS" aria-pressed="false" hidden>Spedizioni</button><button id="tabM" aria-pressed="false" hidden>Movimenti</button><button id="tabE" aria-pressed="false">Esporta</button><button id="tabI" aria-pressed="false" hidden>Inventario</button><button id="tabQ" aria-pressed="false" hidden>Stampe</button><button id="tabC" aria-pressed="false">Contatti</button><button id="tabH" aria-pressed="false">Guida</button><button id="tabU" aria-pressed="false" hidden>Utenti</button></nav>
 <div id="pend" class="pend" hidden></div><div id="simbar" class="pend simbar" hidden></div>
 
 <main id="vL" hidden><section class="card" style="max-width:440px;margin:24px auto;width:100%">
@@ -520,6 +525,7 @@ nav button.fuori{display:none!important}
  <section id="zL"><div class="top"><input id="qz" type="search" placeholder="Cerca zona (es. H03, LOGGIA)" aria-label="Cerca zona"><button class="sm" id="cAdd" hidden>+ Collo</button><button class="sm" id="zAdd" hidden>+ Zona</button></div><div id="zNew"></div><p class="note" id="cntZ"></p><div id="zones"></div></section>
  <section class="card" id="zR"><h2 style="font-size:20px">Seleziona una zona</h2><p class="note">Tocca una zona per vedere gli articoli che ci sono fisicamente, con le quantità.</p></section>
 </main>
+<main id="vB" class="two" hidden><section id="bL"></section><section class="card" id="bR"></section></main>
 <main id="vO" hidden><section class="card"><h2 style="font-size:22px">Merce in arrivo</h2><p class="note" id="cntO" style="margin:4px 0 10px"></p>
  <table class="stack"><thead><tr><th>Arrivo previsto</th><th>Articolo</th><th>Fornitore</th><th>Rif. ordine</th><th>Arriva a</th><th class="num">Quantità</th></tr></thead><tbody id="ords"></tbody></table></section></main>
 <main id="vM" hidden>
@@ -592,5 +598,5 @@ nav button.fuori{display:none!important}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=gd3"></script>
+<script src="app.js?v=bl1"></script>
 </body></html>

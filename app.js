@@ -1,13 +1,13 @@
 /* Magazzino PDR — app (GitHub Pages + Supabase) */
 {
 let POS=[["MOSTRA","MOSTRA"],["H01","H01"],["H02","H02"],["H03","H03"],["H04","H04"],["H05","H05"],["H06","H06"],["H06UP","H06UP"],["H07","H07"],["H07UP","H07UP"],["H08","H08"],["H08UP","H08UP"],["H09","H09"],["H09UP","H09UP"],["H10","H10"],["H10UP","H10UP"],["H11","H11"],["H11UP","H11UP"],["H12","H12"],["H13","H13"],["H13UP","H13UP"],["H14","H14"],["H15","H15"],["H15UP","H15UP"],["H16","H16"],["H17","H17"],["H17UP","H17UP"],["H18","H18"],["H_A","H-A"],["H_B","H-B"],["HANGAR_CASSA_20","HANGAR CASSA 20"],["HANGAR_CASSA_21","HANGAR CASSA 21"],["HANGAR_CASSA_22","HANGAR CASSA 22"],["HANGAR_CASSA_23","HANGAR CASSA 23"],["HANGAR_CASSA_24","HANGAR CASSA 24"],["HANGAR_CASSA_25","HANGAR CASSA 25"],["CAPANNO_ATTREZZI","CAPANNO ATTREZZI"],["LOGGIA_1","LOGGIA#1"],["LOGGIA_2","LOGGIA#2"],["LOGGIA_3","LOGGIA#3"],["LOGGIA_4","LOGGIA#4"],["LOGGIA_5","LOGGIA#5"],["LOGGIA_6","LOGGIA#6"],["LOGGIA_7","LOGGIA#7"],["LOGGIA_8","LOGGIA#8"],["LOGGIA_9","LOGGIA#9"],["LOGGIA_10","LOGGIA#10"],["LOGGIA_11","LOGGIA#11"],["LOGGIA_12","LOGGIA#12"],["PIAZZALE","PIAZZALE"],["A","A"],["TIVOLI","TIVOLI (sede)"]];
-let PL=Object.fromEntries(POS),ZONE=[];
+let PL=Object.fromEntries(POS),ZONE=[],PIETRE=[],bSel=null,bForm=null,bF={t:"",z:"",s:"presente",q:""};
 const VEND=["Neri","Roberto","Lorenzo","Claudio","Federico","Michela","Paola","Caterina","Angelo","Teresa"];
 const RUOLI={admin:"Amministratore",pdr:"Utente PDR",agente:"Agente",rivenditore:"Rivenditore",progettista:"Progettista",cliente:"Cliente",attesa:"In attesa",impresa:"Impresa"};
 const UMS=["PZ","M2","ML","Fogli","Box","PAC"];
 const FINITURE=["Spacco"];  // finiture proposte anche se nessun articolo le usa ancora
 const TIPI={carico:"Carico",scarico:"Scarico",sposta:"Sposta",impegnativa:"Impegnativa",ordine:"Ordine fornitore",arrivo:"Arrivo da fornitore",ordann:"Ordine annullato",conta:"Conta fisica",evasa:"Impegnativa evasa",annullata:"Impegnativa annullata"};
-const COSA={agente:"Agente di riferimento",conta:"Inventario",cassa:"Cassa spostata",ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",zonamod:"Zona modificata",password:"Password reimpostata",tipologia:"Tipologia",gruppo:"Gruppo di zone",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo",codifica:"Codifica"};
+const COSA={agente:"Agente di riferimento",conta:"Inventario",cassa:"Cassa spostata",ruolo:"Ruolo assegnato",scheda:"Scheda modificata",foto:"Foto caricata",articolo:"Nuovo articolo",materiale:"Nuovo materiale",matmod:"Materiale modificato",import:"Importazione",eliminato:"Articolo eliminato",matdel:"Materiale eliminato",zona:"Nuova zona",zonadel:"Zona eliminata",zonamod:"Zona modificata",pietra:"Blocchi e lastre",password:"Password reimpostata",tipologia:"Tipologia",gruppo:"Gruppo di zone",ordmag:"Magazzino d'arrivo cambiato",fornitore:"Nuovo fornitore",fornmod:"Fornitore modificato",forndel:"Fornitore eliminato",fornmat:"Materiali del fornitore",fornart:"Fornitori dell'articolo",codifica:"Codifica"};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Numeri all'italiana con il punto delle migliaia sempre (1.400,00): Intl "it-IT" in alcuni browser non lo mette sotto i 10.000
@@ -271,12 +271,13 @@ async function loadAll(){
  if(P.staff()){[MOVS,REG]=await Promise.all([q(sb.from("movimenti").select("*").order("ts",{ascending:false}).limit(300)),q(sb.from("registro").select("*").order("ts",{ascending:false}).limit(300))])}
  if(P.staff()){[FORN,FM,FA]=await Promise.all([q(sb.from("fornitori").select("*")).catch(()=>[]),q(sb.from("fornitore_materiali").select("*")).catch(()=>[]),q(sb.from("fornitore_articoli").select("*")).catch(()=>[])]);FORN.sort((x,y)=>x.nome.localeCompare(y.nome,"it",{numeric:true}))}
  if(P.staff()){[CONTE,CRIGHE]=await Promise.all([q(sb.from("conte").select("*")).catch(()=>[]),q(sb.from("conta_righe").select("*").order("id")).catch(()=>[])])}
+ PIETRE=P.staff()?await q(sb.from("pietre").select("*").order("cod")).catch(e=>{console.error("pietre",e);return[]}):[];
  if(P.utenti())PROF=await q(sb.from("profili").select("*").order("creato_il"));
  render()}
 let rt=null;const ricarica=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().catch(e=>console.error(e)),400)};
 function pendenti(){if(!P.utenti())return;const n=PROF.filter(p=>p.ruolo==="attesa").length;$("tabU").innerHTML=`Utenti${n?`<span class="bdg">${n}</span>`:""}`;
  const b=$("pend");b.hidden=!n||!$("vU").hidden;if(n)b.innerHTML=`⚠ ${n===1?"C'è 1 nuovo utente":`Ci sono ${n} nuovi utenti`} in attesa di approvazione <button id="pendGo">Vai a Utenti</button>`}
-function render(){kpis();ordSel();chips();sub();list();pendenti();
+function render(){if(curV==="B"&&!$("vB").hidden&&!bForm&&!document.querySelector("#bBox .prev,#bLabBox .prev"))blocchi();kpis();ordSel();chips();sub();list();pendenti();
  if(sel&&!busy&&!edit&&sel!=="__new"&&ARTS.some(x=>x.id===sel)){const keep=["fp","fp2","fv","fc","fq","fn","ff","fr","fd"].map(i=>[i,$(i)?.value]),km=document.querySelector("input[name=fmag]:checked")?.value;detail();keep.forEach(([i,v])=>{if($(i)&&v!=null)$(i).value=v});if(km){const r=document.querySelector(`input[name=fmag][value="${km}"]`);if(r)r.checked=true}preview()}
  if(!$("vT").hidden)mats();if(!$("vF").hidden)forns();if(!$("vY").hidden)tipi();if(!$("vK").hidden)codif();if(!$("vG").hidden)gruppi();if(!$("vZ").hidden)zones();if(!$("vO").hidden)ordini();if(!$("vM").hidden)movs();if(!$("vU").hidden)utenti();if(!$("vP").hidden)listino();if(!$("vS").hidden)spedizioni();if(!$("vI").hidden)inventario();if(!$("vE").hidden)impCard();if(!$("vQ").hidden)eAgg()}
 
@@ -1478,10 +1479,10 @@ $("expT").onclick=()=>{const cnt={};ARTS.forEach(a=>{if(a.mat)cnt[a.mat]=(cnt[a.
  xlScarica("Materiali PDR "+dataF(),fogli)};
 
 /* ---------- navigazione ed eventi ---------- */
-const VIEWS=[["A","vA"],["T","vT"],["P","vP"],["C","vC"],["S","vS"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["I","vI"],["Q","vQ"],["H","vH"],["U","vU"]];
+const VIEWS=[["A","vA"],["T","vT"],["P","vP"],["C","vC"],["S","vS"],["B","vB"],["F","vF"],["Y","vY"],["K","vK"],["G","vG"],["Z","vZ"],["O","vO"],["M","vM"],["E","vE"],["I","vI"],["Q","vQ"],["H","vH"],["U","vU"]];
 /* sezioni: Catalogo, Magazzino, Contatti, Guida, Gestione */
 const SEZ=[["cat","Catalogo",["A","T","P"],'<path d="M4 5h16v14H4z"/><path d="M4 10h16M10 10v9"/>'],
- ["mag","Magazzino",["Z","O","S","M","I","Q"],'<path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/>'],
+ ["mag","Magazzino",["Z","B","O","S","M","I","Q"],'<path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/>'],
  ["ct","Contatti",["C"],'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A16 16 0 014 5a1 1 0 011-1z"/>'],
  ["gd","Guida",["H"],'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17h.01"/>'],
  ["gest","Gestione",["U","F","Y","K","G","E"],'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>']];
@@ -1495,7 +1496,7 @@ function sezRefresh(){const S=$("sez"),N=$("nav");if(!S||!N)return;const on=!N.h
  N.classList.toggle("solo",cur[2].filter(tabVis).length<2)}
 function sezVai(k){const z=SEZ.find(x=>x[0]===k);if(!z)return;const T=z[2].filter(tabVis);if(!T.length)return;const w=T.includes(SEZULT[k])?SEZULT[k]:T[0];tab(w);if(typeof urlSync==="function")urlSync()}
 function views(w){curV=w;{const z=sezDi(w);if(z)SEZULT[z[0]]=w;setTimeout(sezRefresh)}$("vL").hidden=true;VIEWS.forEach(([k,v])=>{$("tab"+k).setAttribute("aria-pressed",k===w);$(v).hidden=k!==w})}
-const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:()=>{stampeIdx();gzCard();etichette();impCard()},I:inventario,P:listino,C:contatti,S:spedizioni})[w]?.();pendenti()};
+const tab=w=>{views(w);({T:mats,F:forns,Y:tipi,K:codif,G:gruppi,Z:zones,O:ordini,M:movs,U:utenti,H:guida,Q:()=>{stampeIdx();gzCard();etichette();impCard()},I:inventario,P:listino,C:contatti,S:spedizioni,B:blocchi})[w]?.();pendenti()};
 VIEWS.forEach(([k])=>$("tab"+k).onclick=()=>tab(k));
 $("sez").addEventListener("click",e=>{const b=e.target.closest("[data-sez]");if(b){sezVai(b.dataset.sez);window.scrollTo(0,0)}});
 new MutationObserver(()=>sezRefresh()).observe($("nav"),{attributes:true,subtree:true,attributeFilter:["hidden"]});
@@ -1722,7 +1723,7 @@ function righeZona(z){const at=attesi(z),ct=contati(z),m=new Map();
  ct.forEach((o,k)=>{const a=ARTS.find(x=>x.id===o.art);if(!a)return;const e=m.get(k)||{a,pos:o.pos,att:0,cnt:0,righe:[]};e.cnt=o.q;e.righe=o.righe;m.set(k,e)});
  return [...m.values()].sort((x,y)=>String(x.a.n).localeCompare(String(y.a.n),"it"))}
 async function irpc(fn,args){const{data,error}=await sb.rpc(fn,args);if(error)throw error;return data}
-function inventario(){if(!P.staff())return;const zs=ZONE.filter(z=>z.tipo==="zona"),ch=zs.filter(z=>contaDi(z.cod)?.stato==="chiusa").length;
+function inventario(){if(!P.staff())return;const zs=ZONE.filter(z=>z.tipo==="zona"&&z.gruppo!=="Laboratori esterni"),ch=zs.filter(z=>contaDi(z.cod)?.stato==="chiusa").length;
  $("iProg").innerHTML=`<b>${ch}</b> zone contate su ${zs.length}<div class="iprog"><i style="width:${zs.length?ch/zs.length*100:0}%"></i></div>`;
  $("iZone").innerHTML=GRUPPI.map(([g,f])=>{const L=zs.filter(z=>f(z.cod));if(!L.length)return"";return `<h3>${esc(g)}</h3><div class="izg">${L.map(z=>{const c=contaDi(z.cod),st=c?.stato==="chiusa"?"ok":c?"wip":"";
   return `<button data-iz="${esc(z.cod)}" class="iz ${st}" aria-current="${z.cod===iZona}"><b>${esc(z.nome)}</b><small>${c?.stato==="chiusa"?"contata ✓":c?"in conta · "+esc(c.chi||""):"da contare"}</small></button>`}).join("")}</div>`}).join("");
@@ -1854,12 +1855,12 @@ function iCercaList(){const qq=$("iQ").value.trim().toLowerCase().split(/\s+/).f
 let cbArm=null;function confirmBox(id,msg){if(cbArm===id){cbArm=null;return true}cbArm=id;toast(msg+" Tocca di nuovo per confermare.");setTimeout(()=>{if(cbArm===id)cbArm=null},4000);return false}
 
 /* ---------- indirizzi: ogni pagina ha il suo link ---------- */
-const VN={S:"spedizioni",C:"contatti",P:"listino",I:"inventario",Q:"etichette",A:"articoli",T:"materiali",F:"fornitori",Y:"tipologie",K:"codifiche",G:"gruppi",Z:"zone",O:"arrivi",M:"movimenti",E:"esporta",H:"guida",U:"utenti"};
+const VN={B:"blocchi",S:"spedizioni",C:"contatti",P:"listino",I:"inventario",Q:"etichette",A:"articoli",T:"materiali",F:"fornitori",Y:"tipologie",K:"codifiche",G:"gruppi",Z:"zone",O:"arrivi",M:"movimenti",E:"esporta",H:"guida",U:"utenti"};
 let curV="A",routing=false;
 function hashOf(){const v=curV,p=[VN[v]],q=new URLSearchParams();if(!p[0])return location.hash;
  if(v==="A"){if(sel&&sel!=="__new")p.push(sel);if(cat)q.set("cat",cat);if(filt)q.set("tip",filt);if(svc)q.set("f",svc.slice(1));if(soloDisp)q.set("disp","1")}
  if(v==="T"){if(matSel)p.push(matSel);if(mCat)q.set("cat",mCat);if(mTip)q.set("tip",mTip)}
- if(v==="F"&&fSel!=null)p.push(fSel);if(v==="Y"&&ySel)p.push(ySel);if(v==="G"&&gSel)p.push(gSel);if(v==="Z"&&zSel)p.push(zSel);
+ if(v==="F"&&fSel!=null)p.push(fSel);if(v==="Y"&&ySel)p.push(ySel);if(v==="G"&&gSel)p.push(gSel);if(v==="Z"&&zSel)p.push(zSel);if(v==="B"&&bSel)p.push(bSel);
  if(v==="K"){p.push(kTipo);if(kSel&&kSel!=="__new")p.push(kSel)}
  if(v==="H")p.push(gParte);if(v==="I"&&iZona)p.push(iZona);
  const qs=q.toString();return "#/"+p.map(x=>encodeURIComponent(x)).join("/")+(qs?"?"+qs:"")}
@@ -1880,6 +1881,7 @@ function applyHash(){const h=location.hash;if(!h.startsWith("#/")||!me)return fa
    if(v==="Y")ySel=p[1]||null;if(v==="G")gSel=p[1]||null;
    if(v==="K"){kTipo=KT.some(x=>x[0]===p[1])?p[1]:"finitura";kSel=p[2]||null}
    if(v==="Z"){zSel=p[1]&&PL[p[1]]!=null?p[1]:null;$("zL").hidden=!!(zSel&&innerWidth<900);if(!zSel)$("zR").innerHTML=""}
+   if(v==="B"){bSel=p[1]&&PIETRE.some(x=>x.cod===p[1])?p[1]:null;bForm=null}
    if(v==="H")gParte=["codici","magazzino"].includes(p[1])?p[1]:"manuale";
    if(v==="I"){iZona=p[1]&&zRow(p[1])&&!isCassa(p[1])?p[1]:null;iCassa=null;iForm=null;iChiudi=false;$("iL").hidden=!!(iZona&&innerWidth<900)}
    tab(v);
@@ -2013,7 +2015,7 @@ $("whoami").addEventListener("click",e=>{if(e.target.closest("#accB"))accDlg()})
 /* ---------- ruolo visibile (l'amministratore può simulare le altre viste) ---------- */
 let EXPT=null;
 function applyRole(){const E=$("exp");if(!EXPT)EXPT=[E.textContent,E.previousElementSibling.textContent];
- $("nav").hidden=false;$("fabScan").hidden=false;$("tabM").hidden=!P.staff();$("tabS").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("tabK").hidden=!P.adm();$("tabG").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.utenti();$("expR").hidden=!P.staff();$("newA").hidden=!P.staff();
+ $("nav").hidden=false;$("fabScan").hidden=false;$("tabM").hidden=!P.staff();$("tabS").hidden=!P.staff();$("tabB").hidden=!P.staff();$("tabF").hidden=!P.staff();$("tabY").hidden=!P.adm();$("tabK").hidden=!P.adm();$("tabG").hidden=!P.adm();$("expM").hidden=!P.staff();$("tabU").hidden=!P.utenti();$("expR").hidden=!P.staff();$("newA").hidden=!P.staff();
  $("tabE").hidden=!P.staff();$("tabQ").hidden=!P.etic();$("tabI").hidden=!P.staff();$("tabO").hidden=!P.staff();$("tabZ").hidden=!P.staff();
  E.textContent=P.staff()?EXPT[0]:"Scarica Excel disponibilità";E.previousElementSibling.textContent=P.staff()?EXPT[1]:"Scarica un file Excel con un articolo per riga: dati della scheda e disponibilità totale, con filtri già attivi.";
  document.body.classList.toggle("adm",P.adm());if(!P.utenti())$("pend").hidden=true;
@@ -2126,6 +2128,7 @@ function stampeIdx(){const B=$("stIdx");if(!B)return;const st=P.staff();
    ${v("Giacenze di magazzino","Completo, per area o per zona: da tenere sulla scrivania e per le verifiche al volo.",qui("gzC","Prepara"),st)}
    ${v("Lista di prelievo","Impegnative aperte con posizione e casella ✓.",qui("impC","Prepara"),st)}
    ${v("Lista colli e segnacolli","Lista dei colli con peso per il trasportatore e il DDT; segnacollo A6 per ogni collo (destinatario, riferimento, collo 1/N).",go("S","Spedizioni"),st)}
+   ${v("Blocchi e lastre presso i laboratori","Elenco A4 per laboratorio con misure, peso o m² e casella «Visto», da confrontare con l'elenco che manda il laboratorio.",go("B","Blocchi e lastre"),st)}
    ${v("Foglio della zona","Inventario: cosa c'è in una zona, da firmare e archiviare.",go("I","Inventario"),st)}
    ${v("Riepilogo inventario","Zone contate, differenze trovate e zone ancora da contare: da firmare per la chiusura.",'<button class="sm" data-rinv>Stampa</button>',st)}</div>
   <div class="stg"><h3>Per clienti e ufficio</h3>
@@ -2284,4 +2287,139 @@ async function schedaStampa(){const a=ARTS.find(x=>x.id===sel);if(!a)return;cons
  <div class="pie"><span><b>PDR srl Pietre di Rapolano</b> · Via delle Cinque Vie 71/E, 50125 Firenze · info@pietredirapolano.com · www.pietredirapolano.com</span><span>Prezzi al ${oggi}</span></div></div>
  <script>const up=()=>document.querySelectorAll("[data-pt]").forEach(c=>{const e=document.querySelector('[data-pz="'+c.dataset.pt+'"]');if(e)e.style.display=c.checked?"":"none"});document.addEventListener("change",up);up()<\/script></body></html>`);w.document.close()}
 document.addEventListener("click",e=>{if(e.target.closest("[data-schstampa]"))schedaStampa()});
+/* ---------- blocchi e lastre presso laboratori e aziende terze (solo amministratore e utenti PDR) ---------- */
+const LABG="Laboratori esterni",FAMP=["travertino","marmo","pietra","ceppo"],DENS={travertino:2.5,marmo:2.7,pietra:2.7,ceppo:2.7};
+const STATOL={presente:"Presente",tagliato:"Tagliato",uscito:"Uscito"};
+const pRow=c=>PIETRE.find(x=>x.cod===c);
+const pM3=x=>x.l&&x.h&&x.p?x.l*x.h*x.p/1e6:null;
+const pM2=x=>x.l&&x.h?x.l*x.h/1e4:null;
+const pTon=x=>x.ton!=null?{v:+x.ton,st:false}:pM3(x)&&DENS[x.famiglia]?{v:pM3(x)*DENS[x.famiglia],st:true}:null;
+const pMis=x=>[x.l,x.h,x.p].every(v=>v!=null)?`${fmt(x.l)}×${fmt(x.h)}×${fmt(x.p)} cm`:[x.l,x.h].every(v=>v!=null)?`${fmt(x.l)}×${fmt(x.h)} cm`:"";
+const pTit=x=>(x.tipo==="blocco"?"Blocco ":"Lastra ")+x.cod;
+const pDesc=x=>[x.famiglia,x.provenienza,x.tipo==="lastra"&&x.mat?x.mat+(matOf(x.mat)?" "+matOf(x.mat).nome:""):"",x.finitura,x.descr].filter(Boolean).join(" · ");
+const pQta=x=>{if(x.tipo==="blocco"){const t=pTon(x),m=pM3(x);return [t?`${t.st?"circa ":""}${numIt(t.v,2,2)} t`:"",m?`${numIt(m,2,2)} m³${x.ton!=null?"":""}`:""].filter(Boolean).join(" · ")}const m=pM2(x);return m?numIt(m,2,2)+" m²":""};
+const labZone=()=>ZONE.filter(z=>z.tipo==="zona"&&z.gruppo===LABG).sort((a,b)=>a.nome.localeCompare(b.nome,"it",{numeric:true}));
+const zOpts=(v,vuota)=>{const L=labZone(),A=POS.filter(([k])=>zRow(k)?.tipo==="zona"&&zRow(k)?.gruppo!==LABG);
+ return (vuota?`<option value="">${vuota}</option>`:"")+(L.length?`<optgroup label="${LABG}">${L.map(z=>`<option value="${esc(z.cod)}" ${z.cod===v?"selected":""}>${esc(z.nome)}</option>`).join("")}</optgroup>`:"")+`<optgroup label="Nostre zone">${A.map(([k,l])=>`<option value="${esc(k)}" ${k===v?"selected":""}>${esc(l)}</option>`).join("")}</optgroup>`};
+const matOpts=v=>`<option value="">— da assegnare —</option>`+MATS.map(m=>`<option value="${esc(m.cod)}" ${m.cod===v?"selected":""}>${esc(m.cod)} ${esc(m.nome||"")}</option>`).join("");
+const pNum=v=>{const s=String(v??"").trim().replace(/\s/g,"").replace(",",".");if(!s)return null;const n=+s;return isFinite(n)&&n>0?n:NaN};
+function pFilt(){const qq=bF.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ return PIETRE.filter(x=>(!bF.t||x.tipo===bF.t)&&(!bF.z||(bF.z==="__noi"?zRow(x.zona)?.gruppo!==LABG:x.zona===bF.z))&&(bF.s==="tutti"||(bF.s==="presente"?x.stato==="presente":x.stato!=="presente"))
+  &&qq.every(w=>[x.cod,x.num_ext,x.famiglia,x.provenienza,x.descr,x.mat,matOf(x.mat)?.nome,x.finitura,x.riservato,x.blocco,nomeP(x.zona)].join(" ").toLowerCase().includes(w)))}
+function pTot(L){const B=L.filter(x=>x.tipo==="blocco"),S=L.filter(x=>x.tipo==="lastra"),t=B.reduce((s,x)=>s+(pTon(x)?.v||0),0),st=B.some(x=>x.ton==null&&pTon(x)),m3=B.reduce((s,x)=>s+(pM3(x)||0),0),m2=S.reduce((s,x)=>s+(pM2(x)||0),0);
+ return [B.length?`<b>${B.length}</b> ${B.length===1?"blocco":"blocchi"}${t?` · ${st?"circa ":""}${numIt(t,1,1)} t`:""}${m3?` · ${numIt(m3,2,2)} m³`:""}`:"",S.length?`<b>${S.length}</b> ${S.length===1?"lastra":"lastre"}${m2?` · ${numIt(m2,2,2)} m²`:""}`:""].filter(Boolean).join("<br>")||"Nessun blocco o lastra."}
+function blocchi(){if(!P.staff())return;const L=pFilt();
+ const chip=(k,v,l)=>`<button data-bf="${k}" data-bv="${v}" aria-pressed="${bF[k]===v}">${l}</button>`;
+ let h=`<div class="card"><h2 style="font-size:22px">Blocchi e lastre</h2><p class="note" style="margin:4px 0 10px">Presso laboratori e aziende terze. Solo uso interno: li vedono l'amministratore e gli utenti PDR.</p>
+ <div class="btnrow" style="margin:0 0 8px"><button class="sm" data-bnew="blocco">+ Blocco</button><button class="sm" data-bnew="lastra">+ Lastre</button><button class="sm" id="bLab">+ Laboratorio</button><button class="sm" id="bPdf">Stampa elenco</button></div><div id="bLabBox"></div>
+ <input id="bQ" type="search" placeholder="Cerca codice, numero, cava, materiale, cliente…" aria-label="Cerca blocchi e lastre" value="${esc(bF.q)}">
+ <div class="chips tchips">${chip("t","","Tutti")+chip("t","blocco","Blocchi")+chip("t","lastra","Lastre")}</div>
+ <div class="chips tchips">${chip("s","presente","Presenti")+chip("s","usciti","Tagliati e usciti")+chip("s","tutti","Tutti")}</div>
+ <label for="bZ">Dove</label><select id="bZ"><option value="">Tutti i laboratori e le zone</option>${labZone().map(z=>`<option value="${esc(z.cod)}" ${z.cod===bF.z?"selected":""}>${esc(z.nome)}</option>`).join("")}<option value="__noi" ${bF.z==="__noi"?"selected":""}>Nelle nostre zone</option></select>
+ <p class="note" style="margin:8px 0 0">${pTot(L)}</p></div>`;
+ const G=new Map();L.forEach(x=>{const k=x.zona||"";if(!G.has(k))G.set(k,[]);G.get(k).push(x)});
+ const gk=[...G.keys()].sort((a,b)=>(zRow(a)?.gruppo===LABG?0:1)-(zRow(b)?.gruppo===LABG?0:1)||nomeP(a).localeCompare(nomeP(b),"it",{numeric:true}));
+ h+=`<ul class="list">${gk.map(k=>`<li class="lcat">${esc(k?nomeP(k):"Senza posizione")}</li>`+G.get(k).sort((a,b)=>a.tipo.localeCompare(b.tipo)||a.cod.localeCompare(b.cod,"it",{numeric:true})).map(x=>`<li><button class="it wf${x.stato!=="presente"?" fuoriuso":""}" data-pc="${esc(x.cod)}" aria-current="${x.cod===bSel}">${x.foto?.[0]?`<img src="${esc(fotoUrl(x.foto[0]))}" alt="" loading="lazy">`:`<span class="ph0" aria-hidden="true"></span>`}<span><span class="n">${esc(pTit(x))}${x.num_ext?` <small class="note">n. ${esc(x.num_ext)}</small>`:""}</span><br><span class="m">${esc([pMis(x),pDesc(x)].filter(Boolean).join(" · "))}</span>${x.riservato?`<span class="kol" style="color:var(--car)">Riservato: ${esc(x.riservato)}</span>`:""}${x.stato!=="presente"?`<span class="kol">${esc(STATOL[x.stato])}${x.uscita_nota?" · "+esc(x.uscita_nota):""}</span>`:""}</span><span class="q">${esc(pQta(x))}</span></button></li>`).join("")).join("")||'<li class="note">Nessun blocco o lastra con questi filtri.</li>'}</ul>`;
+ $("bL").innerHTML=h;$("bL").hidden=!!((bSel||bForm)&&innerWidth<900);bDet()}
+function bDet(){const R=$("bR");if(bForm){R.innerHTML=bForm();return}const x=pRow(bSel);
+ if(!x){R.innerHTML=`<h2 style="font-size:20px">Blocchi e lastre</h2><p class="note">Tocca un blocco o una lastra per vedere la scheda. Con <b>+ Laboratorio</b> crei la zona del laboratorio; con <b>+ Blocco</b> e <b>+ Lastre</b> registri quello che ci sta.</p><p class="note">Quando un blocco viene segato usa <b>Taglia</b> nella sua scheda: il blocco passa a «tagliato» e le lastre nascono collegate al blocco. Il materiale PDR si assegna alle lastre.</p>`;return}
+ const fig=PIETRE.filter(y=>y.blocco===x.cod).sort((a,b)=>a.cod.localeCompare(b.cod,"it",{numeric:true})),t=pTon(x),dd=(l,v)=>v?`<dt>${l}</dt><dd>${v}</dd>`:"";
+ R.innerHTML=`<button class="sm back" data-bbk>← Elenco</button><h2 style="font-size:24px">${esc(pTit(x))} <span class="pill ${x.stato==="presente"?"ok":""}" style="font-family:Roboto,sans-serif;vertical-align:middle">${esc(STATOL[x.stato])}</span></h2>
+ <div class="pfoto">${(x.foto||[]).map((f,i)=>`<span><img src="${esc(fotoUrl(f))}" alt="" data-pzoom="${esc(fotoUrl(f))}"><button class="sm" data-pfdel="${i}" aria-label="Togli la foto">×</button></span>`).join("")}<label class="sm fb">+ Foto<input type="file" accept="image/*" id="bFoto" hidden multiple></label></div>
+ <dl class="fl" style="margin-top:10px">${dd("Dove",x.zona?`<a href="#/zone/${esc(x.zona)}">${esc(nomeP(x.zona))}</a>`:"")}${dd("Numero",esc(x.num_ext||""))}${dd("Famiglia",esc(x.famiglia||""))}${dd("Cava / provenienza",esc(x.provenienza||""))}
+ ${x.tipo==="lastra"?dd("Materiale PDR",x.mat?`<a href="#/materiali/${esc(x.mat)}">${esc(x.mat)} ${esc(matOf(x.mat)?.nome||"")}</a>`:'<span class="miss">da assegnare</span>')+dd("Finitura",esc(x.finitura||"")):""}
+ ${dd("Descrizione",esc(x.descr||""))}${dd("Misure",esc(pMis(x)))}${x.tipo==="blocco"?dd("Peso",t?`${t.st?"circa ":""}${numIt(t.v,2,2)} t${t.st?` <small class="note">stimato dalle misure (${fmt(DENS[x.famiglia])} t/m³)</small>`:""}`:"")+dd("Volume",pM3(x)?`${numIt(pM3(x),2,2)} m³ <small class="note">indicativo</small>`:""):dd("Superficie",pM2(x)?numIt(pM2(x),2,2)+" m²":"")}
+ ${dd("Dal blocco",x.blocco?`<button class="matlink" data-pc="${esc(x.blocco)}">${esc(x.blocco)} →</button>`:"")}${dd("Riservato per",x.riservato?`<b style="color:var(--car)">${esc(x.riservato)}</b>`:"")}${dd("Note",esc(x.note||""))}
+ ${x.stato!=="presente"?dd(STATOL[x.stato],esc([dtL(x.uscita_il),x.uscita_nota].filter(Boolean).join(" · "))):""}${dd("Registrato",esc([x.creato_chi,when(x.creato_il)].filter(Boolean).join(" · ")))}${x.mod_il?dd("Modificato",esc([x.mod_chi,when(x.mod_il)].filter(Boolean).join(" · "))):""}</dl>
+ ${fig.length?`<h3 style="margin:16px 0 6px">Lastre ottenute (${fig.length}${fig.reduce((s,y)=>s+(pM2(y)||0),0)?" · "+numIt(fig.reduce((s,y)=>s+(pM2(y)||0),0),2,2)+" m²":""})</h3><div class="btnrow">${fig.map(y=>`<button class="sm" data-pc="${esc(y.cod)}">${esc(y.cod)}${y.mat?" · "+esc(y.mat):""}${y.stato!=="presente"?" · "+esc(STATOL[y.stato].toLowerCase()):""}</button>`).join("")}</div>`:""}
+ <div class="btnrow" style="margin-top:16px"><button class="sm" data-bmod>Modifica</button>${x.stato==="presente"?`<button class="sm" data-bsp>Sposta</button>${x.tipo==="blocco"?`<button class="sm" data-btaglio>Taglia</button>`:""}<button class="sm" data-besce>${x.tipo==="blocco"?"Esce senza taglio":"Esce (lavorata, venduta…)"}</button>`:x.stato==="uscito"?`<button class="sm" data-brimetti>Rimetti presente</button>`:""}${P.adm()&&!fig.length?`<button class="sm" data-bdel style="border-color:var(--sca);color:var(--sca)">Elimina</button>`:""}</div><div id="bBox"></div>`}
+/* modulo nuovo / modifica */
+function bFormH(tipo,x){x=x||{};const nuovo=!x.cod,bl=tipo==="blocco";return ()=>`<button class="sm back" data-bann>← Annulla</button><h2 style="font-size:22px">${nuovo?(bl?"Nuovo blocco":"Nuove lastre"):"Modifica "+esc(pTit(x))}</h2>
+ ${nuovo?`<p class="note">Il codice (${bl?"BL0001, BL0002…":"LA0001, LA0002…"}) lo assegna l'app.</p>`:""}
+ <label for="pZ">Dove si trova</label><select id="pZ">${zOpts(x.zona||(bF.z&&bF.z!=="__noi"?bF.z:""),"— scegli —")}</select>
+ <div class="row2"><div><label for="pN">${bl?"Numero del blocco (cava o laboratorio)":nuovo?"Numero del laboratorio (della prima)":"Numero del laboratorio"}</label><input id="pN" value="${esc(x.num_ext||"")}"></div>
+ <div><label for="pF">Famiglia</label><select id="pF"><option value=""></option>${FAMP.map(f=>`<option ${f===x.famiglia?"selected":""}>${f}</option>`).join("")}</select></div></div>
+ <label for="pP">Cava / provenienza</label><input id="pP" value="${esc(x.provenienza||"")}">
+ <label for="pD">Descrizione</label><input id="pD" value="${esc(x.descr||"")}" placeholder="colore, venatura, difetti…">
+ <div class="row3"><div><label for="pL">Lunghezza (cm)</label><input id="pL" inputmode="decimal" value="${x.l!=null?esc(String(x.l).replace(".",",")):""}"></div><div><label for="pH">Altezza (cm)</label><input id="pH" inputmode="decimal" value="${x.h!=null?esc(String(x.h).replace(".",",")):""}"></div><div><label for="pS">${bl?"Profondità (cm)":"Spessore (cm)"}</label><input id="pS" inputmode="decimal" value="${x.p!=null?esc(String(x.p).replace(".",",")):""}"></div></div>
+ ${bl?`<label for="pT">Peso (tonnellate)</label><input id="pT" inputmode="decimal" value="${x.ton!=null?esc(String(x.ton).replace(".",",")):""}" placeholder="se vuoto si stima dalle misure"><p class="note" id="pStima"></p>`
+ :`<div class="row2"><div><label for="pM">Materiale PDR</label><select id="pM">${matOpts(x.mat)}</select></div><div><label for="pFi">Finitura</label><input id="pFi" value="${esc(x.finitura||"")}"></div></div>${nuovo?`<label for="pQ">Quante lastre uguali</label><input id="pQ" inputmode="numeric" value="1"><p class="note">Con più lastre il numero del laboratorio sale di uno per lastra (se è un numero).</p>`:""}`}
+ <label for="pR">Riservato per (cliente, commessa)</label><input id="pR" value="${esc(x.riservato||"")}">
+ <label for="pNo">Note</label><input id="pNo" value="${esc(x.note||"")}">
+ <p class="err" id="pE"></p><button class="go" data-bsalva="${esc(tipo)}" data-bcod="${esc(x.cod||"")}">Salva</button>`}
+function bLeggi(bl){const v=id=>($(id)?.value||"").trim(),E=$("pE");E.textContent="";
+ const r={zona:v("pZ")||null,num_ext:v("pN")||null,famiglia:v("pF")||null,provenienza:v("pP")||null,descr:v("pD")||null,l:pNum(v("pL")),h:pNum(v("pH")),p:pNum(v("pS")),riservato:v("pR")||null,note:v("pNo")||null};
+ if(bl)r.ton=pNum(v("pT"));else{r.mat=v("pM")||null;r.finitura=v("pFi")||null}
+ if(!r.zona){E.textContent="Scegli dove si trova.";return null}
+ if(["l","h","p","ton"].some(k=>Number.isNaN(r[k]))){E.textContent="Controlla le misure: numeri maggiori di zero.";return null}return r}
+async function bSalva(tipo,cod){const r=bLeggi(tipo==="blocco");if(!r||busy)return;busy=true;
+ try{if(cod){const{error}=await sb.from("pietre").update(r).eq("cod",cod);if(error)throw error;toast("Salvato");bSel=cod}
+  else{let n=tipo==="lastra"?+($("pQ")?.value||1):1;if(!(n>=1&&n<=200&&Number.isInteger(n))){$("pE").textContent="Quante lastre: un numero intero da 1 a 200.";busy=false;return}
+   const base=r.num_ext&&/^\d+$/.test(r.num_ext)?+r.num_ext:null,rows=Array.from({length:n},(_,i)=>({...r,tipo,num_ext:base!=null&&n>1?String(base+i):r.num_ext}));
+   const{data,error}=await sb.from("pietre").insert(rows).select("cod");if(error)throw error;toast(n>1?`${n} lastre registrate (${data[0].cod}–${data[data.length-1].cod})`:tipo==="blocco"?`Blocco ${data[0].cod} registrato`:`Lastra ${data[0].cod} registrata`);bSel=data[0].cod}
+  bForm=null;busy=false;await loadAll();blocchi()}
+ catch(e){busy=false;$("pE").textContent="Non salvato: "+errMsg(e)}}
+/* taglio di un blocco: gruppi di lastre uguali */
+function bTaglioH(x){bForm=null;$("bBox").innerHTML=`<div class="prev"><b style="font-size:16px;font-family:inherit">Taglia ${esc(x.cod)} in lastre</b><p class="note" style="margin:4px 0 8px">Scrivi le lastre uscite, a gruppi di misure uguali. Il materiale PDR si può assegnare anche dopo, lastra per lastra.</p>
+ <label for="tZ">Le lastre stanno</label><select id="tZ">${zOpts(x.zona)}</select><div id="tG">${tRiga()}</div><button class="sm" id="tAdd" style="margin-top:6px">+ Altro gruppo di misure</button>
+ <p id="tRis" style="font-weight:600;margin:10px 0 4px"></p><p class="err" id="tE"></p><div class="btnrow"><button class="sm" id="tOk">Taglia e registra le lastre</button><button class="sm" data-bboxno>Annulla</button></div></div>`;tCalc()}
+const tRiga=()=>`<div class="tgr"><div class="row3"><div><label>Quante</label><input data-tq inputmode="numeric"></div><div><label>Lungh. (cm)</label><input data-tl inputmode="decimal"></div><div><label>Altezza (cm)</label><input data-th inputmode="decimal"></div></div>
+ <div class="row3"><div><label>Spessore (cm)</label><input data-ts inputmode="decimal"></div><div><label>N. della prima</label><input data-tn inputmode="numeric" placeholder="facoltativo"></div><div><label>Materiale</label><select data-tm>${matOpts("")}</select></div></div></div>`;
+function tLeggi(){const out=[];let bad=false;document.querySelectorAll("#tG .tgr").forEach(g=>{const v=s=>g.querySelector(s).value.trim(),n=v("[data-tq]");if(!n&&!v("[data-tl]"))return;
+ const q=+n,l=pNum(v("[data-tl]")),h=pNum(v("[data-th]")),p=pNum(v("[data-ts]")),n0=v("[data-tn]");if(!(Number.isInteger(q)&&q>0)||[l,h,p].some(Number.isNaN)){bad=true;return}
+ for(let i=0;i<q;i++)out.push({l,h,p,mat:v("[data-tm]"),num_ext:n0&&/^\d+$/.test(n0)?String(+n0+i):i?"":n0})});return{out,bad}}
+function tCalc(){const{out,bad}=tLeggi(),m2=out.reduce((s,y)=>s+(pM2(y)||0),0);$("tRis").textContent=bad?"":out.length?`${out.length} ${out.length===1?"lastra":"lastre"}${m2?" · "+numIt(m2,2,2)+" m²":""}`:""}
+async function tOk(){const{out,bad}=tLeggi(),E=$("tE");if(bad){E.textContent="Controlla i numeri: quante (intero) e misure maggiori di zero.";return}if(!out.length){E.textContent="Scrivi almeno un gruppo di lastre.";return}
+ if(busy)return;busy=true;$("tOk").disabled=true;try{const{data,error}=await sb.rpc("op_taglio",{p_blocco:bSel,p_lastre:out,p_zona:$("tZ").value||null});if(error)throw error;toast(`Blocco tagliato: ${data.length} lastre (${data[0]}${data.length>1?"–"+data[data.length-1]:""})`);busy=false;await loadAll();blocchi()}
+ catch(e){busy=false;E.textContent="Non registrato: "+errMsg(e);$("tOk").disabled=false}}
+async function bUpd(cod,r,msg){if(busy)return;busy=true;try{const{error}=await sb.from("pietre").update(r).eq("cod",cod);if(error)throw error;toast(msg);busy=false;await loadAll();blocchi()}catch(e){busy=false;toast("Non salvato: "+errMsg(e))}}
+async function bFotoUp(files){const x=pRow(bSel);if(!x||!files?.length)return;toast("Caricamento foto…");
+ try{const nuove=[];for(const f of files){const path=`pietre/${x.cod}/${Date.now()}-${nuove.length}.jpg`;const{error}=await sb.storage.from("foto").upload(path,await shrink(f),{contentType:"image/jpeg",upsert:false});if(error)throw error;nuove.push(path)}
+  await bUpd(x.cod,{foto:[...(x.foto||[]),...nuove]},nuove.length>1?"Foto salvate":"Foto salvata")}catch(e){toast("Foto non salvata: "+errMsg(e))}}
+/* elenco stampabile per laboratorio: da confrontare con l'elenco che manda il laboratorio */
+async function bPdf(){const L=pFilt().filter(x=>x.stato==="presente"||bF.s!=="presente");if(!L.length){toast("Nessun blocco o lastra da stampare con questi filtri");return}
+ const b=$("bPdf");b.disabled=true;b.textContent="Preparo…";
+ try{await pdfLibs();const LOGOB=await imgData("logo.png"),d=new jspdf.jsPDF({unit:"mm",format:"a4"}),W=210,M=12;let y=0,pg=0;
+  const sup=t=>String(t).replace(/m²/g,"mq").replace(/m³/g,"mc"),testa=t=>{if(pg)d.addPage();pg++;d.setFillColor(27,26,25);d.rect(0,0,W,22,"F");try{d.addImage(LOGOB,"PNG",M,5,45,10.3)}catch{}d.setTextColor(255);d.setFont("helvetica","bold");d.setFontSize(13);d.text("Blocchi e lastre",W-M,11,{align:"right"});d.setFont("helvetica","normal");d.setFontSize(9);d.text(t+" · "+new Date().toLocaleDateString("it-IT"),W-M,16.5,{align:"right"});d.setTextColor(30);y=30};
+  const C=[[M,"Codice"],[M+18,"Numero"],[M+36,"Descrizione"],[M+118,"Misure cm"],[M+150,"t / mq"],[M+173,"Visto"]];
+  const intest=()=>{d.setFont("helvetica","bold");d.setFontSize(8);C.forEach(([x,t])=>d.text(t,x,y));d.setDrawColor(30);d.line(M,y+1.5,W-M,y+1.5);y+=6;d.setFont("helvetica","normal")};
+  const G=new Map();L.forEach(x=>{const k=x.zona||"";if(!G.has(k))G.set(k,[]);G.get(k).push(x)});
+  for(const [k,R] of G){testa(k?nomeP(k):"Senza posizione");d.setFont("helvetica","bold");d.setFontSize(14);d.text(k?nomeP(k):"Senza posizione",M,y);y+=5;d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(90);d.text(sup(pTot(R)).replace(/<br>/g,"  ·  ").replace(/<[^>]+>/g,""),M,y);d.setTextColor(30);y+=7;intest();
+   R.sort((a,b)=>a.tipo.localeCompare(b.tipo)||a.cod.localeCompare(b.cod,"it",{numeric:true})).forEach(x=>{const ds=d.splitTextToSize(sup([pDesc(x),x.riservato?"RISERVATO: "+x.riservato:"",x.stato!=="presente"?STATOL[x.stato]:""].filter(Boolean).join(" · ")||"—"),78),hh=Math.max(6,ds.length*3.8+2.5);
+    if(y+hh>280){testa(k?nomeP(k):"Senza posizione");intest()}d.setFontSize(8.5);d.setFont("helvetica","bold");d.text(x.cod,C[0][0],y);d.setFont("helvetica","normal");d.text(String(x.num_ext||""),C[1][0],y);d.text(ds,C[2][0],y);d.text(pMis(x).replace(" cm",""),C[3][0],y);d.text(sup(pQta(x).replace(/ · .*$/,"")),C[4][0],y);d.rect(C[5][0]+2,y-3,3.5,3.5);d.setDrawColor(220);d.line(M,y+hh-3.6,W-M,y+hh-3.6);d.setDrawColor(30);y+=hh});
+   if(y>262){testa(k?nomeP(k):"Senza posizione")}y+=8;d.setFontSize(9);d.text("Elenco del laboratorio ricevuto il ____________   Verificato da ______________________   Firma ______________",M,y)}
+  d.save("Blocchi e lastre "+dataF()+".pdf");toast("PDF pronto")}
+ catch(e){toast("PDF non creato: "+errMsg(e))}finally{b.disabled=false;b.textContent="Stampa elenco"}}
+function bApri(c){bForm=null;bSel=c;blocchi();if(innerWidth<900)scrollTo(0,0)}
+$("vB").addEventListener("input",e=>{if(e.target.id==="bQ"){bF.q=e.target.value;blocchi();const q=$("bQ");q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
+ if(e.target.closest("#tG"))tCalc();
+ if(["pL","pH","pS","pF"].includes(e.target.id)&&$("pStima")){const r={l:pNum($("pL").value),h:pNum($("pH").value),p:pNum($("pS").value),famiglia:$("pF").value},m=pM3(r);$("pStima").textContent=m?`Volume ${numIt(m,2,2)} m³${DENS[r.famiglia]?` · peso stimato circa ${numIt(m*DENS[r.famiglia],2,2)} t`:""}`:""}});
+$("vB").addEventListener("change",e=>{const t=e.target;if(t.id==="bZ"){bF.z=t.value;blocchi()}else if(t.id==="bFoto")bFotoUp([...t.files]);else if(t.id==="pF")t.dispatchEvent(new Event("input",{bubbles:true}))});
+$("vB").addEventListener("click",e=>{const t=e.target,x=pRow(bSel);let b;
+ if(b=t.closest("[data-bf]")){bF[b.dataset.bf]=b.dataset.bv;blocchi();return}
+ if(b=t.closest("[data-pc]")){bApri(b.dataset.pc);return}
+ if(t.closest("[data-bbk]")){bSel=null;bForm=null;blocchi();return}
+ if(b=t.closest("[data-bnew]")){bSel=null;bForm=bFormH(b.dataset.bnew);blocchi();$("bR").scrollIntoView?.();return}
+ if(t.closest("[data-bann]")){bForm=null;blocchi();return}
+ if(b=t.closest("[data-bsalva]")){bSalva(b.dataset.bsalva,b.dataset.bcod);return}
+ if(t.closest("#bPdf")){bPdf();return}
+ if(t.closest("#bLab")){$("bLabBox").innerHTML=`<div class="prev" style="margin:0 0 10px"><label for="bLabN">Nome del laboratorio o dell'azienda</label><input id="bLabN"><p class="note">Diventa una zona del gruppo «${LABG}». Non entra nell'inventario delle zone: si controlla con l'elenco stampato.</p><div class="btnrow"><button class="sm" id="bLabOk">Crea</button><button class="sm" id="bLabNo">Annulla</button></div></div>`;$("bLabN").focus();return}
+ if(t.closest("#bLabNo")){$("bLabBox").innerHTML="";return}
+ if(t.closest("#bLabOk")){(async()=>{try{const{data,error}=await sb.rpc("op_laboratorio",{p_nome:$("bLabN").value});if(error)throw error;toast("Laboratorio creato");await loadAll();bF.z=data;blocchi()}catch(e){toast("Non creato: "+errMsg(e))}})();return}
+ if(b=t.closest("[data-pzoom]")){const l=$("lb");if(l){l.querySelector("img").src=b.dataset.pzoom;l.hidden=false}return}
+ if(!x)return;
+ if(t.closest("[data-bmod]")){bForm=bFormH(x.tipo,x);blocchi();return}
+ if(t.closest("[data-bboxno]")){$("bBox").innerHTML="";return}
+ if(b=t.closest("[data-pfdel]")){const f=[...(x.foto||[])];f.splice(+b.dataset.pfdel,1);bUpd(x.cod,{foto:f},"Foto tolta");return}
+ if(t.closest("[data-btaglio]")){bTaglioH(x);return}
+ if(t.closest("#tAdd")){$("tG").insertAdjacentHTML("beforeend",tRiga());return}
+ if(t.closest("#tOk")){tOk();return}
+ if(t.closest("[data-bsp]")){$("bBox").innerHTML=`<div class="prev"><label for="bSpZ">Sposta in</label><select id="bSpZ">${zOpts(x.zona)}</select><div class="btnrow"><button class="sm" id="bSpOk">Sposta</button><button class="sm" data-bboxno>Annulla</button></div></div>`;return}
+ if(t.closest("#bSpOk")){bUpd(x.cod,{zona:$("bSpZ").value},"Spostato");return}
+ if(t.closest("[data-besce]")){$("bBox").innerHTML=`<div class="prev"><label for="bEsN">Perché esce</label><input id="bEsN" placeholder="${x.tipo==="blocco"?"venduto, reso, rotto…":"lavorata per la commessa…, venduta, rotta…"}"><p class="note">Resta nello storico ma non conta più tra i presenti.</p><div class="btnrow"><button class="sm" id="bEsOk">Conferma</button><button class="sm" data-bboxno>Annulla</button></div></div>`;$("bEsN").focus();return}
+ if(t.closest("#bEsOk")){const n=$("bEsN").value.trim();if(!n){toast("Scrivi perché esce");return}bUpd(x.cod,{stato:"uscito",uscita_nota:n},"Segnato come uscito");return}
+ if(t.closest("[data-brimetti]")){bUpd(x.cod,{stato:"presente"},"Di nuovo presente");return}
+ if(t.closest("[data-bdel]")){$("bBox").innerHTML=`<div class="prev" style="border:1px solid var(--sca)"><b>Eliminare ${esc(pTit(x))}?</b><p class="note">Solo per registrazioni sbagliate: per ciò che esce usa «Esce». Nel registro resta chi l'ha eliminato.</p><div class="btnrow"><button class="sm" id="bDelOk" style="background:var(--sca);border-color:var(--sca);color:#fff">Sì, elimina</button><button class="sm" data-bboxno>Annulla</button></div></div>`;return}
+ if(t.closest("#bDelOk")){(async()=>{try{const{error}=await sb.from("pietre").delete().eq("cod",x.cod);if(error)throw error;toast("Eliminato");bSel=null;await loadAll();blocchi()}catch(e){toast("Non eliminato: "+errMsg(e))}})();return}});
+
 }
