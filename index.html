@@ -8,7 +8,7 @@
    IDEA: il catalogo del showroom, bianco e nero, dove la pietra (le foto) porta il colore
    PICTURE: l'elenco articoli e la scheda con foto sono il disegno
    COLOUR and TYPE: barra nera con logo bianco, fondo bianco, inchiostro #212529, grigi #c1c1c1/#7c7c7c; verde #24692F e rosso #D11916 del tricolore del logo per carico e scarico; Gloock + Roboto come il sito
-   LAYOUT: una colonna su telefono, elenco + scheda affiancati sopra 900px */
+   LAYOUT: una colonna su telefono, elenco + scheda affiancati sopra 900px, elenco su più colonne sopra 1200px */
 :root{color-scheme:light dark;--hd:#1b1a19;--bg:light-dark(#f5f5f5,#121110);--card:light-dark(#fff,#1d1c1a);--ink:light-dark(#212529,#f2f2f2);--mut:light-dark(#7c7c7c,#a9a9a9);--line:light-dark(#dedede,#34322f);--trav:light-dark(#c1c1c1,#55524d);--car:light-dark(#24692F,#5fb26b);--sca:light-dark(#D11916,#f06a5f);--imp:light-dark(#8a5d10,#e0b25a);--con:light-dark(#2f5d8a,#7eb0e6);--ord:light-dark(#6a4a9c,#b9a0ea)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -433,6 +433,15 @@ nav button.fuori{display:none!important}
 #lsPdf{width:auto;min-height:40px;padding:0 18px;margin:0;font-size:12px}
 .lsthd{align-items:center}
 @media(min-width:1000px){#lsL:not(.griglia){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}#lsL .lcat{grid-column:1/-1}}
+/* computer: articoli, materiali e listino a tutta larghezza, elenco su più colonne; la scheda resta a destra */
+@media(min-width:1200px){
+#vA,#vT,#vP{max-width:none}
+#vA.two,#vA.vgriglia,#vT.two{grid-template-columns:minmax(0,1fr) clamp(430px,31vw,640px)}
+#vP>.piano{max-width:none!important}
+#list:not(.griglia),#mats:not(.griglia),#lsL:not(.griglia){grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:8px 10px}
+#list.griglia,#mats.griglia,#lsL.griglia{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+#list .it,#mats .it,#lsL .it{height:100%}
+}
 /* area account e sezione stampe */
 .acctb{display:inline-flex;align-items:center;gap:6px;min-height:30px;color:#fff;border-color:rgba(255,255,255,.5);background:transparent;text-transform:none;letter-spacing:0;font-size:12px;max-width:100%}
 .acctb svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2}.acctb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
